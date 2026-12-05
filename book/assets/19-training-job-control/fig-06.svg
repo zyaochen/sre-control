@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">连续 3 个窗口迟滞把 24 小时误摘除压至 0.15%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">2,048 节点集群（单节点每 2 min 窗口偶发毛刺率 0.1%）在 720 个窗口内的至少 1 次误摘除概率</text>
+<text x="225.8" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">W=1（检出时延 2.0 min）</text>
+<rect x="239.8" y="157.6" width="920.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="157.6" width="672.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="920.4" y="176.1" font-size="13" fill="#D83931" font-weight="bold">100%</text>
+<text x="972.4" y="176.1" font-size="13" fill="#646A73">· 单轮并发误报 87.11%</text>
+<text x="225.8" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">W=2（检出时延 4.0 min）</text>
+<rect x="239.8" y="199.6" width="920.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="199.6" width="518" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="765.9" y="218.1" font-size="13" fill="#D46B08" font-weight="bold">77.03%</text>
+<text x="833.1" y="218.1" font-size="13" fill="#646A73">· 单轮并发误报 0.20%</text>
+<text x="225.8" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">W=3（检出时延 6.0 min）</text>
+<rect x="239.8" y="241.6" width="920.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="241.6" width="4" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="251.8" y="260.1" font-size="13" fill="#2EA121" font-weight="bold">0.15%</text>
+<text x="309.2" y="260.1" font-size="13" fill="#646A73">· 较 W=2 压降逾 500 倍</text>
+<text x="225.8" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">W=4（检出时延 8.0 min）</text>
+<rect x="239.8" y="283.6" width="920.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="239.8" y="283.6" width="4" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="251.8" y="302.1" font-size="13" fill="#245BDB" font-weight="bold">0.0001%</text>
+<text x="329" y="302.1" font-size="13" fill="#646A73">· 几乎消除瞬态误杀</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：马尔可夫链吸收态精确计算（calc/19.py）</text>
+</svg>

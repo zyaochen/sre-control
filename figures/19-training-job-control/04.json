@@ -1,0 +1,45 @@
+{
+  "type": "timeline",
+  "title": "两阶段异步快照把训练阻塞从 180 秒缩至 4 秒",
+  "subtitle": "对比全同步写远端存储与「锁页内存暂存 + 后台异步持久化」单周期时间线（间隔 τ = 300 s）",
+  "source": "来源：综合 CheckFreq (FAST 2021) 与 PyTorch DCP async_save 机制算例（calc/19.py）",
+  "axis": {
+    "min": 0,
+    "max": 500,
+    "ticks": [0, 300, 394, 480, 500],
+    "unit": " s"
+  },
+  "lanes": [
+    {
+      "label": "同步落盘 GPU 流",
+      "spans": [
+        {"start": 0, "end": 300, "text": "训练计算 300 s", "tone": "good"},
+        {"start": 300, "end": 480, "text": "同步写盘阻塞 180 s", "tone": "risk", "emph": true},
+        {"start": 480, "end": 500, "tone": "good"}
+      ]
+    },
+    {
+      "label": "异步快照 GPU 流",
+      "spans": [
+        {"start": 0, "end": 300, "text": "训练计算 300 s", "tone": "good"},
+        {"start": 300, "end": 304, "tone": "contrast", "emph": true},
+        {"start": 304, "end": 500, "text": "暂存 4 s 后立即恢复计算", "tone": "good"}
+      ]
+    },
+    {
+      "label": "后台持久化线程",
+      "spans": [
+        {"start": 304, "end": 394, "text": "刷盘 90 s", "tone": "main", "dashed": true}
+      ]
+    }
+  ],
+  "markers": [
+    {"at": 300, "label": "触发保存", "tone": "base"},
+    {"at": 394, "label": "upload 完成", "tone": "main"}
+  ],
+  "legend": [
+    {"label": "有效训练推进", "tone": "good"},
+    {"label": "同步写盘停顿", "tone": "risk"},
+    {"label": "异步刷盘脆弱窗", "tone": "main", "style": "dashed"}
+  ]
+}

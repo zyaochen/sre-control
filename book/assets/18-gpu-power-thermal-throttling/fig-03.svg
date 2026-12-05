@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 700" width="1200" height="700">
+<rect x="0" y="0" width="1200" height="700" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">NVML 时钟事件位图中 0x04 属受控稳态，0xE8 掩码才代表异常保护</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">监控告警应屏蔽 0x01 空闲与常态 0x04 封顶，对 0xE8（0x08|0x20|0x40|0x80）及微秒计数器增量触发分诊</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#3370FF"/>
+<text x="60" y="155.9" font-size="14" fill="#245BDB" font-weight="bold">判读防误报公式：</text>
+<text x="198.4" y="155.9" font-size="14" fill="#1F2329">异常掩码 anomaly = reasons &amp; 0xE8；纯 0x04 在满载训练中并非故障，但需校验 enforced.power.limit 未被带外暗降</text>
+<rect x="40" y="198" width="1120" height="438" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="199" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="230" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="242" x2="1160" y2="242" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="304" x2="1159" y2="304" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="366" x2="1159" y2="366" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="428" x2="1159" y2="428" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="490" x2="1159" y2="490" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="552" x2="1159" y2="552" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="225" font-size="14" fill="#1F2329" font-weight="bold">位掩码与名称</text>
+<text x="345.3" y="225" font-size="14" fill="#1F2329" font-weight="bold">物理触发条件</text>
+<text x="671.9" y="225" font-size="14" fill="#1F2329" font-weight="bold">频率压降特征</text>
+<text x="903.7" y="225" font-size="14" fill="#1F2329" font-weight="bold">DCGM 指标字段</text>
+<text x="1023.9" y="225" font-size="14" fill="#1F2329" font-weight="bold">运维处置分级</text>
+<text x="58" y="277.9" font-size="14" fill="#1F2329">0x01 GpuIdle</text>
+<text x="345.3" y="277.9" font-size="14" fill="#1F2329">无活跃计算内核，切入低功耗态</text>
+<text x="671.9" y="277.9" font-size="14" fill="#1F2329">降至空闲基频</text>
+<text x="903.7" y="266.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="288.9" font-size="14" fill="#1F2329">位图</text>
+<text x="1023.9" y="266.9" font-size="14" fill="#646A73" font-weight="bold">正常空闲（忽</text>
+<text x="1023.9" y="288.9" font-size="14" fill="#646A73" font-weight="bold">略）</text>
+<text x="58" y="339.9" font-size="14" fill="#1F2329">0x04 SwPowerCap</text>
+<text x="345.3" y="328.9" font-size="14" fill="#1F2329">板级功耗触及</text>
+<text x="345.3" y="350.9" font-size="14" fill="#1F2329">enforced.power.limit</text>
+<text x="671.9" y="328.9" font-size="14" fill="#1F2329">按 15 MHz 步进平滑</text>
+<text x="671.9" y="350.9" font-size="14" fill="#1F2329">限幅</text>
+<text x="903.7" y="328.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="350.9" font-size="14" fill="#1F2329">/ 1420</text>
+<text x="1023.9" y="328.9" font-size="14" fill="#2EA121" font-weight="bold">满载常态（核</text>
+<text x="1023.9" y="350.9" font-size="14" fill="#2EA121" font-weight="bold">对上限值）</text>
+<text x="58" y="401.9" font-size="14" fill="#1F2329">0x10 SyncBoost</text>
+<text x="345.3" y="401.9" font-size="14" fill="#1F2329">受同组最慢 GPU 时钟上限牵制</text>
+<text x="671.9" y="401.9" font-size="14" fill="#1F2329">对齐组内最低可用频率</text>
+<text x="903.7" y="390.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="412.9" font-size="14" fill="#1F2329">/ 1421</text>
+<text x="1023.9" y="390.9" font-size="14" fill="#245BDB" font-weight="bold">排查同机受限</text>
+<text x="1023.9" y="412.9" font-size="14" fill="#245BDB" font-weight="bold">同伴卡</text>
+<text x="58" y="463.9" font-size="14" fill="#1F2329">0x20 SwThermalSlowdown</text>
+<text x="345.3" y="452.9" font-size="14" fill="#1F2329">GPU 核心或 HBM 超最高工作温度</text>
+<text x="345.3" y="474.9" font-size="14" fill="#1F2329">（T.Limit ＜= 0 °C）</text>
+<text x="671.9" y="463.9" font-size="14" fill="#1F2329">软件闭环逐步下调时钟</text>
+<text x="903.7" y="452.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="474.9" font-size="14" fill="#1F2329">/ 1422</text>
+<text x="1023.9" y="452.9" font-size="14" fill="#D46B08" font-weight="bold">告警并排查局</text>
+<text x="1023.9" y="474.9" font-size="14" fill="#D46B08" font-weight="bold">部散热</text>
+<text x="58" y="514.9" font-size="14" fill="#1F2329">0x40 HwThermalSlowdown</text>
+<text x="58" y="536.9" font-size="14" fill="#1F2329">（伴 0x08）</text>
+<text x="345.3" y="525.9" font-size="14" fill="#1F2329">温度越过硬件 Slowdown 阈值</text>
+<text x="671.9" y="525.9" font-size="14" fill="#1F2329">核心时钟硬分频 ＞= 2 倍</text>
+<text x="903.7" y="514.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="536.9" font-size="14" fill="#1F2329">/ 1423</text>
+<text x="1023.9" y="514.9" font-size="14" fill="#D83931" font-weight="bold">严重：排空节</text>
+<text x="1023.9" y="536.9" font-size="14" fill="#D83931" font-weight="bold">点并检修</text>
+<text x="58" y="576.9" font-size="14" fill="#1F2329">0x80</text>
+<text x="58" y="598.9" font-size="14" fill="#1F2329">HwPowerBrakeSlowdown</text>
+<text x="58" y="620.9" font-size="14" fill="#1F2329">（伴 0x08）</text>
+<text x="345.3" y="587.9" font-size="14" fill="#1F2329">外部系统电源或 CPLD 拉低</text>
+<text x="345.3" y="609.9" font-size="14" fill="#1F2329">PWRBRK#</text>
+<text x="671.9" y="587.9" font-size="14" fill="#1F2329">硬分频 ＞= 2 倍（A100</text>
+<text x="671.9" y="609.9" font-size="14" fill="#1F2329">至 288 MHz）</text>
+<text x="903.7" y="587.9" font-size="14" fill="#1F2329">字段 112</text>
+<text x="903.7" y="609.9" font-size="14" fill="#1F2329">/ 1424</text>
+<text x="1023.9" y="587.9" font-size="14" fill="#D83931" font-weight="bold">严重：查供电</text>
+<text x="1023.9" y="609.9" font-size="14" fill="#D83931" font-weight="bold">与平台固件</text>
+<text x="40" y="676" font-size="12" fill="#646A73" data-role="source">来源：NVIDIA NVML API R550（group__nvmlClocksEventReasons）与 NVIDIA Health Validation（gpu_sensor_throttle）</text>
+</svg>

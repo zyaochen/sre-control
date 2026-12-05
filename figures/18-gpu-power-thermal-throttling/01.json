@@ -1,0 +1,94 @@
+{
+  "type": "layers",
+  "title": "GPU 功率与时钟跨五层控制环耦合，时间尺度跨越七个数量级",
+  "subtitle": "上层调度与机柜控制环周期在秒至分钟级，底层固件与硬件保护在毫秒至微秒级直接斩断时钟",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "L5 作业调度",
+      "tone": "main",
+      "items": [
+        {
+          "label": "Slurm 准入与热浪预留（分钟—小时）",
+          "sub": "Prolog 校验 700 W 上限与 P0 态"
+        },
+        {
+          "label": "作业能效寻优（Zeus / Perseus）",
+          "sub": "批大小与 15 MHz 离散频率规划"
+        }
+      ]
+    },
+    {
+      "name": "L4 机柜配电",
+      "tone": "base",
+      "items": [
+        {
+          "label": "PDU 采样（2 s）与带外封顶（40 s）",
+          "sub": "SMBPBI / Redfish 下发功率或频率上限"
+        },
+        {
+          "label": "双阈值锁频与 5% 迟滞死区",
+          "sub": "在 10 s UPS 过载窗口前压住峰值"
+        }
+      ]
+    },
+    {
+      "name": "L3 主机带内",
+      "tone": "good",
+      "items": [
+        {
+          "label": "NVML 锁频（10 ms）与功率上限",
+          "sub": "1 s 窗口读取 power.draw.average"
+        },
+        {
+          "label": "BSP 集合通信屏障（AllReduce）",
+          "sub": "步时受最慢卡 max T_i 决定"
+        }
+      ]
+    },
+    {
+      "name": "L2 板级固件",
+      "tone": "contrast",
+      "items": [
+        {
+          "label": "GPU Boost 与 SwPowerCap（0x04）",
+          "sub": "毫秒级微调时钟，守住 enforced 上限"
+        },
+        {
+          "label": "SwThermalSlowdown（0x20）",
+          "sub": "T.Limit <= 0 °C 时核心或 HBM 降频"
+        }
+      ]
+    },
+    {
+      "name": "L1 硬件保护",
+      "tone": "risk",
+      "items": [
+        {
+          "label": "HwThermal（0x40）与 Fast Trigger（0x08）",
+          "sub": "微秒级保护，核心时钟硬分频 >= 2 倍"
+        },
+        {
+          "label": "HwPowerBrakeSlowdown（0x80）",
+          "sub": "5 s 内响应 PWRBRK#，A100 压至 288 MHz"
+        }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四维审视",
+    "tone": "main",
+    "items": [
+      "信号与时延",
+      "增益与稳定",
+      "执行与爆炸半径",
+      "护栏与回退"
+    ]
+  },
+  "callout": {
+    "label": "跨层防撞准则",
+    "text": "内环硬件保护比带外命令快三个数量级，外环须靠前置锁频与死区避免触发底层硬斩频",
+    "tone": "main"
+  },
+  "source": "综合 NVIDIA NVML/DCGM 文档、POLCA（ASPLOS 2024）与 Perseus（SOSP 2024）整理"
+}

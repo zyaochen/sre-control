@@ -1,0 +1,62 @@
+{
+  "type": "table",
+  "title": "NVML 时钟事件位图中 0x04 属受控稳态，0xE8 掩码才代表异常保护",
+  "subtitle": "监控告警应屏蔽 0x01 空闲与常态 0x04 封顶，对 0xE8（0x08|0x20|0x40|0x80）及微秒计数器增量触发分诊",
+  "columns": [
+    "位掩码与名称",
+    "物理触发条件",
+    "频率压降特征",
+    "DCGM 指标字段",
+    "运维处置分级"
+  ],
+  "rows": [
+    [
+      "0x01 GpuIdle",
+      "无活跃计算内核，切入低功耗态",
+      "降至空闲基频",
+      "字段 112 位图",
+      {"text": "正常空闲（忽略）", "tone": "base"}
+    ],
+    [
+      "0x04 SwPowerCap",
+      "板级功耗触及 enforced.power.limit",
+      "按 15 MHz 步进平滑限幅",
+      "字段 112 / 1420",
+      {"text": "满载常态（核对上限值）", "tone": "good", "bold": true}
+    ],
+    [
+      "0x10 SyncBoost",
+      "受同组最慢 GPU 时钟上限牵制",
+      "对齐组内最低可用频率",
+      "字段 112 / 1421",
+      {"text": "排查同机受限同伴卡", "tone": "main"}
+    ],
+    [
+      "0x20 SwThermalSlowdown",
+      "GPU 核心或 HBM 超最高工作温度（T.Limit <= 0 °C）",
+      "软件闭环逐步下调时钟",
+      "字段 112 / 1422",
+      {"text": "告警并排查局部散热", "tone": "contrast", "bold": true}
+    ],
+    [
+      "0x40 HwThermalSlowdown（伴 0x08）",
+      "温度越过硬件 Slowdown 阈值",
+      "核心时钟硬分频 >= 2 倍",
+      "字段 112 / 1423",
+      {"text": "严重：排空节点并检修", "tone": "risk", "bold": true}
+    ],
+    [
+      "0x80 HwPowerBrakeSlowdown（伴 0x08）",
+      "外部系统电源或 CPLD 拉低 PWRBRK#",
+      "硬分频 >= 2 倍（A100 至 288 MHz）",
+      "字段 112 / 1424",
+      {"text": "严重：查供电与平台固件", "tone": "risk", "bold": true}
+    ]
+  ],
+  "callout": {
+    "label": "判读防误报公式",
+    "text": "异常掩码 anomaly = reasons & 0xE8；纯 0x04 在满载训练中并非故障，但需校验 enforced.power.limit 未被带外暗降",
+    "tone": "main"
+  },
+  "source": "NVIDIA NVML API R550（group__nvmlClocksEventReasons）与 NVIDIA Health Validation（gpu_sensor_throttle）"
+}

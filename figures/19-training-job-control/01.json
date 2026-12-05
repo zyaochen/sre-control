@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "四层训练作业护栏将万卡中断损耗压进 10% 以内",
+  "subtitle": "从秒级通信探针到小时级重启预算，逐层收敛写盘阻塞、慢卡拖累与坏机重入损耗",
+  "source": "来源：综合 Young (1974)、Daly (2006)、Llama 3 (2024)、MegaScale (NSDI 2024) 与 PyTorch/K8s 文档",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "探针与看门狗",
+      "note": "秒至分钟级",
+      "tone": "main",
+      "items": [
+        {"label": "CUDA Event 分段计时", "sub": "相对分与历史分双轨判慢"},
+        {"label": "NCCL 心跳与飞行记录仪", "sub": "拦截死锁空转并转储环形缓冲"}
+      ]
+    },
+    {
+      "name": "两阶段检查点控制",
+      "note": "分钟级周期",
+      "tone": "good",
+      "items": [
+        {"label": "Daly 高阶最优间隔", "sub": "随作业 MTBF 动态收敛周期"},
+        {"label": "锁页内存快拷与异步刷盘", "sub": "训练阻塞从 180 s 压至 4 s"}
+      ]
+    },
+    {
+      "name": "先隔离后弹性重配",
+      "note": "单次恢复环",
+      "tone": "contrast",
+      "items": [
+        {"label": "坏机先 Cordon/DRAIN", "sub": "阻断 96.88% 原坏机重抽"},
+        {"label": "O(n) 协商与热备顶替", "sub": "万卡建组耗时压至 30 s 内"}
+      ]
+    },
+    {
+      "name": "分层重启预算门禁",
+      "note": "小时级止损",
+      "tone": "base",
+      "items": [
+        {"label": "退出码分流立即止损", "sub": "确定性代码或 OOM 零次重试"},
+        {"label": "滑窗进度校验与熔断", "sub": "连续无进展停在 Fail-Static"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+{
+  "type": "tree",
+  "title": "按时钟事件掩码、生效功率上限与温度裕度三步分流 GPU 降频根因",
+  "subtitle": "先查 0xE8 异常保护位，再对账 requested 与 enforced 功率差值，最后定位同伴卡或单机微慢卡",
+  "root": {
+    "label": "同步步时拉长或单卡吞吐偏低",
+    "sub": "采集字段 112、生效上限与 T.Limit",
+    "tone": "main",
+    "children": [
+      {
+        "label": "reasons & 0x80 != 0",
+        "sub": "0x88 HwPowerBrake 激活",
+        "tone": "risk",
+        "emph": true,
+        "children": [
+          {
+            "label": "机柜供电或 PSU 告警",
+            "sub": "核查 PDU 过载与电源模块"
+          },
+          {
+            "label": "平台边角误触发 PowerBrake（推断）",
+            "sub": "升 BIOS/CPLD/iDRAC（如 XE8640）"
+          }
+        ]
+      },
+      {
+        "label": "reasons & 0x60 != 0",
+        "sub": "0x20 SwThermal 或 0x48 HwThermal",
+        "tone": "contrast",
+        "children": [
+          {
+            "label": "单卡过热（T.Limit <= 0 °C）",
+            "sub": "查冷板压差、硅脂或 HBM 温度"
+          },
+          {
+            "label": "机房环温/热浪共模抬升",
+            "sub": "午间预留节点削峰（如 LUMI）"
+          }
+        ]
+      },
+      {
+        "label": "enforced < requested 上限",
+        "sub": "仅 0x04 激活但功率偏低",
+        "tone": "base",
+        "children": [
+          {
+            "label": "带外残留旧封顶指令",
+            "sub": "重置 BMC/SMBPBI 上限并加租约"
+          },
+          {
+            "label": "未开持久模式致配置回退",
+            "sub": "启用 persistenced 与 Prolog"
+          }
+        ]
+      },
+      {
+        "label": "anomaly == 0x00 无异常位",
+        "sub": "无热降频与刹车但步时仍慢",
+        "tone": "good",
+        "children": [
+          {
+            "label": "0x10 SyncBoost 或非 P0 态",
+            "sub": "查同组受限同伴卡与 P-State"
+          },
+          {
+            "label": "无位图慢卡（如 BLOOM 2.39%）",
+            "sub": "跑单机算子基准对比并摘除"
+          }
+        ]
+      }
+    ]
+  },
+  "source": "综合 NVIDIA Health Validation、Dell KB 000220508、LUMI 公告与 BigScience BLOOM 记录整理"
+}

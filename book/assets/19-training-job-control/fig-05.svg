@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单调保存间隔救不回超时，三管齐下 ETTR 达 94.88%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">万卡作业（MTBF M = 3.0 h = 10,800 s）五种控制配置的有效训练时间占比与四项损耗拆解</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="298" width="1118" height="42" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#8EE085" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">控制策略配置</text>
+<text x="502.2" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">有效训练 ETTR</text>
+<text x="669.3" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">写盘停顿</text>
+<text x="809.5" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">故障重算</text>
+<text x="949.7" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">故障检测</text>
+<text x="1089.9" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重启加载</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">A. 同步落盘 + 默认超时 (τ=60m)</text>
+<text x="502.2" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">67.33%</text>
+<text x="669.3" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">3.37%</text>
+<text x="809.5" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">13.95%</text>
+<text x="949.7" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">5.12%</text>
+<text x="1089.9" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">10.23%</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">B. 同步落盘 + Daly 最优 (τ=30.89m)</text>
+<text x="502.2" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">70.12%</text>
+<text x="669.3" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">6.81%</text>
+<text x="809.5" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">7.72%</text>
+<text x="949.7" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">5.12%</text>
+<text x="1089.9" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">10.23%</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">C. 异步两阶段 + 默认超时 (τ=5m)</text>
+<text x="502.2" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">81.67%</text>
+<text x="669.3" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">1.09%</text>
+<text x="809.5" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">1.89%</text>
+<text x="949.7" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">5.12%</text>
+<text x="1089.9" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">10.23%</text>
+<text x="58" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">D. 异步两阶段 + 快检快启 (τ=5m)</text>
+<text x="502.2" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">94.88%</text>
+<text x="669.3" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1.27%</text>
+<text x="809.5" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2.20%</text>
+<text x="949.7" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">0.41%</text>
+<text x="1089.9" y="323.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">1.24%</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">E. 跨机内存快照 + 快检快启 (τ=1m)</text>
+<text x="502.2" y="365.9" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">96.48%</text>
+<text x="669.3" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">2.41%</text>
+<text x="809.5" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">0.28%</text>
+<text x="949.7" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">0.28%</text>
+<text x="1089.9" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">0.55%</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：基于 Daly (2006) Eq. (20) 与两阶段异步脆弱窗精确模型复算（calc/19.py）</text>
+</svg>
