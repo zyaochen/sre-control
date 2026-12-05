@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "回路从 3 s 拖到 30 s，RPP 层的封顶阈值要从 96.6% 降到 88.9%",
+ "subtitle": "阈值上限 = 1 − 回路时间窗内 p99 功率上涨幅度；越低的层级波动越大",
+ "source": "来源：Dynamo ISCA 2016 图 5 的 p99 波动；本篇 calc/17.py 第 4 节",
+ "unit": "%",
+ "series": [{"name": "3 s 回路", "tone": "main"}, {"name": "30 s 回路", "tone": "contrast"}],
+ "rows": [
+  {"label": "机柜", "values": [87.2, 73.4]},
+  {"label": "RPP", "values": [96.6, 88.9]},
+  {"label": "SB", "values": [98.5, 96.6]},
+  {"label": "MSB", "values": [98.6, 97.1]}
+ ]
+}

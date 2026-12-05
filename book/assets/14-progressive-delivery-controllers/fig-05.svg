@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">流量越小越容易误杀好版本，流量越大越放过回归</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：Flagger 成功率阈值 99%、1 分钟窗口、权重 10% 起步每步加 10% 到 50%；好版本错误率 0.5%，回归版本 0.9%</text>
+<text x="40" y="140" font-size="12" fill="#646A73">分析期内被回滚的概率（%）</text>
+<line x1="79.6" y1="452" x2="942.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="942.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="942.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="942.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="942.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="942.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="252.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="424.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="597.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<text x="769.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">500</text>
+<text x="942.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">1000</text>
+<text x="511" y="498" font-size="12" fill="#646A73" text-anchor="middle">服务总流量 req/s</text>
+<polyline points="79.6,332.3 252.2,414.8 424.8,438.5 597.3,449 769.9,452 942.5,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="332.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="252.2" cy="414.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="424.8" cy="438.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="597.3" cy="449" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="769.9" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="942.5" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,444.5 252.2,451.7 424.8,452 597.3,452 769.9,452 942.5,452" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="444.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="252.2" cy="451.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="424.8" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="597.3" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="769.9" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="942.5" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,183.8 252.2,206 424.8,212.6 597.3,230.3 769.9,278.3 942.5,335.3" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="183.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="252.2" cy="206" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="424.8" cy="212.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="597.3" cy="230.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="769.9" cy="278.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="942.5" cy="335.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,302.3 252.2,352.7 424.8,363.8 597.3,387.2 769.9,425.3 942.5,444.5" fill="none" stroke="#7F3BF5" stroke-width="2.5"/>
+<circle cx="79.6" cy="302.3" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<circle cx="252.2" cy="352.7" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<circle cx="424.8" cy="363.8" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<circle cx="597.3" cy="387.2" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<circle cx="769.9" cy="425.3" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<circle cx="942.5" cy="444.5" r="4" fill="#FFFFFF" stroke="#7F3BF5" stroke-width="2" data-role="series-point"/>
+<text x="954.5" y="339.8" font-size="13" fill="#245BDB" font-weight="bold">回归 threshold 1</text>
+<text x="954.5" y="449" font-size="13" fill="#6425D0" font-weight="bold">回归 threshold 3</text>
+<text x="954.5" y="469" font-size="13" fill="#D83931" font-weight="bold">好版本 threshold 1</text>
+<text x="954.5" y="489" font-size="13" fill="#D46B08" font-weight="bold">好版本 threshold 3</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文算例 calc/14.py（泊松模型，失败计数按 Flagger scheduler.go 累计）</text>
+</svg>

@@ -1,0 +1,14 @@
+{
+ "type": "cycle",
+ "title": "每轮都写回一个会变的值，协调器会自己触发自己",
+ "subtitle": "成功返回时队列执行 Forget，退避不介入；示意参数：一次写回加事件回传 25 ms",
+ "source": "来源：controller-runtime 与 client-go 源码；数字为本文示意算例",
+ "steps": [
+  {"title": "Reconcile 成功", "sub": "返回 nil，Forget 清零"},
+  {"title": "写回时间戳", "sub": "status 或注解每轮都变", "tone": "risk", "emph": true},
+  {"title": "版本号递增", "sub": "resourceVersion +1"},
+  {"title": "Watch 事件", "sub": "Update 回到本控制器"},
+  {"title": "再次入队", "sub": "无退避，立即可取"}
+ ],
+ "center": "8 个 worker：320 次写/s"
+}

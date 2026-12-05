@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 460" width="1200" height="460">
+<rect x="0" y="0" width="1200" height="460" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="25" fill="#1F2329" font-weight="bold" data-role="title">就绪时延 240 秒以上，预测器省下 25 到 68 个百分点的缓冲；36 秒以内几乎不省</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：负载 4,000 req/s，最大爬坡 10 req/s²，其中预测不到的部分 5 req/s²；HPA 容忍度 10%；预测误差按 q0.99 留</text>
+<rect x="156.1" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="174.1" y="141" font-size="13" fill="#646A73">纯反应式</text>
+<rect x="259.2" y="130" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="277.2" y="141" font-size="13" fill="#646A73">预测加反应式</text>
+<text x="142.1" y="186.9" font-size="14" fill="#1F2329" text-anchor="end">占位 Pod 10 s</text>
+<rect x="156.1" y="160" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="160" width="72.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="237" y="174.5" font-size="13" fill="#646A73">12.5%</text>
+<rect x="156.1" y="184" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="184" width="92.7" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="256.8" y="198.5" font-size="13" fill="#646A73">15.9%</text>
+<text x="142.1" y="250.9" font-size="14" fill="#1F2329" text-anchor="end">温池 36 s</text>
+<rect x="156.1" y="224" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="224" width="110.7" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="274.9" y="238.5" font-size="13" fill="#646A73">19%</text>
+<rect x="156.1" y="248" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="248" width="111.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="276" y="262.5" font-size="13" fill="#646A73">19.2%</text>
+<text x="142.1" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">冷节点 240 s</text>
+<rect x="156.1" y="288" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="288" width="408" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="572.1" y="302.5" font-size="13" fill="#646A73">70%</text>
+<rect x="156.1" y="312" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="312" width="260.5" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="424.6" y="326.5" font-size="13" fill="#646A73">44.7%</text>
+<text x="142.1" y="378.9" font-size="14" fill="#1F2329" text-anchor="end">重状态 600 s</text>
+<rect x="156.1" y="352" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="352" width="932.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1096.7" y="366.5" font-size="13" fill="#646A73">160%</text>
+<rect x="156.1" y="376" width="1003.9" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="156.1" y="376" width="533.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="698" y="390.5" font-size="13" fill="#646A73">91.6%</text>
+<text x="40" y="436" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/10.py 第 3 章组合缓冲算例（示意参数）</text>
+</svg>

@@ -1,0 +1,13 @@
+{
+ "type": "milestones",
+ "title": "开关 1 分钟传遍全网，回退要到第 24 分钟",
+ "subtitle": "Cloudflare 2025-12-05 时间线（UTC）",
+ "source": "来源：Cloudflare 博客 Cloudflare outage on December 5, 2025",
+ "items": [
+  {"when": "08:47", "title": "开关变更发出", "lines": ["全局配置系统，不分阶段"], "tone": "risk"},
+  {"when": "08:48", "title": "全网生效", "lines": ["FL1 + 托管规则集返回 500"], "tone": "risk"},
+  {"when": "08:50", "title": "自动告警宣布事故", "lines": ["开始后 3 分钟"], "tone": "base"},
+  {"when": "09:11", "title": "变更回退", "lines": ["宣布后 21 分钟"], "tone": "main"},
+  {"when": "09:12", "title": "回退传遍全网", "lines": ["影响约 25 分钟"], "tone": "good"}
+ ]
+}

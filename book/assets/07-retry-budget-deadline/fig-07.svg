@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">队列利用率超 77.8% 后，5% 对冲反而推高 p99 延迟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">M/M/1 服务率 1,000 req/s（不中断在途执行）：对比不发对冲与按滚动 p95 延迟发对冲（增 5% 负载）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">p99 响应延迟（ms）</text>
+<line x1="72.4" y1="452" x2="874" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="874" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="302" x2="874" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="227" x2="874" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="152" x2="874" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="272.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">70%</text>
+<text x="473.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">78%</text>
+<text x="673.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">85%</text>
+<text x="874" y="474" font-size="12" fill="#646A73" text-anchor="middle">90%</text>
+<text x="473.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">基础集群利用率</text>
+<polyline points="72.4,417.5 272.8,394.2 473.2,373.6 673.6,336.9 874,279.1" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="417.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="272.8" cy="394.2" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="473.2" cy="373.6" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="673.6" cy="336.9" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="874" cy="279.1" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,422 272.8,398.4 473.2,373.2 673.6,319.2 874,192.9" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="422" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="272.8" cy="398.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="473.2" cy="373.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="673.6" cy="319.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="874" cy="192.9" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="886" y="197.4" font-size="13" fill="#D46B08" font-weight="bold">滚动 p95 对冲 (+5% 负载)</text>
+<text x="886" y="283.6" font-size="13" fill="#646A73" font-weight="bold">不发对冲</text>
+<text x="80.4" y="442" font-size="13" fill="#D46B08" font-weight="bold">50% 时压低至 8.0 ms</text>
+<text x="481.2" y="393.2" font-size="13" fill="#D46B08" font-weight="bold">77.8% 处收益反转</text>
+<text x="866" y="182.9" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="end">90% 时恶化至 69.1 ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Dean &amp; Barroso (2013) 机制与本文第 4 章排队模型复算</text>
+</svg>

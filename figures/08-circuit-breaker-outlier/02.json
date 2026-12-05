@@ -1,0 +1,51 @@
+{
+  "type": "compare",
+  "title": "单实例退化用主机级摘除，全量过载用并发舱壁与预算",
+  "subtitle": "三类常被统称为熔断的机制，在控制粒度、模态切换与局部故障表现上完全不同",
+  "source": "来源：Resilience4j 文档、Envoy Circuit Breaking 与 Outlier Detection 文档",
+  "cards": [
+    {
+      "title": "服务级状态机",
+      "subtitle": "Resilience4j · Hystrix",
+      "id": "①",
+      "icon": "✗",
+      "tone": "base",
+      "verdict": "易扩大分片故障",
+      "rows": [
+        ["作用粒度", "整个下游依赖"],
+        ["控制模态", "三态跳变开关"],
+        ["核心默认值", "50% 错误率 · 60 s 打开"],
+        ["局部故障表现", {"v": "单分片故障致全拒", "tone": "risk"}]
+      ]
+    },
+    {
+      "title": "集群并发舱壁",
+      "subtitle": "Envoy circuit_breakers",
+      "id": "②",
+      "icon": "✓",
+      "tone": "base",
+      "verdict": "连续限幅无振荡",
+      "rows": [
+        ["作用粒度", "上游集群并发池"],
+        ["控制模态", "静态水线溢出即拒"],
+        ["核心默认值", "1024 并发 · 3 重试"],
+        ["局部故障表现", "仅截断超额在途请求"]
+      ]
+    },
+    {
+      "title": "主机级被动摘除",
+      "subtitle": "Envoy outlier_detection",
+      "id": "③",
+      "icon": "✓",
+      "primary": true,
+      "tone": "main",
+      "verdict": "对准单机故障域",
+      "rows": [
+        ["作用粒度", "单个上游端点"],
+        ["控制模态", "按主机隔离与线性退避"],
+        ["核心默认值", "连续 5 次 5xx · 上限 10%"],
+        ["局部故障表现", {"v": "隔离坏机保留好机", "tone": "good"}]
+      ]
+    }
+  ]
+}

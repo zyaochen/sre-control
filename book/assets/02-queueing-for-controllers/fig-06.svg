@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">过载 20% 时，信号每晚 60 秒，排队就多 12 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：处理能力 1,000 req/s，到达率 1,200 req/s；控制器在检测时延 D 之后才动作，期间积压 (λ−μ)·D，新请求多等积压 ÷ μ</text>
+<text x="353" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">D = 1 s（在途并发、排队时延）</text>
+<rect x="367" y="157.6" width="793" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="367" y="157.6" width="6.1" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="381.1" y="176.1" font-size="13" fill="#2EA121" font-weight="bold">0.2 s</text>
+<text x="353" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">D = 10 s（PSI avg10）</text>
+<rect x="367" y="199.6" width="793" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="367" y="199.6" width="61.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="436.1" y="218.1" font-size="13" fill="#646A73">2 s</text>
+<text x="353" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">D = 60 s</text>
+<rect x="367" y="241.6" width="793" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="367" y="241.6" width="366.9" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="741.8" y="260.1" font-size="13" fill="#D46B08" font-weight="bold">12 s</text>
+<text x="353" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">D = 120 s（15 s 抓取 + rate[1m] + for 1m）</text>
+<rect x="367" y="283.6" width="793" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="367" y="283.6" width="733.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1108.7" y="302.1" font-size="13" fill="#D83931" font-weight="bold">24 s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/02.py（示意参数）</text>
+</svg>

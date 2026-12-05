@@ -1,0 +1,76 @@
+{
+ "type": "layers",
+ "title": "自动扩缩是三层嵌套回路，越往下越慢",
+ "subtitle": "传感层决定控制器看到多旧的信号，副本层决定动作多大，节点与容器层决定动作多久才生效",
+ "source": "来源：Kubernetes HPA 与资源指标管线文档、metrics-server、KEDA、Cluster Autoscaler 文档、本文 calc/09.py",
+ "arrows": true,
+ "layers": [
+  {
+   "name": "传感",
+   "note": "信号多旧",
+   "tone": "base",
+   "items": [
+    {
+     "label": "CPU 计数器",
+     "sub": "kubelet 按窗口求速率"
+    },
+    {
+     "label": "metrics-server",
+     "sub": "清单默认 15 s 抓取"
+    },
+    {
+     "label": "外部指标",
+     "sub": "队列积压与请求率"
+    }
+   ]
+  },
+  {
+   "name": "副本控制",
+   "note": "动作多大",
+   "tone": "main",
+   "items": [
+    {
+     "label": "HPA",
+     "sub": "15 s 同步 · 容忍度 0.1",
+     "emph": true
+    },
+    {
+     "label": "KEDA",
+     "sub": "30 s 轮询 · 管 0↔1"
+    },
+    {
+     "label": "稳定窗口",
+     "sub": "缩容默认 300 s"
+    }
+   ]
+  },
+  {
+   "name": "节点容器",
+   "note": "多久生效",
+   "tone": "contrast",
+   "items": [
+    {
+     "label": "节点供给",
+     "sub": "CA 10 s 扫描"
+    },
+    {
+     "label": "节点就绪",
+     "sub": "GCE 常见 3–4 min"
+    },
+    {
+     "label": "拉镜像与预热",
+     "sub": "就绪探针放行接流"
+    }
+   ]
+  }
+ ],
+ "side": {
+  "title": "端到端 65–365 s",
+  "items": [
+   "传感最坏 45 s",
+   "节点供给 0–220 s",
+   "启动与就绪 20–100 s"
+  ],
+  "tone": "contrast"
+ }
+}

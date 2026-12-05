@@ -1,0 +1,14 @@
+{
+ "type": "cycle",
+ "title": "把公开事故改成演练题：五步一轮，结果回填清单",
+ "subtitle": "每一步落到一条清单条目；第 3 步的预期可先用 tools/arith.py 算",
+ "source": "来源：本篇第 6.2 节",
+ "center": "检测、叫停、恢复三个时延",
+ "steps": [
+  {"title": "写出回路", "sub": "标出坏掉的一段", "tone": "base"},
+  {"title": "改成扰动", "sub": "健康检查一半失败", "tone": "base"},
+  {"title": "写预期", "sub": "判据取自清单条目", "tone": "base"},
+  {"title": "小范围注入", "sub": "按清单处置并计时", "tone": "base"},
+  {"title": "回填清单", "sub": "差距落成条目或护栏", "tone": "good", "emph": true}
+ ]
+}

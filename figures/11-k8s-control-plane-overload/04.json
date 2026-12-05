@@ -1,0 +1,38 @@
+{
+ "type": "cycle",
+ "title": "重新 LIST 的内存峰值能把自己再触发一次",
+ "subtitle": "一台 API Server 失效后的正反馈环；绿色一步是打断它的地方",
+ "source": "来源：KEP-3157、Kubernetes 官方博客（2024-12-17）与本文第 2 章",
+ "center": "并发重列数 M",
+ "steps": [
+  {
+   "title": "连接断开",
+   "sub": "重启、OOM 或网络抖动"
+  },
+  {
+   "title": "历史过期",
+   "sub": "410 后退回 LIST"
+  },
+  {
+   "title": "同步重试",
+   "sub": "首轮挤在 0.8 s 窗口",
+   "tone": "contrast"
+  },
+  {
+   "title": "内存放大",
+   "sub": "约 5 倍响应体积",
+   "tone": "risk",
+   "emph": true
+  },
+  {
+   "title": "下一台 OOM",
+   "sub": "流量转到存活实例",
+   "tone": "risk"
+  },
+  {
+   "title": "流式与退避",
+   "sub": "WatchList、按大小计席",
+   "tone": "good"
+  }
+ ]
+}

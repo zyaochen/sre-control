@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "一次切 100% 把数据库压到 3.43 倍，反馈放量全程不超过 0.9 倍",
+ "subtitle": "示意：B 区数据库容量 12,000 req/s，接收 A 区 50,000 req/s 冷流量；数值为回源峰值相对容量的倍数",
+ "source": "来源：本文 calc/20.py 示意模型",
+ "unit": "×",
+ "rows": [
+  {"label": "一次切 100%", "value": 3.43, "tone": "base", "note": "越限 1,209 s"},
+  {"label": "两步各 50%", "value": 2.0, "tone": "base", "note": "越限 1,359 s"},
+  {"label": "五步各 20%", "value": 1.19, "tone": "base", "note": "越限 1,245 s"},
+  {"label": "按命中率反馈放量", "value": 0.9, "tone": "main", "note": "55 min 切完"}
+ ],
+ "ref": {"value": 1.0, "label": "数据库容量"}
+}

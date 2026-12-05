@@ -1,0 +1,15 @@
+{
+  "type": "bars",
+  "title": "三层重试在底层全败时放大 64 倍，10% 预算压到 1.331 倍",
+  "subtitle": "每层最多重试 3 次，底层单次失败率不同时的期望尝试倍数；对数刻度",
+  "source": "来源：tools/arith.py retry；64 倍算例见 SRE Book 第 22 章",
+  "log": true,
+  "unit": " 倍",
+  "rows": [
+    {"label": "失败率 1%", "value": 1.01, "tone": "base"},
+    {"label": "失败率 20%", "value": 1.25, "tone": "base"},
+    {"label": "失败率 50%", "value": 2.0, "tone": "base"},
+    {"label": "失败率 100%", "value": 64, "tone": "risk"},
+    {"label": "失败率 100%，每层 10% 预算", "value": 1.331, "tone": "good"}
+  ]
+}

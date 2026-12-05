@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">没有抗饱和，依赖恢复后限流器在下限多停 160 秒</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">PI 限流器把下游利用率控制在 80%；下游容量在第 60–660 s 从 1,000 降到 50 req/s，限流值下限 100 req/s</text>
+<text x="40" y="140" font-size="12" fill="#646A73">放行速率（req/s）</text>
+<line x1="79.6" y1="452" x2="984.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="984.8" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="302" x2="984.8" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="227" x2="984.8" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<line x1="79.6" y1="152" x2="984.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">800</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="139.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="200.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<text x="260.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<text x="321" y="474" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<text x="381.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="441.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">360</text>
+<text x="502" y="474" font-size="12" fill="#646A73" text-anchor="middle">420</text>
+<text x="562.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">480</text>
+<text x="622.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">540</text>
+<text x="683" y="474" font-size="12" fill="#646A73" text-anchor="middle">600</text>
+<text x="743.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">660</text>
+<text x="803.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">720</text>
+<text x="864.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">780</text>
+<text x="924.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">840</text>
+<text x="984.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">900</text>
+<text x="532.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 (s)</text>
+<polyline points="79.6,152 139.9,167 200.3,414.5 260.6,414.5 321,414.5 381.3,414.5 441.7,414.5 502,414.5 562.4,414.5 622.7,414.5 683,414.5 743.4,414.5 803.7,414.5 864.1,414.5 924.4,189.1 984.8,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="139.9" cy="167" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="200.3" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="260.6" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="321" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="381.3" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="441.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="502" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="562.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="622.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="683" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="743.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="803.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="864.1" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="924.4" cy="189.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="984.8" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,152 139.9,167 200.3,414.5 260.6,414.5 321,414.5 381.3,414.5 441.7,414.5 502,414.5 562.4,414.5 622.7,414.5 683,414.5 743.4,354.5 803.7,152.8 864.1,152 924.4,152 984.8,152" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="139.9" cy="167" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="200.3" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="260.6" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="321" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="381.3" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="441.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="502" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="562.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="622.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="683" cy="414.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="743.4" cy="354.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="803.7" cy="152.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="864.1" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="924.4" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="984.8" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="996.8" y="156.5" font-size="13" fill="#D83931" font-weight="bold">无抗饱和</text>
+<text x="996.8" y="176.5" font-size="13" fill="#245BDB" font-weight="bold">条件积分</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py（示意参数），抗饱和方法见 Åström &amp; Murray 第 10.4 节</text>
+</svg>

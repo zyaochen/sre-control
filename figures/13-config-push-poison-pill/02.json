@@ -1,0 +1,15 @@
+{
+ "type": "bars",
+ "title": "配置传播以秒计，发现问题以分钟计",
+ "subtitle": "单位为秒，对数刻度；前三项是传播时延，后两项是发现与判定时延",
+ "source": "来源：Cloudflare 2019 与 2025-12-05 官方复盘；Tang et al. SOSP 2015",
+ "unit": " s",
+ "log": true,
+ "rows": [
+  {"label": "Quicksilver 传到全网 p99", "value": 2.29, "tone": "main"},
+  {"label": "Configerator 提交到服务器", "value": 14.5, "tone": "main"},
+  {"label": "2025-12-05 传播完成（按分钟记，约）", "value": 60, "tone": "main"},
+  {"label": "2019 首个告警", "value": 180, "tone": "contrast"},
+  {"label": "Configerator 自动金丝雀", "value": 600, "tone": "contrast"}
+ ]
+}

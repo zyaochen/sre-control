@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 548" width="1200" height="548">
+<rect x="0" y="0" width="1200" height="548" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">自适应并发回路以最小 RTT 为基准动态收放信号量</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前向链路用并发信号量毫秒级拦截超额请求，反向链路剥离无载基线后重算上限</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">信号量用快速拒绝替代深队列等待；线上失控多出在基线估计器被快请求压低或被长过载抬高</text>
+<text x="113.6" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">入口</text>
+<text x="356.8" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">准入</text>
+<text x="600" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">受控对象</text>
+<text x="843.2" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">观测与估计</text>
+<text x="1086.4" y="213" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">控制律</text>
+<polyline points="191.2,270 269.2,270" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,264 279.2,270 269.2,276" fill="#8F959E"/>
+<polyline points="434.4,270 512.4,270" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,264 522.4,270 512.4,276" fill="#8F959E"/>
+<polyline points="677.6,270 755.6,270" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,264 765.6,270 755.6,276" fill="#8F959E"/>
+<polyline points="920.8,270 961.8,270 961.8,329 998.8,329" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,323 1008.8,329 998.8,335" fill="#8F959E"/>
+<polyline points="920.8,388 961.8,388 961.8,329 998.8,329" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,323 1008.8,329 998.8,335" fill="#8F959E"/>
+<polyline points="1059.9,375 1059.9,456 383.3,456 383.3,326" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="377.3,326 383.3,316 389.3,326" fill="#8F959E"/>
+<polyline points="843.2,316 843.2,332" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="837.2,332 843.2,342 849.2,332" fill="#8F959E"/>
+<rect x="40" y="228" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="265.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">入站流量</text>
+<text x="113.6" y="285.2" font-size="12" fill="#646A73" text-anchor="middle">到达率 λ req/s</text>
+<rect x="283.2" y="228" width="147.2" height="84" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="356.8" y="265.4" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">并发信号量</text>
+<text x="356.8" y="285.2" font-size="12" fill="#646A73" text-anchor="middle">inflight ≥ L 返 503</text>
+<rect x="526.4" y="228" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="265.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">服务与下游</text>
+<text x="600" y="285.2" font-size="12" fill="#646A73" text-anchor="middle">拐点 BDP · 超载排队</text>
+<rect x="769.6" y="228" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="255.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">窗口采样器</text>
+<text x="843.2" y="275.7" font-size="12" fill="#646A73" text-anchor="middle">上报当前</text>
+<text x="843.2" y="294.7" font-size="12" fill="#646A73" text-anchor="middle">sampleRTT</text>
+<rect x="769.6" y="346" width="147.2" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="383.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">基线估计器</text>
+<text x="843.2" y="403.2" font-size="12" fill="#646A73" text-anchor="middle">输出无载 minRTT</text>
+<rect x="1012.8" y="287" width="147.2" height="84" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="314.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">上限控制器</text>
+<text x="1086.4" y="334.7" font-size="12" fill="#646A73" text-anchor="middle">AIMD · Vegas ·</text>
+<text x="1086.4" y="353.7" font-size="12" fill="#646A73" text-anchor="middle">Gradient</text>
+<text x="473.4" y="261" font-size="12" fill="#646A73" text-anchor="middle">获取许可</text>
+<text x="716.6" y="261" font-size="12" fill="#646A73" text-anchor="middle">完成采样</text>
+<text x="721.6" y="447" font-size="12" fill="#646A73" text-anchor="middle">写回新上限 L</text>
+<text x="40" y="524" font-size="12" fill="#646A73" data-role="source">来源：综合 Netflix concurrency-limits [4] 与 Envoy Adaptive Concurrency 架构整理 [14]</text>
+</svg>

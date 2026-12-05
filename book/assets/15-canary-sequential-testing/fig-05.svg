@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同一份数据看 10 次，5% 的误报率变成 19.3%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">版本无差异，在累积数据上做 K 次等间隔的双侧 z 检验，每次都按 5% 判定；纵轴为至少一次误判的概率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">误报率（%）</text>
+<line x1="72.4" y1="452" x2="1019.8" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="1019.8" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="302" x2="1019.8" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="227" x2="1019.8" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="152" x2="1019.8" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="207.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="343.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<text x="478.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="613.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="749.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="884.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="1019.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="546.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">查看次数 K</text>
+<polyline points="72.4,414.5 207.7,389.8 343.1,371.8 478.4,345.5 613.8,307.2 749.1,266 884.5,212 1019.8,171.5" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="434.5" font-size="12" fill="#D83931" font-weight="bold">5%</text>
+<circle cx="207.7" cy="389.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="207.7" y="377.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">8.3%</text>
+<circle cx="343.1" cy="371.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="343.1" y="359.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">10.7%</text>
+<circle cx="478.4" cy="345.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="478.4" y="367.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">14.2%</text>
+<circle cx="613.8" cy="307.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="613.8" y="329.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">19.3%</text>
+<circle cx="749.1" cy="266" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="749.1" y="288" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">24.8%</text>
+<circle cx="884.5" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="884.5" y="200" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">32%</text>
+<circle cx="1019.8" cy="171.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,414.5 207.7,414.5 343.1,414.5 478.4,414.5 613.8,414.5 749.1,414.5 884.5,414.5 1019.8,414.5" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="207.7" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="343.1" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="478.4" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="613.8" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="749.1" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="884.5" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="1019.8" cy="414.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1031.8" y="172.5" font-size="13" fill="#D83931" font-weight="bold">每次按 5% 判定</text>
+<text x="1031.8" y="188.5" font-size="12" fill="#D83931">37.4%</text>
+<text x="1031.8" y="419" font-size="13" fill="#646A73" font-weight="bold">名义 5%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/15.py 数值积分</text>
+</svg>

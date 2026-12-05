@@ -1,0 +1,11 @@
+{
+  "type": "line",
+  "title": "20 个指标各按 5% 判定，好版本被误回滚的概率是 64.2%",
+  "subtitle": "指标相互独立、版本没有差异时，至少一个指标判坏的概率",
+  "source": "来源：tools/arith.py fwer；Bonferroni 校正见 NIST 手册",
+  "x": {"labels": ["1", "5", "10", "20", "40"], "title": "指标数 m"},
+  "y": {"title": "误回滚率", "unit": "%", "min": 0},
+  "series": [
+    {"name": "不校正", "values": [5.0, 22.6, 40.1, 64.2, 87.1], "tone": "risk", "labels": true}
+  ]
+}

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">算式和线上对不上时，先找哪条前提在线上不成立</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">评审中六类常见误用；右列是本篇对应的小节</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">误用</text>
+<text x="380.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">被破坏的前提</text>
+<text x="678.2" y="155" font-size="14" fill="#1F2329" font-weight="bold">改用</text>
+<text x="1058.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">见</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">按 p50 代入利特尔定律</text>
+<text x="380.7" y="197.9" font-size="14" fill="#1F2329">W 是含长尾的均值</text>
+<text x="678.2" y="197.9" font-size="14" fill="#1F2329">用均值或直接数在途</text>
+<text x="1058.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">1.1</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">按平均时延做比例扩缩</text>
+<text x="380.7" y="239.9" font-size="14" fill="#1F2329">指标与副本数成反比</text>
+<text x="678.2" y="239.9" font-size="14" fill="#1F2329">CPU 或本地排队量</text>
+<text x="1058.8" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">2.3</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">按期望值估重试放大</text>
+<text x="380.7" y="281.9" font-size="14" fill="#1F2329">失败彼此独立</text>
+<text x="678.2" y="281.9" font-size="14" fill="#1F2329">按全败算最坏值</text>
+<text x="1058.8" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">3.1</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">把摘除后负载按均匀摊</text>
+<text x="380.7" y="323.9" font-size="14" fill="#1F2329">流量可均匀重分配</text>
+<text x="678.2" y="323.9" font-size="14" fill="#1F2329">看连接与会话粘滞</text>
+<text x="1058.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">4.2</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">正态分位数定缓冲</text>
+<text x="380.7" y="365.9" font-size="14" fill="#1F2329">误差近似正态</text>
+<text x="678.2" y="365.9" font-size="14" fill="#1F2329">残差的经验分位数</text>
+<text x="1058.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">5.2</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">分钟点当独立样本</text>
+<text x="380.7" y="407.9" font-size="14" fill="#1F2329">样本相互独立</text>
+<text x="678.2" y="407.9" font-size="14" fill="#1F2329">按请求或错误计数</text>
+<text x="1058.8" y="407.9" font-size="14" fill="#1F2329" text-anchor="middle">7.2</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：本篇第 1–7 章与对应正文篇的案例</text>
+</svg>

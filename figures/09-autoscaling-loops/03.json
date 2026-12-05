@@ -1,0 +1,27 @@
+{
+ "type": "bars",
+ "title": "指标链路越长，HPA 看清一次阶跃越晚",
+ "subtitle": "最坏时延 = 求速率窗口 + 样本年龄 + HPA 同步相位；均值约为一半。后两条为示意配置",
+ "source": "来源：metrics-server FAQ 与部署清单、HPA 文档、本文 calc/09.py",
+ "unit": " s",
+ "rows": [
+  {
+   "label": "metrics-server 15 s",
+   "value": 45,
+   "tone": "good",
+   "note": "均值 22.5 s"
+  },
+  {
+   "label": "metrics-server 60 s",
+   "value": 135,
+   "tone": "contrast",
+   "note": "均值 67.5 s"
+  },
+  {
+   "label": "Prometheus rate[2m]",
+   "value": 165,
+   "tone": "risk",
+   "note": "均值 82.5 s"
+  }
+ ]
+}

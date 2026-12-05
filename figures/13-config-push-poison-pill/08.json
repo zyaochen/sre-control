@@ -1,0 +1,15 @@
+{
+ "type": "milestones",
+ "title": "决定用全局开关之后，又过了 5 分钟才按下",
+ "subtitle": "Cloudflare 2019-07-02 WAF 规则事故，时间为 UTC",
+ "source": "来源：Cloudflare 官方复盘（2019-07-12）",
+ "items": [
+  {"when": "13:42", "title": "规则推送", "lines": ["几秒到全网"], "tone": "risk"},
+  {"when": "13:45", "title": "首个告警", "lines": ["WAF 合成测试"], "tone": "contrast"},
+  {"when": "14:00", "title": "定位 WAF", "lines": ["排除攻击"], "tone": "base"},
+  {"when": "14:02", "title": "提议全局终止", "lines": ["开关现成"], "tone": "base"},
+  {"when": "14:07", "title": "执行开关", "lines": ["绕过认证依赖"], "tone": "main"},
+  {"when": "14:09", "title": "流量恢复", "lines": ["开始后 27 min"], "tone": "good"},
+  {"when": "14:52", "title": "WAF 重新启用", "lines": ["单城市验证后"], "tone": "good"}
+ ]
+}

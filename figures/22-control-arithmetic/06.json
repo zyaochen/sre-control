@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "就绪时延从 36 秒到 240 秒，反应式缓冲从 19.0% 涨到 70.0%",
+  "subtitle": "基线 4,000 req/s，每秒爬坡 10 req/s，容忍度 10%",
+  "source": "来源：tools/arith.py headroom；参数取自 CTL-10 第 1.2 节",
+  "unit": "%",
+  "rows": [
+    {"label": "就绪 10 s", "value": 12.5, "tone": "base"},
+    {"label": "就绪 36 s", "value": 19.0, "tone": "base"},
+    {"label": "就绪 240 s", "value": 70.0, "tone": "contrast"},
+    {"label": "就绪 600 s", "value": 160.0, "tone": "risk"}
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "type": "graph",
+  "title": "控制器隔着几种滞后不同的信号看同一个队列",
+  "subtitle": "被控对象是排队系统；四种传感器看到的是同一次过载的不同侧面，滞后和盲区各不相同",
+  "source": "来源：Little 2011、RFC 8289、Brendan Gregg USE 方法；滞后数字见本文第 4 章算例",
+  "stages": [
+    {"name": "被控对象", "nodes": [
+      {"id": "arr", "title": "到达率 λ", "sub": "开放系统，不因变慢而少发", "tone": "base"},
+      {"id": "q", "title": "队列与服务台", "sub": "ρ = λ/(cμ)", "tone": "main", "emph": true}
+    ]},
+    {"name": "传感器", "nodes": [
+      {"id": "inflight", "title": "在途并发", "sub": "L = λW，即时可读", "tone": "good"},
+      {"id": "sojourn", "title": "排队时延", "sub": "CoDel 窗口 100 ms", "tone": "good"},
+      {"id": "pct", "title": "时延分位数", "sub": "抓取 + 窗口 + 评估，告警约 120 s", "tone": "base"},
+      {"id": "cpu", "title": "CPU 利用率", "sub": "均值，看不到等待", "tone": "contrast"}
+    ]},
+    {"name": "控制器", "nodes": [
+      {"id": "ctl", "title": "准入与扩缩", "sub": "限流 · 弃载 · 扩容", "tone": "base"}
+    ]}
+  ],
+  "edges": [
+    {"from": "arr", "to": "q"},
+    {"from": "q", "to": "inflight"},
+    {"from": "q", "to": "sojourn"},
+    {"from": "q", "to": "pct"},
+    {"from": "q", "to": "cpu"},
+    {"from": "inflight", "to": "ctl"},
+    {"from": "sojourn", "to": "ctl"},
+    {"from": "pct", "to": "ctl"},
+    {"from": "cpu", "to": "ctl"},
+    {"from": "ctl", "to": "q", "label": "改变 λ 或 c"}
+  ]
+}

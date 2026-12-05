@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">放量速率慢于扩缩窗口或预先保底，才能跳出半开振荡</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意仿真：需求 300 req/s、单副本容量 50 req/s、初始 3 副本、HPA 窗口 60 s；每 30 s 统计平均好吞吐</text>
+<text x="40" y="140" font-size="12" fill="#646A73">好吞吐（req/s）</text>
+<line x1="79.6" y1="452" x2="857" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="857" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="857" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="227" x2="857" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="152" x2="857" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0.5</text>
+<text x="150.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.0</text>
+<text x="220.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">1.5</text>
+<text x="291.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.0</text>
+<text x="362.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">2.5</text>
+<text x="432.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">3.0</text>
+<text x="503.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">3.5</text>
+<text x="574.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.0</text>
+<text x="645" y="474" font-size="12" fill="#646A73" text-anchor="middle">4.5</text>
+<text x="715.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">5.0</text>
+<text x="786.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">5.5</text>
+<text x="857" y="474" font-size="12" fill="#646A73" text-anchor="middle">6.0</text>
+<text x="468.3" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 (min)</text>
+<polyline points="79.6,452 150.3,234.3 220.9,227 291.6,227 362.3,227 432.9,227 503.6,227 574.3,227 645,227 715.6,227 786.3,227 857,227" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="150.3" cy="234.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="220.9" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="291.6" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="362.3" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="432.9" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="503.6" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="574.3" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="645" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="715.6" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="786.3" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="227" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 150.3,368.7 220.9,351.6 291.6,415.2 362.3,407.7 432.9,357.9 503.6,343.2 574.3,328.6 645,314 715.6,299.4 786.3,284.8 857,270.1" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="150.3" cy="368.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="220.9" cy="351.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="291.6" cy="415.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="362.3" cy="407.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="432.9" cy="357.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="503.6" cy="343.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="574.3" cy="328.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="645" cy="314" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="715.6" cy="299.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="786.3" cy="284.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="270.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 150.3,451.9 220.9,451.9 291.6,451.9 362.3,451.9 432.9,451.9 503.6,451.9 574.3,451.9 645,451.9 715.6,452 786.3,451.9 857,451.9" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="150.3" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="220.9" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="291.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="362.3" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="432.9" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="503.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="574.3" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="645" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="715.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="786.3" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="869" y="231.5" font-size="13" fill="#2EA121" font-weight="bold">预置保底 8 副本</text>
+<text x="869" y="274.6" font-size="13" fill="#245BDB" font-weight="bold">慢速放量 (0.65 req/s²)</text>
+<text x="869" y="456.4" font-size="13" fill="#D83931" font-weight="bold">二元闭合 + 3 副本底线</text>
+<text x="432.9" y="439.9" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">6 分钟重开 10 次，锁在 3 副本</text>
+<text x="637" y="304" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">撑过 60 s 窗口，HPA 扩至 7 副本</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/08.py 闭环离散时间仿真（示意参数）</text>
+</svg>

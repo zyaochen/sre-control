@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">扇出 100 路时，p99 守 200 ms 要把利用率从 77.0% 降到 54.0%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每个叶子是 S = 10 ms 的 M/M/1，根节点等所有叶子返回；纵轴是根节点的 p99 时延，灰线是 200 ms 目标</text>
+<text x="40" y="140" font-size="12" fill="#646A73">根节点 p99（ms）</text>
+<line x1="79.6" y1="452" x2="972.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="972.4" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="332" x2="972.4" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="272" x2="972.4" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="212" x2="972.4" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="79.6" y1="152" x2="972.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">30%</text>
+<text x="258.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">40%</text>
+<text x="436.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">50%</text>
+<text x="615.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">60%</text>
+<text x="793.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">70%</text>
+<text x="972.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">80%</text>
+<text x="526" y="498" font-size="12" fill="#646A73" text-anchor="middle">叶子利用率 ρ</text>
+<polyline points="79.6,412.4 258.2,405.8 436.7,396.8 615.3,383 793.8,359.6 972.4,314" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="412.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="258.2" cy="405.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="436.7" cy="396.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="615.3" cy="383" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="793.8" cy="359.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="972.4" cy="314" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,392.6 258.2,383 436.7,369.2 615.3,348.2 793.8,314 972.4,245" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="392.6" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="258.2" cy="383" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="436.7" cy="369.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="615.3" cy="348.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="793.8" cy="314" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="972.4" cy="245" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,372.8 258.2,360.2 436.7,341.6 615.3,314 793.8,267.8 972.4,176" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="372.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="258.2" cy="360.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="436.7" cy="341.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="615.3" cy="314" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="793.8" cy="267.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="972.4" cy="176" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,332 258.2,332 436.7,332 615.3,332 793.8,332 972.4,332" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="79.6" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="258.2" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="436.7" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="615.3" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="793.8" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="972.4" cy="332" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="984.4" y="180.5" font-size="13" fill="#D83931" font-weight="bold">扇出 100 路</text>
+<text x="984.4" y="249.5" font-size="13" fill="#D46B08" font-weight="bold">扇出 10 路</text>
+<text x="984.4" y="318.5" font-size="13" fill="#2EA121" font-weight="bold">扇出 1 路</text>
+<text x="984.4" y="338.5" font-size="13" fill="#646A73" font-weight="bold">目标 200 ms</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Dean &amp; Barroso《The Tail at Scale》的扇出概率模型，本文 calc/02.py（示意参数）</text>
+</svg>

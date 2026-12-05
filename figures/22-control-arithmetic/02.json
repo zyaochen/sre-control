@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "同是 80% 利用率，平均等待从 400 ms 到 0.87 ms",
+  "subtitle": "服务时间 100 ms，共享一个队列的服务台数不同；对数刻度",
+  "source": "来源：tools/arith.py mmc 1/4/50 0.8 100；模型见 Adan 与 Resing 讲义",
+  "unit": " ms",
+  "log": true,
+  "rows": [
+    {"label": "1 个服务台（M/M/1）", "value": 400, "tone": "risk"},
+    {"label": "4 个服务台（M/M/4）", "value": 74.55, "tone": "base"},
+    {"label": "50 个服务台（M/M/50）", "value": 0.87, "tone": "main"}
+  ]
+}

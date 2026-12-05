@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">示意模型里，整机功率降 20%，CPU 密集负载慢 15.7%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">假设 CPU 动态功耗占整机 50%、电压随频率线性变化；另一条线是一半时间花在访存上的负载</text>
+<text x="40" y="140" font-size="12" fill="#646A73">性能损失（%）</text>
+<line x1="72.4" y1="452" x2="1056" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="392" x2="1056" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="396" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="332" x2="1056" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="336" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="272" x2="1056" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="276" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="212" x2="1056" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="216" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="1056" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">5%</text>
+<text x="318.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">10%</text>
+<text x="564.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">20%</text>
+<text x="810.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">30%</text>
+<text x="1056" y="474" font-size="12" fill="#646A73" text-anchor="middle">40%</text>
+<text x="564.2" y="498" font-size="12" fill="#646A73" text-anchor="middle">整机功率降幅</text>
+<polyline points="72.4,431 318.3,408.8 564.2,357.8 810.1,294.2 1056,203" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="431" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="318.3" cy="408.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="318.3" y="396.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">7.2%</text>
+<circle cx="564.2" cy="357.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="564.2" y="379.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">15.7%</text>
+<circle cx="810.1" cy="294.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="810.1" y="316.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">26.3%</text>
+<circle cx="1056" cy="203" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,441.2 318.3,429.8 564.2,401 810.1,360.8 1056,294.8" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="441.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="318.3" cy="429.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="564.2" cy="401" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="564.2" y="423" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">8.5%</text>
+<circle cx="810.1" cy="360.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="810.1" y="382.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">15.2%</text>
+<circle cx="1056" cy="294.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1068" y="204" font-size="13" fill="#D83931" font-weight="bold">CPU 密集</text>
+<text x="1068" y="220" font-size="12" fill="#D83931">41.5%</text>
+<text x="1068" y="295.8" font-size="13" fill="#245BDB" font-weight="bold">访存占一半</text>
+<text x="1068" y="311.8" font-size="12" fill="#245BDB">26.2%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本篇 calc/17.py 第 6 节（示意参数）</text>
+</svg>

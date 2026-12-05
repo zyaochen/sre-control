@@ -1,0 +1,36 @@
+{
+ "type": "graph",
+ "title": "新配置过不了任何一关，数据面都停在最后已知良好版本",
+ "subtitle": "数据面加载一份新配置的状态流转；虚线是失败时退回 LKG 的路径",
+ "source": "来源：Envoy xDS 协议文档、Tang et al. SOSP 2015、Cloudflare Code Orange 总结",
+ "stages": [
+  {"name": "接收", "nodes": [
+    {"id": "recv", "title": "收到新版本", "sub": "版本号 · 摘要"}
+  ]},
+  {"name": "校验", "nodes": [
+    {"id": "parse", "title": "解析与校验", "sub": "同一份契约"},
+    {"id": "nack", "title": "拒收", "sub": "上报拒收 · 计数", "tone": "contrast"}
+  ]},
+  {"name": "生效", "nodes": [
+    {"id": "shadow", "title": "影子加载", "sub": "不接流量先跑一遍"},
+    {"id": "swap", "title": "原子切换", "sub": "旧版本仍在内存"}
+  ]},
+  {"name": "确认", "nodes": [
+    {"id": "bake", "title": "烘焙观察", "sub": "崩溃 · 错误 · 时延"},
+    {"id": "lkg", "title": "记为 LKG", "sub": "写盘 · 重启可用", "tone": "good"}
+  ]},
+  {"name": "兜底", "nodes": [
+    {"id": "open", "title": "无 LKG 时", "sub": "按模块放行或拒绝", "tone": "risk"}
+  ]}
+ ],
+ "edges": [
+  {"from": "recv", "to": "parse"},
+  {"from": "parse", "to": "nack", "label": "不合法"},
+  {"from": "parse", "to": "shadow"},
+  {"from": "shadow", "to": "swap"},
+  {"from": "swap", "to": "bake"},
+  {"from": "bake", "to": "lkg"},
+  {"from": "bake", "to": "parse", "label": "回退 LKG"},
+  {"from": "nack", "to": "open"}
+ ]
+}

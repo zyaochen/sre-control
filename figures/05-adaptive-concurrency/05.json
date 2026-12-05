@@ -1,0 +1,25 @@
+{
+  "type": "line",
+  "title": "过载期直接重置基线会让并发上限在 6 轮内漂到 305",
+  "subtitle": "示意仿真（calc/05.py）：真实 BDP=20、无载 RTT 20 ms、持续过载到达 200 并发下的基线重置对比",
+  "x": {
+    "labels": ["初始", "重置1", "重置2", "重置3", "重置4", "重置5", "重置6"],
+    "title": "周期性基线重置轮次"
+  },
+  "y": {
+    "title": "并发上限 L",
+    "min": 0,
+    "max": 320
+  },
+  "series": [
+    {"name": "带载直接重置基线", "values": [30, 43, 61, 84, 115, 155, 305], "tone": "risk", "area": true, "labels": true},
+    {"name": "排空或协方差保护重置", "values": [30, 30, 30, 30, 30, 30, 30], "tone": "good", "labels": true}
+  ],
+  "notes": [
+    {"series": 0, "index": 6, "text": "RTT 升至 200 ms"}
+  ],
+  "callout": {
+    "text": "每一轮带载重置都把上一轮排队后的高 RTT 记作新无载基线，形成基线抬高与上限扩张的正反馈"
+  },
+  "source": "按 Uber Cinnamon 过载漂移机制 [18] 与 Envoy 梯度公式复算（calc/05.py）"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "权重乘判定时长决定暴露量，四种配置最多差 45 倍",
+  "subtitle": "示意：总流量 1,000 req/s，坏版本从第一秒起返回 5% 错误；数值为中止前金丝雀发出的坏响应数",
+  "source": "来源：本文算例 calc/14.py；配置取自 Flagger 与 Argo Rollouts 文档示例",
+  "rows": [
+    {"label": "Flagger 2% 停 10 分钟", "value": 600, "note": "文档示例 threshold 10"},
+    {"label": "Argo 5% 停 5 分钟", "value": 750, "note": "内联分析 failureLimit 0"},
+    {"label": "Flagger 10% 停 5 分钟", "value": 1500, "note": "threshold 5"},
+    {"label": "Argo 20%→60% 用 25 分钟", "value": 27000, "tone": "risk", "note": "后台分析从 40% 那步开始"}
+  ],
+  "unit": " 个"
+}

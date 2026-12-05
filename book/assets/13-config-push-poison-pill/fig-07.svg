@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 625" width="1200" height="625">
+<rect x="0" y="0" width="1200" height="625" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">新配置过不了任何一关，数据面都停在最后已知良好版本</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">数据面加载一份新配置的状态流转；虚线是失败时退回 LKG 的路径</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">接收</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">校验</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">生效</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">确认</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">兜底</text>
+<polyline points="191.2,232.5 269.2,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,226.5 279.2,232.5 269.2,238.5" fill="#8F959E"/>
+<polyline points="434.4,232.5 512.4,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,226.5 522.4,232.5 512.4,238.5" fill="#8F959E"/>
+<polyline points="677.6,353.5 755.6,353.5" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,347.5 765.6,353.5 755.6,359.5" fill="#8F959E"/>
+<polyline points="383.3,317.2 383.3,174 1059.9,174 1059.9,186.3" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1053.9,186.3 1059.9,196.3 1065.9,186.3" fill="#8F959E"/>
+<polyline points="816.7,390 816.7,533 383.3,533 383.3,279" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="377.3,279 383.3,269 389.3,279" fill="#8F959E"/>
+<polyline points="356.8,269 356.8,307.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="350.8,307.2 356.8,317.2 362.8,307.2" fill="#8F959E"/>
+<polyline points="600,269 600,307" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,307 600,317 606,307" fill="#8F959E"/>
+<polyline points="843.2,390 843.2,428" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="837.2,428 843.2,438 849.2,428" fill="#8F959E"/>
+<rect x="40" y="200" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">收到新版本</text>
+<text x="113.6" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">版本号 · 摘要</text>
+<rect x="283.2" y="200" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="356.8" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">解析与校验</text>
+<text x="356.8" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">同一份契约</text>
+<rect x="283.2" y="321.2" width="147.2" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="356.8" y="349.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">拒收</text>
+<text x="356.8" y="368.9" font-size="12" fill="#646A73" text-anchor="middle">上报拒收 · 计数</text>
+<rect x="526.4" y="200" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">影子加载</text>
+<text x="600" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">不接流量先跑一遍</text>
+<rect x="526.4" y="321" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="600" y="348.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">原子切换</text>
+<text x="600" y="368.7" font-size="12" fill="#646A73" text-anchor="middle">旧版本仍在内存</text>
+<rect x="769.6" y="321" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="348.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">烘焙观察</text>
+<text x="843.2" y="368.7" font-size="12" fill="#646A73" text-anchor="middle">崩溃 · 错误 · 时延</text>
+<rect x="769.6" y="442" width="147.2" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="469.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">记为 LKG</text>
+<text x="843.2" y="489.7" font-size="12" fill="#646A73" text-anchor="middle">写盘 · 重启可用</text>
+<rect x="1012.8" y="200.3" width="147.2" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="228.2" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无 LKG 时</text>
+<text x="1086.4" y="248" font-size="12" fill="#646A73" text-anchor="middle">按模块放行或拒绝</text>
+<text x="348.8" y="292.1" font-size="12" fill="#646A73" text-anchor="end">不合法</text>
+<text x="600" y="524" font-size="12" fill="#646A73" text-anchor="middle">回退 LKG</text>
+<text x="40" y="601" font-size="12" fill="#646A73" data-role="source">来源：Envoy xDS 协议文档、Tang et al. SOSP 2015、Cloudflare Code Orange 总结</text>
+</svg>

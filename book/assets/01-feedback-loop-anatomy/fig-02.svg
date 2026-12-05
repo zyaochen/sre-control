@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">四个控制器拆开都是同一套回路要素</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一行比较同一个要素；参数都是官方文档写明的默认值，恒温器一列是类比</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">回路要素</text>
+<text x="233.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">HPA</text>
+<text x="506.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">Envoy 异常摘除</text>
+<text x="722.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">TCP 拥塞控制</text>
+<text x="985.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">恒温器</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">传感器</text>
+<text x="233.7" y="197.9" font-size="14" fill="#1F2329">Pod 平均 CPU</text>
+<text x="506.3" y="197.9" font-size="14" fill="#1F2329">连续 5xx 计数</text>
+<text x="722.5" y="197.9" font-size="14" fill="#1F2329">丢包与 ACK</text>
+<text x="985.5" y="197.9" font-size="14" fill="#1F2329">温度计</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">控制器</text>
+<text x="233.7" y="239.9" font-size="14" fill="#1F2329">副本 × 当前/目标</text>
+<text x="506.3" y="239.9" font-size="14" fill="#1F2329">连续 5 次即摘除</text>
+<text x="722.5" y="239.9" font-size="14" fill="#1F2329">加性增、乘性减</text>
+<text x="985.5" y="239.9" font-size="14" fill="#1F2329">低于下限即开</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">执行器</text>
+<text x="233.7" y="281.9" font-size="14" fill="#1F2329">改 replicas</text>
+<text x="506.3" y="281.9" font-size="14" fill="#1F2329">把主机移出</text>
+<text x="722.5" y="281.9" font-size="14" fill="#1F2329">调整 cwnd</text>
+<text x="985.5" y="281.9" font-size="14" fill="#1F2329">开关加热</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">采样周期</text>
+<text x="233.7" y="323.9" font-size="14" fill="#1F2329">同步 15 s</text>
+<text x="506.3" y="323.9" font-size="14" fill="#1F2329">逐请求计数</text>
+<text x="722.5" y="323.9" font-size="14" fill="#1F2329">每个 ACK</text>
+<text x="985.5" y="323.9" font-size="14" fill="#1F2329">持续</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">死区与迟滞</text>
+<text x="233.7" y="365.9" font-size="14" fill="#1F2329">容忍度 0.1</text>
+<text x="506.3" y="365.9" font-size="14" fill="#1F2329">摘除 30 s 起</text>
+<text x="722.5" y="365.9" font-size="14" fill="#1F2329">3 个重复 ACK</text>
+<text x="985.5" y="365.9" font-size="14" fill="#1F2329">开关两个门槛</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">限幅</text>
+<text x="233.7" y="407.9" font-size="14" fill="#1F2329">每 15 s 最多翻倍或加 4</text>
+<text x="506.3" y="407.9" font-size="14" fill="#1F2329">最多摘 10%</text>
+<text x="722.5" y="407.9" font-size="14" fill="#1F2329">ssthresh ≥ 2 SMSS</text>
+<text x="985.5" y="407.9" font-size="14" fill="#1F2329">加热功率</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes HPA 文档、Envoy outlier detection 文档、RFC 5681、Jacobson 1988；恒温器一列为类比</text>
+</svg>

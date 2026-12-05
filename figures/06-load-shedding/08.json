@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "明确返回过载信号与准入水位，才能把拒绝推回上游",
+  "subtitle": "服务端单独弃载会承受重试与拒单开销；回传不可重试信号或准入阈值才能让调用方本地截流",
+  "source": "来源：Google SRE Book 第 21 章、Netflix TechBlog 2020、WeChat DAGOR 2018",
+  "actors": [
+    {"name": "外部客户端", "sub": "SDK / 设备"},
+    {"name": "入口网关", "sub": "打优先级与分群标签", "tone": "main"},
+    {"name": "上游服务 A", "sub": "缓存下游准入水位"},
+    {"name": "下游服务 B", "sub": "局部排队/PID 检测", "tone": "contrast"}
+  ],
+  "sections": [
+    {"at": 0, "label": "阶段 1：下游刚进入过载，回传明确信号与水位"},
+    {"at": 4, "label": "阶段 2：上游与客户端本地拦截，省掉跨网往返"}
+  ],
+  "messages": [
+    {"from": "外部客户端", "to": "入口网关", "text": "发起请求"},
+    {"from": "入口网关", "to": "上游服务 A", "text": "透传优先级 (B, U) 与截止时间"},
+    {"from": "上游服务 A", "to": "下游服务 B", "text": "RPC 调用（含已重试次数）"},
+    {"from": "下游服务 B", "to": "上游服务 A", "text": "503 过载勿重试 + 当前准入水位", "reply": true},
+    {"from": "上游服务 A", "to": "上游服务 A", "text": "低于水位的后续请求本地直接拒绝"},
+    {"from": "上游服务 A", "to": "入口网关", "text": "回传降级结果或过载错误", "reply": true},
+    {"from": "入口网关", "to": "外部客户端", "text": "429/503 + Retry-After 退避窗口", "reply": true},
+    {"from": "外部客户端", "to": "外部客户端", "text": "K 倍自适应限流与抖动退避"}
+  ]
+}

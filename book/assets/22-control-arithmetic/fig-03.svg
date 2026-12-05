@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">时延 2 拍时，比例增益的稳定上限只剩 0.618</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">离散模型 e[k+1] = e[k] − K·e[k−d]，增益超过上限误差越摆越大</text>
+<text x="126" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">时延 0 拍</text>
+<rect x="140" y="128" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="128" width="955.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="1103.1" y="146.5" font-size="13" fill="#646A73">2</text>
+<text x="126" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">时延 1 拍</text>
+<rect x="140" y="170" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="170" width="477.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="625.5" y="188.5" font-size="13" fill="#646A73">1</text>
+<text x="126" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">时延 2 拍</text>
+<rect x="140" y="212" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="212" width="295.1" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="443.1" y="230.5" font-size="13" fill="#245BDB" font-weight="bold">0.618</text>
+<text x="126" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">时延 3 拍</text>
+<rect x="140" y="254" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="254" width="212.5" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="360.5" y="272.5" font-size="13" fill="#646A73">0.445</text>
+<text x="126" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">时延 4 拍</text>
+<rect x="140" y="296" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="296" width="165.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="313.7" y="314.5" font-size="13" fill="#646A73">0.347</text>
+<text x="126" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">时延 7 拍</text>
+<rect x="140" y="338" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="338" width="99.8" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="247.8" y="356.5" font-size="13" fill="#646A73">0.209</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py kmax 0/1/2/3/4/7；推导见 CTL-01 第 2.2 节</text>
+</svg>

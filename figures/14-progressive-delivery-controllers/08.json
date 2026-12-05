@@ -1,0 +1,17 @@
+{
+  "type": "flow",
+  "title": "先扩后缩让每次回滚都落在能读懂新数据的版本",
+  "subtitle": "一次存储格式变更拆成四次发布；每一步下方写明这一步出问题时能退到哪个版本",
+  "source": "来源：Fowler/Sato ParallelChange、AWS Builders' Library 两阶段部署、GitLab 发布回滚手册",
+  "steps": [
+    {"title": "V1 现状", "lines": ["只读写旧格式"], "tone": "base"},
+    {"title": "V2 准备", "lines": ["读新旧两种", "仍只写旧格式"], "metric": "退回 V1", "tone": "good"},
+    {"title": "V3 激活", "lines": ["开始写新格式"], "metric": "退回 V2", "tone": "main"},
+    {"title": "回填存量", "lines": ["后台迁移旧数据"], "metric": "退回 V2", "tone": "main"},
+    {"title": "V4 收缩", "lines": ["删除旧格式与旧列"], "metric": "不可回退", "tone": "risk", "emph": true}
+  ],
+  "groups": [
+    {"from": 1, "to": 3, "label": "回滚窗口内", "tone": "good"},
+    {"from": 4, "to": 4, "label": "回滚边界", "tone": "risk"}
+  ]
+}

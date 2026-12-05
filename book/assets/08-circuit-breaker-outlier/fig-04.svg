@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同步退化实例超过 21.69% 时，1.9 倍标准差离群检测失明</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">退化实例成功率均为 50%、正常实例为 100%，按 Envoy 总体标准差公式计算</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="214" width="1118" height="42" fill="#FEF1F1"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#F98E8B" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#F98E8B" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">集群分布</text>
+<text x="381.8" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">均值</text>
+<text x="549.2" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">标准差</text>
+<text x="722.1" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">摘除阈值</text>
+<text x="897.7" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">离群 z 值</text>
+<text x="1004.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">判定结果</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">5 台（1 台 50%）</text>
+<text x="381.8" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">90.0%</text>
+<text x="549.2" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">20.00%</text>
+<text x="722.1" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">52.00%</text>
+<text x="897.7" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">2.00</text>
+<text x="1004.4" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">摘除</text>
+<text x="58" y="239.9" font-size="14" fill="#D83931" font-weight="bold">5 台（2 台 50%）</text>
+<text x="381.8" y="239.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">80.0%</text>
+<text x="549.2" y="239.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">24.49%</text>
+<text x="722.1" y="239.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">33.46%</text>
+<text x="897.7" y="239.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">1.22</text>
+<text x="1004.4" y="239.9" font-size="14" fill="#D83931" font-weight="bold">漏检</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">10 台（1 台 50%）</text>
+<text x="381.8" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">95.0%</text>
+<text x="549.2" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">15.00%</text>
+<text x="722.1" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">66.50%</text>
+<text x="897.7" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">3.00</text>
+<text x="1004.4" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">摘除</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">10 台（2 台 50%）</text>
+<text x="381.8" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">90.0%</text>
+<text x="549.2" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">20.00%</text>
+<text x="722.1" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">52.00%</text>
+<text x="897.7" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">2.00</text>
+<text x="1004.4" y="323.9" font-size="14" fill="#2EA121" font-weight="bold">摘除</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">10 台（3 台 50%）</text>
+<text x="381.8" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">85.0%</text>
+<text x="549.2" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">22.91%</text>
+<text x="722.1" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">41.47%</text>
+<text x="897.7" y="365.9" font-size="14" fill="#1F2329" text-anchor="middle">1.53</text>
+<text x="1004.4" y="365.9" font-size="14" fill="#D83931" font-weight="bold">漏检</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Envoy outlier_detection_impl.cc 算法与本文 calc/08.py</text>
+</svg>

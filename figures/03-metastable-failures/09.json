@@ -1,0 +1,57 @@
+{
+  "type": "milestones",
+  "title": "DynamoDB 2015：暂停请求之后才扩得了容量",
+  "subtitle": "2015-09-20 us-east-1 元数据服务事件，时间为官方总结中的 PDT",
+  "source": "来源：AWS DynamoDB 事件总结（时间）；年份据 Huang 等 OSDI 2022 表 1",
+  "items": [
+    {
+      "when": "2:19",
+      "title": "短暂网络中断",
+      "lines": [
+        "部分存储节点重取成员数据"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "2:37",
+      "title": "错误率创 3 年新高",
+      "lines": [
+        "最终稳定在约 55%，下线节点持续重试"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "5:06 前",
+      "title": "扩容多次失败",
+      "lines": [
+        "管理请求也被压垮"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "5:06",
+      "title": "暂停元数据请求",
+      "lines": [
+        "重试减少，随后加容量"
+      ],
+      "tone": "main",
+      "now": true
+    },
+    {
+      "when": "7:10",
+      "title": "错误率回落",
+      "lines": [
+        "此前已放回存储节点与正常负载"
+      ],
+      "tone": "good"
+    },
+    {
+      "when": "10:52",
+      "title": "积压任务清完",
+      "lines": [
+        "Auto Scaling 补完积压"
+      ],
+      "tone": "good"
+    }
+  ]
+}

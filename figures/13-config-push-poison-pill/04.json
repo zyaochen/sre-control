@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "检测要 15 分钟时，只有烘焙够长的计划停在 2%",
+ "subtitle": "示意：检测时延从第一批实例拿到坏配置算起；暴露比例是告警响起时已拿到坏配置的实例比例",
+ "source": "来源：Cloudflare 2019 复盘（p99 2.29 s）、AWS AppConfig 文档与本文第 2 章算例",
+ "columns": ["阶段计划", "推到全量用时", "检测 3 min 时暴露", "检测 15 min 时暴露"],
+ "rows": [
+  ["全局秒推", "2.29 s", {"text": "100%", "tone": "risk"}, {"text": "100%", "tone": "risk"}],
+  ["线性 20% 每 6 min", "30 min", "20%", {"text": "60%", "tone": "risk"}],
+  ["翻倍 每 2 min", "14 min", "2%", {"text": "100%", "tone": "risk"}],
+  ["翻倍 每 10 min", "70 min", "1%", {"text": "2%", "tone": "good"}]
+ ],
+ "highlight_row": 3
+}

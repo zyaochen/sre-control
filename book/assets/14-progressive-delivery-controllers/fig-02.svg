@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
+<rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">分析失败或出错都会中止，结论不明只会暂停</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Argo Rollouts 一个带后台分析的金丝雀步骤；虚线为返回</text>
+<line x1="180" y1="168" x2="180" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="40" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">Rollout 控制器</text>
+<line x1="460" y1="168" x2="460" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">流量路由</text>
+<line x1="740" y1="168" x2="740" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">AnalysisRun</text>
+<line x1="1020" y1="168" x2="1020" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="40" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Prometheus</text>
+<rect x="40" y="186" width="47.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="63.7" y="202.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">推进</text>
+<line x1="95.4" y1="198" x2="1160" y2="198" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="236.6" font-size="13" fill="#1F2329">setWeight 20</text>
+<polyline points="180,245 448,245" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,239 458,245 448,251" fill="#8F959E"/>
+<text x="190" y="277.6" font-size="13" fill="#1F2329">创建后台分析</text>
+<polyline points="180,286 728,286" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,280 738,286 728,292" fill="#8F959E"/>
+<text x="750" y="318.6" font-size="13" fill="#1F2329">立即做第 1 次测量</text>
+<polyline points="740,327 1008,327" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,321 1018,327 1008,333" fill="#8F959E"/>
+<text x="1010" y="359.6" font-size="13" fill="#1F2329" text-anchor="end">返回成功率</text>
+<polyline points="1020,368 752,368" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="752,362 742,368 752,374" fill="#8F959E"/>
+<text x="750" y="400.6" font-size="13" fill="#1F2329">每个 interval 再测一次</text>
+<polyline points="740,409 766,409 766,427 754,427" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="754,421 744,427 754,433" fill="#8F959E"/>
+<rect x="40" y="451" width="47.4" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="63.7" y="467.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">中止</text>
+<line x1="95.4" y1="463" x2="1160" y2="463" stroke="#EFF0F1" stroke-width="1"/>
+<text x="730" y="501.6" font-size="13" fill="#1F2329" text-anchor="end">Failed 或 Error</text>
+<polyline points="740,510 192,510" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,504 182,510 192,516" fill="#8F959E"/>
+<text x="190" y="542.5" font-size="13" fill="#1F2329">金丝雀权重归零</text>
+<polyline points="180,551 448,551" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,545 458,551 448,557" fill="#8F959E"/>
+<text x="190" y="583.5" font-size="13" fill="#1F2329">30 秒后缩容新版本</text>
+<polyline points="180,592 206,592 206,610 194,610" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="194,604 184,610 194,616" fill="#8F959E"/>
+<text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：Argo Rollouts 文档 Analysis、Canary 与 v1.10.2 源码 rollout/analysis.go</text>
+</svg>

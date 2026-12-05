@@ -1,0 +1,80 @@
+{
+ "type": "table",
+ "title": "默认 600 席按份额向上取整，合计 602 席",
+ "subtitle": "--max-requests-inflight=400 与 --max-mutating-requests-inflight=200 时的七个受限优先级",
+ "source": "来源：bootstrap/default.go、apf_controller.go（v1.37.0）与 calc/11.py",
+ "columns": [
+  "优先级",
+  "份额",
+  "名义席位",
+  "借出后下限",
+  "队列 Q×H",
+  "单请求上限"
+ ],
+ "rows": [
+  [
+   "leader-election",
+   "10",
+   "25",
+   "25",
+   "16 × 4",
+   "4 席"
+  ],
+  [
+   "node-high",
+   "40",
+   "98",
+   "73",
+   "64 × 6",
+   "15 席"
+  ],
+  [
+   "system",
+   "30",
+   "74",
+   "50",
+   "64 × 6",
+   "12 席"
+  ],
+  [
+   "workload-high",
+   "40",
+   "98",
+   "49",
+   "128 × 6",
+   "15 席"
+  ],
+  [
+   "workload-low",
+   "100",
+   {
+    "text": "245",
+    "bold": true
+   },
+   {
+    "text": "24",
+    "tone": "risk"
+   },
+   "128 × 6",
+   "37 席"
+  ],
+  [
+   "global-default",
+   "20",
+   "49",
+   "24",
+   "128 × 6",
+   "8 席"
+  ],
+  [
+   "catch-all",
+   "5",
+   "13",
+   "13",
+   "不排队",
+   "超限即 429"
+  ]
+ ],
+ "highlight_row": 4,
+ "tone": "main"
+}

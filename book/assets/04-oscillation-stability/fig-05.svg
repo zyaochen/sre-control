@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">固定间隔接回每小时摘除 360 次，线性退避压到 17 次</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">一台只在接流量时出错的实例：接回后 6 s 被摘除；条形是一小时内的摘除次数，备注是它带病接流量的时间占比</text>
+<text x="206.5" y="193.3" font-size="14" fill="#1F2329" text-anchor="end">固定 4 s 后接回</text>
+<rect x="220.5" y="174.4" width="939.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="220.5" y="174.4" width="749.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="978.4" y="192.9" font-size="13" fill="#D83931" font-weight="bold">360 次</text>
+<text x="1034.7" y="192.9" font-size="13" fill="#646A73">· 带病在池 60.0%</text>
+<text x="206.5" y="235.3" font-size="14" fill="#1F2329" text-anchor="end">Envoy 线性退避 30 s 起</text>
+<rect x="220.5" y="216.4" width="939.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="220.5" y="216.4" width="35.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="263.9" y="234.9" font-size="13" fill="#646A73">17 次</text>
+<text x="303.2" y="234.9" font-size="13" fill="#646A73">· 带病在池 2.8%</text>
+<text x="206.5" y="277.3" font-size="14" fill="#1F2329" text-anchor="end">翻倍退避 30 s 起</text>
+<rect x="220.5" y="258.4" width="939.5" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="220.5" y="258.4" width="31.2" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="259.8" y="276.9" font-size="13" fill="#646A73">15 次</text>
+<text x="299" y="276.9" font-size="13" fill="#646A73">· 带病在池 2.5%</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Envoy outlier detection 文档（base_ejection_time 30 s、max_ejection_time 300 s）与本文 calc/04.py（示意参数）</text>
+</svg>

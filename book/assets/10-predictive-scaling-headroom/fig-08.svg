@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预测失效时先退回只预测不执行，由反应式加静态下限接管</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每一步都有可量化的进入条件；降级期间预测继续出数，用来判断何时恢复</text>
+<rect x="40" y="143.2" width="142.4" height="190" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="step"/>
+<circle cx="158.4" cy="169.2" r="13" fill="#E1EAFF" stroke="#3370FF" stroke-width="2"/>
+<text x="158.4" y="173.7" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">1</text>
+<text x="60" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">正常</text>
+<text x="60" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">运行</text>
+<text x="60" y="241.1" font-size="14" fill="#646A73">预测与反应式</text>
+<text x="60" y="263.1" font-size="14" fill="#646A73">取较大值</text>
+<text x="60" y="285.1" font-size="14" fill="#646A73">缩容只由反应</text>
+<text x="60" y="307.1" font-size="14" fill="#646A73">式决定</text>
+<rect x="284.4" y="143.2" width="142.4" height="190" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="step"/>
+<circle cx="402.8" cy="169.2" r="13" fill="#FEF1F1" stroke="#F54A45" stroke-width="2"/>
+<text x="402.8" y="173.7" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">2</text>
+<text x="304.4" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">发现</text>
+<text x="304.4" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">失效</text>
+<text x="304.4" y="241.1" font-size="14" fill="#646A73">48 h 内 q0.99</text>
+<text x="304.4" y="263.1" font-size="14" fill="#646A73">越限 ≥ 3 次</text>
+<text x="304.4" y="285.1" font-size="14" fill="#646A73">或残差超过</text>
+<text x="304.4" y="307.1" font-size="14" fill="#646A73">50%</text>
+<rect x="528.8" y="143.2" width="142.4" height="190" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="step"/>
+<circle cx="647.2" cy="169.2" r="13" fill="#FFF1E0" stroke="#FF8800" stroke-width="2"/>
+<text x="647.2" y="173.7" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">3</text>
+<text x="548.8" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">降级</text>
+<text x="548.8" y="213.1" font-size="14" fill="#646A73">切到只预测不</text>
+<text x="548.8" y="235.1" font-size="14" fill="#646A73">执行</text>
+<text x="548.8" y="257.1" font-size="14" fill="#646A73">抬高静态下限</text>
+<text x="548.8" y="279.1" font-size="14" fill="#646A73">与温池</text>
+<rect x="773.2" y="143.2" width="142.4" height="190" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
+<circle cx="891.6" cy="169.2" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
+<text x="891.6" y="173.7" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4</text>
+<text x="793.2" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">影子</text>
+<text x="793.2" y="211.5" font-size="18" fill="#1F2329" font-weight="bold">评估</text>
+<text x="793.2" y="241.1" font-size="14" fill="#646A73">预测继续出数</text>
+<text x="793.2" y="263.1" font-size="14" fill="#646A73">不执行</text>
+<text x="793.2" y="285.1" font-size="14" fill="#646A73">覆盖率回到</text>
+<text x="793.2" y="307.1" font-size="14" fill="#646A73">99% 附近</text>
+<rect x="1017.6" y="143.2" width="142.4" height="190" rx="12" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="step"/>
+<circle cx="1136" cy="169.2" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
+<text x="1136" y="173.7" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
+<text x="1037.6" y="183.5" font-size="18" fill="#1F2329" font-weight="bold">恢复</text>
+<text x="1037.6" y="213.1" font-size="14" fill="#646A73">切回预测并</text>
+<text x="1037.6" y="235.1" font-size="14" fill="#646A73">执行</text>
+<text x="1037.6" y="257.1" font-size="14" fill="#646A73">已知活动用计</text>
+<text x="1037.6" y="279.1" font-size="14" fill="#646A73">划操作覆盖</text>
+<polyline points="188.4,238.2 268.4,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="268.4,232.2 278.4,238.2 268.4,244.2" fill="#8F959E"/>
+<text x="233.4" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">越限</text>
+<polyline points="432.8,238.2 512.8,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.8,232.2 522.8,238.2 512.8,244.2" fill="#8F959E"/>
+<text x="477.8" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">立即</text>
+<polyline points="677.2,238.2 757.2,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="757.2,232.2 767.2,238.2 757.2,244.2" fill="#8F959E"/>
+<text x="722.2" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">持续观察</text>
+<polyline points="921.6,238.2 1001.6,238.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1001.6,232.2 1011.6,238.2 1001.6,244.2" fill="#8F959E"/>
+<text x="966.6" y="229.2" font-size="12" fill="#646A73" text-anchor="middle">连续 7 天达标</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：AWS ForecastOnly 模式与计划操作覆盖文档、Resource Central 低置信度回退规则；阈值为本文示意</text>
+</svg>

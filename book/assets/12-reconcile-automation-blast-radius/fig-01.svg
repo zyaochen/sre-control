@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 483" width="1200" height="483">
+<rect x="0" y="0" width="1200" height="483" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">错误输入经差集放大成全量动作，护栏要卡在执行之前</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">协调循环的一轮：期望与观测求差集，差集交给执行器；橙色是本篇讨论的护栏位置</text>
+<text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">输入</text>
+<text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">计算</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">护栏</text>
+<text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">执行</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">对象</text>
+<polyline points="191.2,200 232.2,200 232.2,259 269.2,259" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,253 279.2,259 269.2,265" fill="#8F959E"/>
+<polyline points="191.2,318 232.2,318 232.2,259 269.2,259" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="269.2,253 279.2,259 269.2,265" fill="#8F959E"/>
+<polyline points="434.4,259 512.4,259" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="512.4,253 522.4,259 512.4,265" fill="#8F959E"/>
+<polyline points="677.6,377 755.6,377" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="755.6,371 765.6,377 755.6,383" fill="#8F959E"/>
+<polyline points="920.8,377 998.8,377" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="998.8,371 1008.8,377 998.8,383" fill="#8F959E"/>
+<polyline points="600,305 600,321" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="594,321 600,331 606,321" fill="#8F959E"/>
+<rect x="40" y="158" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="185.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">期望状态</text>
+<text x="113.6" y="205.7" font-size="12" fill="#646A73" text-anchor="middle">清单 · 上游 API ·</text>
+<text x="113.6" y="224.7" font-size="12" fill="#646A73" text-anchor="middle">参数</text>
+<rect x="40" y="276" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="113.6" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">观测状态</text>
+<text x="113.6" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">Informer 缓存</text>
+<rect x="283.2" y="217" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="356.8" y="254.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">差集</text>
+<text x="356.8" y="274.2" font-size="12" fill="#646A73" text-anchor="middle">要建 · 要删 · 要驱逐</text>
+<rect x="526.4" y="217" width="147.2" height="84" rx="8" fill="#FFF1E0" stroke="#FF8800" stroke-width="2" data-role="node"/>
+<text x="600" y="254.4" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">比例上限</text>
+<text x="600" y="274.2" font-size="12" fill="#646A73" text-anchor="middle">单轮删除 ≤5%</text>
+<rect x="526.4" y="335" width="147.2" height="84" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="600" y="372.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">速率与分批</text>
+<text x="600" y="392.2" font-size="12" fill="#646A73" text-anchor="middle">令牌桶 · 单元波次</text>
+<rect x="769.6" y="335" width="147.2" height="84" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="843.2" y="372.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">执行器</text>
+<text x="843.2" y="392.2" font-size="12" fill="#646A73" text-anchor="middle">删除 · 驱逐 · 重启</text>
+<rect x="1012.8" y="335" width="147.2" height="84" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
+<text x="1086.4" y="372.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">全量对象</text>
+<text x="1086.4" y="392.2" font-size="12" fill="#646A73" text-anchor="middle">示意 2,000 个</text>
+<text x="40" y="459" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Controllers 文档、Writing Controllers 指南与本文第 4 章算例</text>
+</svg>

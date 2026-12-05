@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">驱逐速率按区内失联比例分档，越过阈值反而放慢</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">节点控制器按可用区统计 Ready 为 Unknown 或 False 的比例；括号内为默认参数</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">区内状况</text>
+<text x="389.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">驱逐速率</text>
+<text x="625.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">折合</text>
+<text x="888.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">设计意图</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">失联比例 ＜ 55%</text>
+<text x="389.3" y="197.9" font-size="14" fill="#1F2329">0.1 台/s</text>
+<text x="625.1" y="197.9" font-size="14" fill="#1F2329">每 10 s 一台</text>
+<text x="888.5" y="197.9" font-size="14" fill="#1F2329">常规迁移</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">≥ 55% 且区内 ＞ 50 台</text>
+<text x="389.3" y="239.9" font-size="14" fill="#D46B08" font-weight="bold">0.01 台/s</text>
+<text x="625.1" y="239.9" font-size="14" fill="#1F2329">每 100 s 一台</text>
+<text x="888.5" y="239.9" font-size="14" fill="#1F2329">疑似分区，放慢</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">≥ 55% 且区内 ≤ 50 台</text>
+<text x="389.3" y="281.9" font-size="14" fill="#D46B08" font-weight="bold">0</text>
+<text x="625.1" y="281.9" font-size="14" fill="#1F2329">停止</text>
+<text x="888.5" y="281.9" font-size="14" fill="#1F2329">小集群不冒险</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">多区集群中整区失联</text>
+<text x="389.3" y="323.9" font-size="14" fill="#1F2329">0.1 台/s</text>
+<text x="625.1" y="323.9" font-size="14" fill="#1F2329">每 10 s 一台</text>
+<text x="888.5" y="323.9" font-size="14" fill="#1F2329">把负载移到别区</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">所有区全部失联</text>
+<text x="389.3" y="365.9" font-size="14" fill="#D46B08" font-weight="bold">0</text>
+<text x="625.1" y="365.9" font-size="14" fill="#1F2329">停止</text>
+<text x="888.5" y="365.9" font-size="14" fill="#1F2329">判定为控制面断连</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Nodes 文档与 kube-controller-manager 参数说明</text>
+</svg>

@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "同样的等待目标，64 个服务台能跑到 97.6%，单服务台只到 33.3%",
+  "subtitle": "M/M/c，目标是平均排队等待不超过服务时间的一半；纵向是服务台数 c，数值是允许的最高利用率",
+  "source": "来源：Adan & Resing 讲义式 (5.1)(5.3)，本文 calc/02.py",
+  "rows": [
+    {"label": "c = 1", "value": 33.3, "tone": "risk"},
+    {"label": "c = 2", "value": 57.7},
+    {"label": "c = 4", "value": 74.7},
+    {"label": "c = 8", "value": 85.4},
+    {"label": "c = 16", "value": 91.8},
+    {"label": "c = 32", "value": 95.5},
+    {"label": "c = 64", "value": 97.6, "tone": "good"}
+  ],
+  "unit": "%"
+}

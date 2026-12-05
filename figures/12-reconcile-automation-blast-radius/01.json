@@ -1,0 +1,33 @@
+{
+ "type": "graph",
+ "title": "错误输入经差集放大成全量动作，护栏要卡在执行之前",
+ "subtitle": "协调循环的一轮：期望与观测求差集，差集交给执行器；橙色是本篇讨论的护栏位置",
+ "source": "来源：Kubernetes Controllers 文档、Writing Controllers 指南与本文第 4 章算例",
+ "stages": [
+  {"name": "输入", "nodes": [
+    {"id": "want", "title": "期望状态", "sub": "清单 · 上游 API · 参数"},
+    {"id": "seen", "title": "观测状态", "sub": "Informer 缓存", "tone": "base"}
+  ]},
+  {"name": "计算", "nodes": [
+    {"id": "diff", "title": "差集", "sub": "要建 · 要删 · 要驱逐"}
+  ]},
+  {"name": "护栏", "nodes": [
+    {"id": "ratio", "title": "比例上限", "sub": "单轮删除 ≤5%", "tone": "contrast", "emph": true},
+    {"id": "rate", "title": "速率与分批", "sub": "令牌桶 · 单元波次", "tone": "contrast"}
+  ]},
+  {"name": "执行", "nodes": [
+    {"id": "act", "title": "执行器", "sub": "删除 · 驱逐 · 重启", "tone": "risk"}
+  ]},
+  {"name": "对象", "nodes": [
+    {"id": "fleet", "title": "全量对象", "sub": "示意 2,000 个", "tone": "base"}
+  ]}
+ ],
+ "edges": [
+  {"from": "want", "to": "diff"},
+  {"from": "seen", "to": "diff"},
+  {"from": "diff", "to": "ratio"},
+  {"from": "ratio", "to": "rate"},
+  {"from": "rate", "to": "act"},
+  {"from": "act", "to": "fleet"}
+ ]
+}

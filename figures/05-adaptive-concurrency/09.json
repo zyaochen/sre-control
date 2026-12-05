@@ -1,0 +1,16 @@
+{
+  "type": "milestones",
+  "title": "GitLab #20875：页缓存误触发内存退避致限流在 60 与 20 间反复震荡",
+  "subtitle": "2025-11-20 生产事故复盘时间线（UTC）：AIMD 每 30 s 加 1、遇压减半，爬升耗时 20 min",
+  "items": [
+    {"when": "12:30 UTC", "title": "分析窗口起点", "lines": ["读 packfile 提升文件页至 active"], "tone": "base"},
+    {"when": "误判 >90%", "title": "内存观察器触发", "lines": ["仅扣 inactive_file 连续砍半"], "tone": "risk", "now": true},
+    {"when": "60→30→20", "title": "上限跌至底线", "lines": ["60 s 压到底，爬回需 1200 s"], "tone": "risk"},
+    {"when": "18:19 UTC", "title": "队列超 80 丢包", "lines": ["窗内积压多次近 200，排满 60 s 超时"], "tone": "contrast"},
+    {"when": "根因修复", "title": "修正工作集口径", "lines": ["剔除文件缓存并转存浅克隆包"], "tone": "good"}
+  ],
+  "callout": {
+    "text": "压降只需 2 个周期（60 s），加性爬升却需 40 个周期（20 min）；高频误触发让限流器长期陷在低位"
+  },
+  "source": "GitLab.com 生产事故工单 #20875 / INC-5893 与 Gitaly 官方文档 [19][20]"
+}

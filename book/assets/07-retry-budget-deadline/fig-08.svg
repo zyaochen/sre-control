@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 490" width="1200" height="490">
+<rect x="0" y="0" width="1200" height="490" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">前端循环调用叠无抖动重连，令授权服务持续过载</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Cloudflare 2025-09-12 控制台与 API 故障时间线（UTC，外部影响历时 75 分钟）</text>
+<line x1="40" y1="277" x2="1160" y2="277" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="120" y1="269" x2="120" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="120" cy="277" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">16:32</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">控制台新版本发布</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">useEffect 依赖缺陷</text>
+<text x="56" y="225.6" font-size="13" fill="#646A73">重复调 /organizations</text>
+<line x1="280" y1="285" x2="280" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="180.3" y="305" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="280" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="196.3" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">17:50</text>
+<text x="196.3" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">Tenant API 部署</text>
+<text x="196.3" y="382.6" font-size="13" fill="#646A73">新版后端滚动上线</text>
+<text x="196.3" y="402.6" font-size="13" fill="#646A73">7 分钟后容量打满</text>
+<line x1="440" y1="269" x2="440" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="340.3" y="128" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="440" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="356.3" y="156.6" font-size="13" fill="#D83931" font-weight="bold">17:57</text>
+<text x="356.3" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">授权过载影响开始</text>
+<text x="356.3" y="205.6" font-size="13" fill="#646A73">众多 API 返回 5xx</text>
+<text x="356.3" y="225.6" font-size="13" fill="#646A73">重试与新请求混杂难辨</text>
+<line x1="600" y1="285" x2="600" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500.3" y="305" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="277" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="516.3" y="333.6" font-size="13" fill="#D46B08" font-weight="bold">18:17</text>
+<text x="516.3" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">扩容仍遭重连惊群</text>
+<text x="516.3" y="382.6" font-size="13" fill="#646A73">API 回升至 98% 可用</text>
+<text x="516.3" y="402.6" font-size="13" fill="#646A73">重启遭无抖动同步重连</text>
+<line x1="760" y1="269" x2="760" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="660.3" y="128" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="760" cy="277" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="676.3" y="156.6" font-size="13" fill="#D83931" font-weight="bold">18:58</text>
+<text x="676.3" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">错误修补二次冲击</text>
+<text x="676.3" y="205.6" font-size="13" fill="#646A73">移除报错代码路径失误</text>
+<text x="676.3" y="225.6" font-size="13" fill="#646A73">API 可用性再度下滑</text>
+<line x1="920" y1="285" x2="920" y2="305" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="820.3" y="305" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<circle cx="920" cy="277" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="836.3" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">19:01</text>
+<text x="836.3" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">下发临时限流止血</text>
+<text x="836.3" y="382.6" font-size="13" fill="#646A73">发布临时限流规则</text>
+<text x="836.3" y="402.6" font-size="13" fill="#646A73">减轻 Tenant API 流量</text>
+<line x1="1080" y1="269" x2="1080" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="960.6" y="128" width="199.4" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1080" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="976.6" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">19:12</text>
+<text x="976.6" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">回滚变更全面恢复</text>
+<text x="976.6" y="205.6" font-size="13" fill="#646A73">历时 75 分钟恢复稳定</text>
+<text x="976.6" y="225.6" font-size="13" fill="#646A73">补随机退避与重试遥测</text>
+<text x="40" y="466" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare 官方事故复盘 (Lianza &amp; Madruga, 2025-09)</text>
+</svg>

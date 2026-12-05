@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">就绪探针过早放行，JVM 预热 CPU 把副本推到 3 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：t=0 总负载升到 12 核，稳态需 20 副本；新副本 15–60 s 有 1.4 核 JIT 开销</text>
+<text x="40" y="140" font-size="12" fill="#646A73">副本数</text>
+<line x1="72.4" y1="452" x2="959.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="377" x2="959.3" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="381" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="302" x2="959.3" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="306" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="227" x2="959.3" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="231" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="152" x2="959.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="153" y="474" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<text x="233.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="314.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<text x="394.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="475.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">75</text>
+<text x="556.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">90</text>
+<text x="636.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">120</text>
+<text x="717.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">180</text>
+<text x="798.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">240</text>
+<text x="878.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="959.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">360</text>
+<text x="515.9" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间（s）</text>
+<polyline points="72.4,377 153,377 233.7,302 314.3,302 394.9,227 475.6,227 556.2,227 636.8,227 717.4,227 798.1,227 878.7,227 959.3,227" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="377" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="153" cy="377" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="233.7" cy="302" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="314.3" cy="302" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="394.9" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="475.6" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="556.2" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="636.8" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="717.4" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="798.1" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="878.7" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="959.3" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,377 153,377 233.7,377 314.3,377 394.9,377 475.6,377 556.2,377 636.8,377 717.4,377 798.1,377 878.7,377 959.3,377" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="72.4" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="153" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="233.7" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="314.3" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="394.9" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="475.6" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="556.2" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="636.8" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="717.4" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="798.1" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="878.7" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="959.3" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="971.3" y="231.5" font-size="13" fill="#D83931" font-weight="bold">TCP 探针 15 s 就绪</text>
+<text x="971.3" y="381.5" font-size="13" fill="#2EA121" font-weight="bold">预热完 60 s 才就绪</text>
+<text x="394.9" y="215" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">60 s 冲到上限 60</text>
+<text x="556.2" y="365" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">一步到 20 并停住</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes HPA 就绪与 CPU 初始化文档、release-1.37 源码、本文 calc/09.py 仿真</text>
+</svg>

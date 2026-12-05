@@ -1,0 +1,13 @@
+{
+ "type": "table",
+ "title": "租约放长换来余量，代价是主节点崩溃后接管变慢",
+ "subtitle": "余量 = LeaseDuration − RenewDeadline − RetryPeriod；重叠指旧写入落进新任期的秒数",
+ "source": "来源：client-go leaderelection 源码与本文算例",
+ "columns": ["L / D / R", "旧主最晚放弃", "最坏余量", "崩溃后接管", "停顿 10 s 的重叠"],
+ "rows": [
+  ["15 / 10 / 2 s（默认）", "12 s", {"text": "3 s", "tone": "risk"}, "≥15 s", "7 s"],
+  ["30 / 20 / 4 s", "24 s", "6 s", "≥30 s", "4 s"],
+  ["60 / 30 / 2 s", "32 s", "28 s", "≥60 s", "0 s"]
+ ],
+ "highlight_row": 0
+}

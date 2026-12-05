@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 450" width="1200" height="450">
+<rect x="0" y="0" width="1200" height="450" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">开关 1 分钟传遍全网，回退要到第 24 分钟</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Cloudflare 2025-12-05 时间线（UTC）</text>
+<line x1="40" y1="257" x2="1160" y2="257" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="152" y1="249" x2="152" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="47.4" y="128" width="209.1" height="101" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="152" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="63.4" y="156.6" font-size="13" fill="#D83931" font-weight="bold">08:47</text>
+<text x="63.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">开关变更发出</text>
+<text x="63.4" y="205.6" font-size="13" fill="#646A73">全局配置系统，不分阶段</text>
+<line x1="376" y1="265" x2="376" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="271.4" y="285" width="209.1" height="101" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="376" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="287.4" y="313.6" font-size="13" fill="#D83931" font-weight="bold">08:48</text>
+<text x="287.4" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">全网生效</text>
+<text x="287.4" y="362.6" font-size="13" fill="#646A73">FL1 + 托管规则集返回 500</text>
+<line x1="600" y1="249" x2="600" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="495.4" y="128" width="209.1" height="101" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="600" cy="257" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="511.4" y="156.6" font-size="13" fill="#646A73" font-weight="bold">08:50</text>
+<text x="511.4" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">自动告警宣布事故</text>
+<text x="511.4" y="205.6" font-size="13" fill="#646A73">开始后 3 分钟</text>
+<line x1="824" y1="265" x2="824" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="719.5" y="285" width="209.1" height="101" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<circle cx="824" cy="257" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="735.5" y="313.6" font-size="13" fill="#245BDB" font-weight="bold">09:11</text>
+<text x="735.5" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">变更回退</text>
+<text x="735.5" y="362.6" font-size="13" fill="#646A73">宣布后 21 分钟</text>
+<line x1="1048" y1="249" x2="1048" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="943.5" y="128" width="209.1" height="101" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1048" cy="257" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="959.5" y="156.6" font-size="13" fill="#2EA121" font-weight="bold">09:12</text>
+<text x="959.5" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">回退传遍全网</text>
+<text x="959.5" y="205.6" font-size="13" fill="#646A73">影响约 25 分钟</text>
+<text x="40" y="426" font-size="12" fill="#646A73" data-role="source">来源：Cloudflare 博客 Cloudflare outage on December 5, 2025</text>
+</svg>

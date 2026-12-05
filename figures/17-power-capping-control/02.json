@@ -1,0 +1,15 @@
+{
+ "type": "bars",
+ "title": "超额订阅从 20% 加到 30%，封顶时间占比从 0.98% 升到 14.08%",
+ "subtitle": "示意分布：功率利用率服从均值 0.70、标准差 0.05 的正态分布，阈值取限值的 98%；对数坐标",
+ "source": "来源：本篇 calc/17.py 第 3 节（示意参数）",
+ "unit": "%",
+ "log": true,
+ "rows": [
+  {"label": "超额订阅 10%", "value": 0.007, "tone": "base"},
+  {"label": "超额订阅 15%", "value": 0.12, "tone": "base"},
+  {"label": "超额订阅 20%", "value": 0.98, "tone": "main", "note": "约每月 424 min"},
+  {"label": "超额订阅 25%", "value": 4.65, "tone": "base"},
+  {"label": "超额订阅 30%", "value": 14.08, "tone": "risk"}
+ ]
+}

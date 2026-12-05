@@ -1,0 +1,48 @@
+{
+  "type": "milestones",
+  "title": "交换机 6 分钟自愈，事件影响却持续 6 小时 33 分钟",
+  "subtitle": "Cloudflare 2020-11-02 控制面事件（UTC）：选举反复平票，触发了数据库的自动切主",
+  "source": "来源：Cloudflare, A Byzantine failure in the real world (2020)",
+  "items": [
+    {
+      "when": "14:43",
+      "title": "交换机部分失效",
+      "lines": [
+        "部分协议正常，部分报文不转发"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "14:44",
+      "title": "etcd 反复选举",
+      "lines": [
+        "平票选不出领导者，集群只读"
+      ],
+      "tone": "risk"
+    },
+    {
+      "when": "14:45",
+      "title": "数据库自动切主",
+      "lines": [
+        "缺陷要求重建全部副本"
+      ],
+      "tone": "contrast"
+    },
+    {
+      "when": "约 14:49",
+      "title": "交换机自行恢复",
+      "lines": [
+        "6 分钟后无人干预恢复"
+      ],
+      "tone": "base"
+    },
+    {
+      "when": "21:20",
+      "title": "首个副本重建完成",
+      "lines": [
+        "性能回到正常"
+      ],
+      "tone": "good"
+    }
+  ]
+}

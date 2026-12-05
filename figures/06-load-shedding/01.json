@@ -1,0 +1,42 @@
+{
+  "type": "graph",
+  "title": "弃载回路靠早拒绝保住队列内的好吞吐",
+  "subtitle": "传感器量局部排队时延与资源压力，控制器算拒绝比例与优先级阈值，执行器在入口丢掉超额请求",
+  "source": "来源：Maurer 2015、AWS Builders' Library 2019、Uber Cinnamon 2023",
+  "stages": [
+    {
+      "name": "入站流量",
+      "nodes": [
+        {"id": "req", "title": "外部请求", "sub": "含核心与批处理流量", "tone": "base"}
+      ]
+    },
+    {
+      "name": "执行器",
+      "nodes": [
+        {"id": "adm", "title": "准入与弃载点", "sub": "放行高于阈值的请求", "tone": "main", "emph": true},
+        {"id": "rej", "title": "快速拒绝", "sub": "回 503/429 与退避提示", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "被控对象",
+      "nodes": [
+        {"id": "q", "title": "有界队列与线程", "sub": "自适应 LIFO + 队列超时", "tone": "good"}
+      ]
+    },
+    {
+      "name": "传感器与控制器",
+      "nodes": [
+        {"id": "sen", "title": "局部压力传感", "sub": "最小逗留时间 / 堆与线程", "tone": "base"},
+        {"id": "ctl", "title": "阈值控制器", "sub": "CoDel / PID / 分级水线", "tone": "main"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "req", "to": "adm", "label": "到达"},
+    {"from": "req", "to": "rej", "label": "低于阈值"},
+    {"from": "adm", "to": "q", "label": "赶上截止时间"},
+    {"from": "q", "to": "sen", "label": "采样逗留时间"},
+    {"from": "sen", "to": "ctl"},
+    {"from": "ctl", "to": "adm", "label": "更新弃载阈值", "dashed": true}
+  ]
+}

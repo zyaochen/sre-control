@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "默认扩容策略下，2 个副本 60 秒最多到 48 个",
+  "subtitle": "HPA 默认 scaleUp 策略：每 15 秒最多增加 4 个或 100%，取两者中较大的",
+  "source": "来源：Kubernetes HPA 文档 Default behavior；本文 calc/01.py",
+  "rows": [
+    {"label": "0 s", "value": 2},
+    {"label": "15 s", "value": 6},
+    {"label": "30 s", "value": 12},
+    {"label": "45 s", "value": 24},
+    {"label": "60 s", "value": 48, "tone": "main"}
+  ],
+  "unit": " 个"
+}

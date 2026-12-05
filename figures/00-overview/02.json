@@ -1,0 +1,49 @@
+{
+  "type": "tree",
+  "title": "按控制器的怪现象定位维度，再翻对应篇目",
+  "subtitle": "先判断是看错了、摆起来了、动作太大还是退路出事，再按叶子上的篇号读",
+  "source": "来源：SRE-Control 阅读路径与 CTL-21 清单总表",
+  "root": {
+    "label": "控制器出了怪事",
+    "sub": "22 篇 · 238 项检查",
+    "tone": "main",
+    "children": [
+      {
+        "label": "反应慢或看错",
+        "sub": "信号与时延",
+        "tone": "base",
+        "children": [
+          { "label": "CPU 不高却在排队", "sub": "CTL-02 / CTL-09" },
+          { "label": "高峰前总扩晚", "sub": "CTL-10 / CTL-09" }
+        ]
+      },
+      {
+        "label": "来回摆或卡住",
+        "sub": "增益与稳定",
+        "tone": "base",
+        "children": [
+          { "label": "副本数来回摆", "sub": "CTL-04 / CTL-09" },
+          { "label": "触发消失仍不恢复", "sub": "CTL-03 / CTL-07" }
+        ]
+      },
+      {
+        "label": "一动伤一大片",
+        "sub": "执行与爆炸半径",
+        "tone": "risk",
+        "children": [
+          { "label": "配置几秒到全网", "sub": "CTL-13 / CTL-16" },
+          { "label": "自动化删多驱逐多", "sub": "CTL-12 / CTL-11" }
+        ]
+      },
+      {
+        "label": "退路本身出事",
+        "sub": "护栏与回退",
+        "tone": "base",
+        "children": [
+          { "label": "半开后又跳开", "sub": "CTL-08 / CTL-05" },
+          { "label": "切回时二次故障", "sub": "CTL-20 / CTL-14" }
+        ]
+      }
+    ]
+  }
+}

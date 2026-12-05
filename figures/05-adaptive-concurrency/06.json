@@ -1,0 +1,20 @@
+{
+  "type": "flow",
+  "title": "Envoy 双定时器：高频梯度调窗与低频压窗重测基线",
+  "subtitle": "常规窗口每 100 ms 更新一次上限；探测窗口钉死 min_concurrency 采满 50 个请求后恢复",
+  "direction": "right",
+  "per_row": 3,
+  "numbered": true,
+  "steps": [
+    {"title": "启动冷测期", "lines": ["钉死上限 min_concurrency=3", "采满 50 请求取分位数"], "metric": "minRTT 初值", "tone": "main"},
+    {"title": "常规采样窗", "lines": ["每 100 ms 聚合 sampleRTT", "丢弃跨纪元旧请求"], "metric": "buffer=25%", "tone": "base"},
+    {"title": "梯度算新窗", "lines": ["g 截断在 [0.5, 2.0]", "L_new = L·g + √(L·g)"], "metric": "CAS 准入拦截", "tone": "good", "emph": true},
+    {"title": "触底保护判据", "lines": ["上限连续 5 窗卡在底线", "说明旧 minRTT 已失真"], "metric": "提前重测", "tone": "risk"},
+    {"title": "周期重测窗", "lines": ["默认 60 s 加 15% 抖动", "暂存旧上限并压回 3"], "metric": "排空测真值", "tone": "contrast"},
+    {"title": "恢复工作窗", "lines": ["写回新 minRTT 基线", "恢复暂存的并发上限"], "metric": "开启新纪元", "tone": "base"}
+  ],
+  "callout": {
+    "text": "探测期并发降至 3 会短暂推高 503；调高 min_concurrency 并单独设 min_concurrency_limit 可消除探测丢包"
+  },
+  "source": "Envoy Adaptive Concurrency 官方文档与 gradient_controller.cc 源码 [14][15][16]"
+}

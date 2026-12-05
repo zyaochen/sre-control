@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">同级吵闹流到 64 个时，128×6 的隔离也会失守</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">一个低流量流的 H 个候选队列全部被 E 个吵闹流占住的概率（%）</text>
+<text x="40" y="140" font-size="12" fill="#646A73">被完全挤占的概率（%）</text>
+<line x1="79.6" y1="452" x2="1031.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1031.3" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1031.3" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1031.3" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1031.3" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1031.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">E=1</text>
+<text x="396.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">E=4</text>
+<text x="714.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">E=16</text>
+<text x="1031.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">E=64</text>
+<text x="555.5" y="498" font-size="12" fill="#646A73" text-anchor="middle">同一优先级内的吵闹流数 E</text>
+<polyline points="79.6,451.9 396.8,393.9 714.1,163.9 1031.3,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="396.8" cy="393.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="396.8" y="415.9" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">19.36%</text>
+<circle cx="714.1" cy="163.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="722.1" y="183.9" font-size="12" fill="#D83931" font-weight="bold">96.03%</text>
+<circle cx="1031.3" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 396.8,451.8 714.1,379.4 1031.3,155.3" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="396.8" cy="451.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="396.8" y="439.8" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">0.07%</text>
+<circle cx="714.1" cy="379.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="714.1" y="401.4" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">24.2%</text>
+<circle cx="1031.3" cy="155.3" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 396.8,452 714.1,445.4 1031.3,226.5" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="396.8" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="714.1" cy="445.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="706.1" y="435.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">2.21%</text>
+<circle cx="1031.3" cy="226.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1043.3" y="153" font-size="13" fill="#D83931" font-weight="bold">Q=16 · H=4</text>
+<text x="1043.3" y="169" font-size="12" fill="#D83931">100%</text>
+<text x="1043.3" y="187" font-size="13" fill="#D46B08" font-weight="bold">Q=64 · H=6</text>
+<text x="1043.3" y="203" font-size="12" fill="#D46B08">98.9%</text>
+<text x="1043.3" y="227.5" font-size="13" fill="#245BDB" font-weight="bold">Q=128 · H=6</text>
+<text x="1043.3" y="243.5" font-size="12" fill="#245BDB">75.18%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：APF 文档洗牌分片表的同一模型、本文 calc/11.py</text>
+</svg>

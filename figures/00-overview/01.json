@@ -1,0 +1,82 @@
+{
+  "type": "layers",
+  "title": "从限流到切流，事故常坏在回路而非部件",
+  "subtitle": "从下往上是全书六个阶段，每个控制器都拆成传感、控制器、执行器三段；右侧是贯穿全书的四个维度",
+  "source": "来源：SRE-Control 全书 22 篇结构整理",
+  "layers": [
+    {
+      "name": "索引",
+      "note": "21–22 · 2 篇",
+      "tone": "base",
+      "items": [
+        { "label": "清单与案例库", "sub": "238 项 / 45 起公开事故" },
+        { "label": "控制算术速查", "sub": "七组公式 / arith.py" }
+      ]
+    },
+    {
+      "name": "算力与流量",
+      "note": "17–20 · 2 篇待写",
+      "tone": "base",
+      "items": [
+        { "label": "功率封顶", "sub": "超额订阅 / 封顶时延" },
+        { "label": "GPU 降频", "sub": "待写" },
+        { "label": "训练作业控制", "sub": "待写" },
+        { "label": "全局切流", "sub": "步长 / 冷启动 / 切回" }
+      ]
+    },
+    {
+      "name": "变更控制",
+      "note": "13–16 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "配置推送", "sub": "分阶段 / 毒丸防护" },
+        { "label": "渐进发布", "sub": "Argo / Flagger" },
+        { "label": "金丝雀判定", "sub": "功效 / SPRT" },
+        { "label": "功能开关", "sub": "一致性 / 熔断开关" }
+      ]
+    },
+    {
+      "name": "伸缩与编排",
+      "note": "09–12 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "自动扩缩", "sub": "HPA / KEDA / 冷启动" },
+        { "label": "预测与缓冲", "sub": "误差 / 提前量" },
+        { "label": "K8s 控制面", "sub": "重新 LIST / APF" },
+        { "label": "协调循环", "sub": "选主 / 级联驱逐" }
+      ]
+    },
+    {
+      "name": "过载与准入",
+      "note": "05–08 · 4 篇",
+      "tone": "base",
+      "items": [
+        { "label": "自适应并发", "sub": "AIMD / Gradient" },
+        { "label": "弃载", "sub": "LIFO / CoDel / 优先级" },
+        { "label": "重试预算", "sub": "放大 / deadline" },
+        { "label": "熔断与摘除", "sub": "半开 / 摘除上限" }
+      ]
+    },
+    {
+      "name": "控制论底座",
+      "note": "01–04 · 4 篇",
+      "tone": "main",
+      "items": [
+        { "label": "反馈回路", "sub": "时延 / 增益 / 死区" },
+        { "label": "排队约束", "sub": "利特尔 / 拐点 / 尾延迟" },
+        { "label": "亚稳态故障", "sub": "维持效应 / 迟滞环" },
+        { "label": "振荡与稳定", "sub": "采样周期 / PID" }
+      ]
+    }
+  ],
+  "side": {
+    "title": "四个核心维度",
+    "tone": "contrast",
+    "items": [
+      "信号与时延",
+      "增益与稳定",
+      "执行与爆炸半径",
+      "护栏与回退"
+    ]
+  }
+}

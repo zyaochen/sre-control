@@ -1,0 +1,41 @@
+{
+  "type": "bars",
+  "title": "同样 80% 利用率，单线程随机路由的 p99 等待 2,191 ms，全局队列 21.6 ms",
+  "subtitle": "示意：服务时间 100 ms，每个 worker 利用率 80%；随机路由到单线程实例时每个实例是 M/M/1，每实例 4 个 worker 时是 M/M/4，50 个 worker 共用一个全局队列是 M/M/50（对数刻度）",
+  "source": "来源：Adan & Resing 讲义 M/M/c 公式，本文 calc/02.py（示意参数）",
+  "series": [
+    {
+      "name": "平均等待",
+      "tone": "base"
+    },
+    {
+      "name": "p99 等待",
+      "tone": "main"
+    }
+  ],
+  "rows": [
+    {
+      "label": "随机路由，单线程（M/M/1）",
+      "values": [
+        400,
+        2191
+      ]
+    },
+    {
+      "label": "随机路由，每实例 4 worker（M/M/4）",
+      "values": [
+        74.6,
+        511
+      ]
+    },
+    {
+      "label": "全局队列（M/M/50）",
+      "values": [
+        0.9,
+        21.6
+      ]
+    }
+  ],
+  "unit": " ms",
+  "log": true
+}

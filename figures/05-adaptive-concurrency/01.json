@@ -1,0 +1,51 @@
+{
+  "type": "graph",
+  "title": "自适应并发回路以最小 RTT 为基准动态收放信号量",
+  "subtitle": "前向链路用并发信号量毫秒级拦截超额请求，反向链路剥离无载基线后重算上限",
+  "stages": [
+    {
+      "name": "入口",
+      "nodes": [
+        {"id": "in", "title": "入站流量", "sub": "到达率 λ req/s", "tone": "base"}
+      ]
+    },
+    {
+      "name": "准入",
+      "nodes": [
+        {"id": "sem", "title": "并发信号量", "sub": "inflight ≥ L 返 503", "tone": "main", "emph": true}
+      ]
+    },
+    {
+      "name": "受控对象",
+      "nodes": [
+        {"id": "svc", "title": "服务与下游", "sub": "拐点 BDP · 超载排队", "tone": "base"}
+      ]
+    },
+    {
+      "name": "观测与估计",
+      "nodes": [
+        {"id": "obs", "title": "窗口采样器", "sub": "上报当前 sampleRTT", "tone": "base"},
+        {"id": "base", "title": "基线估计器", "sub": "输出无载 minRTT", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "控制律",
+      "nodes": [
+        {"id": "ctl", "title": "上限控制器", "sub": "AIMD · Vegas · Gradient", "tone": "good"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "in", "to": "sem"},
+    {"from": "sem", "to": "svc", "label": "获取许可"},
+    {"from": "svc", "to": "obs", "label": "完成采样"},
+    {"from": "obs", "to": "base"},
+    {"from": "obs", "to": "ctl"},
+    {"from": "base", "to": "ctl"},
+    {"from": "ctl", "to": "sem", "label": "写回新上限 L"}
+  ],
+  "callout": {
+    "text": "信号量用快速拒绝替代深队列等待；线上失控多出在基线估计器被快请求压低或被长过载抬高"
+  },
+  "source": "综合 Netflix concurrency-limits [4] 与 Envoy Adaptive Concurrency 架构整理 [14]"
+}

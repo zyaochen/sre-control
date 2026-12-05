@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 696" width="1200" height="696">
+<rect x="0" y="0" width="1200" height="696" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">KEDA 只管 0 与 1 的切换，1 到 N 交给 HPA</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">ScaledObject 生成一个 HPA；副本为 0 时由 KEDA 轮询激活，副本不少于 1 时由 HPA 每 15 s 拉取 KEDA 暴露的指标</text>
+<line x1="152" y1="186" x2="152" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="52" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="152" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">事件源</text>
+<text x="152" y="172" font-size="12" fill="#646A73" text-anchor="middle">队列积压</text>
+<line x1="376" y1="186" x2="376" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="276" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="376" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">KEDA Operator</text>
+<text x="376" y="172" font-size="12" fill="#646A73" text-anchor="middle">管 0↔1</text>
+<line x1="600" y1="186" x2="600" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="500" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="600" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">KEDA 指标服务</text>
+<text x="600" y="172" font-size="12" fill="#646A73" text-anchor="middle">External API</text>
+<line x1="824" y1="186" x2="824" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="724" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
+<text x="824" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">HPA</text>
+<text x="824" y="172" font-size="12" fill="#646A73" text-anchor="middle">管 1↔N</text>
+<line x1="1048" y1="186" x2="1048" y2="632" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="948" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1048" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Deployment</text>
+<text x="1048" y="172" font-size="12" fill="#646A73" text-anchor="middle">消费者</text>
+<rect x="40" y="204" width="203.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="142" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">激活：pollingInterval 默认 30 s</text>
+<line x1="251.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="366" y="254.6" font-size="13" fill="#1F2329" text-anchor="end">每 30 s 轮询是否活跃</text>
+<polyline points="376,263 164,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="164,257 154,263 164,269" fill="#8F959E"/>
+<text x="162" y="295.6" font-size="13" fill="#1F2329">积压 6,000 条</text>
+<polyline points="152,304 364,304" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="364,298 374,304 364,310" fill="#8F959E"/>
+<text x="386" y="336.6" font-size="13" fill="#1F2329">副本 0 → 1</text>
+<polyline points="376,345 1036,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,339 1046,345 1036,351" fill="#8F959E"/>
+<rect x="40" y="361" width="171" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="125.5" y="377.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">扩缩：HPA 默认 15 s 同步</text>
+<line x1="219" y1="373" x2="1160" y2="373" stroke="#EFF0F1" stroke-width="1"/>
+<text x="814" y="411.6" font-size="13" fill="#1F2329" text-anchor="end">每 15 s 取外部指标</text>
+<polyline points="824,420 612,420" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="612,414 602,420 612,426" fill="#8F959E"/>
+<text x="590" y="452.6" font-size="13" fill="#1F2329" text-anchor="end">读积压，失败计数</text>
+<polyline points="600,461 164,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="164,455 154,461 164,467" fill="#8F959E"/>
+<text x="610" y="493.6" font-size="13" fill="#1F2329">积压或 fallback 值</text>
+<polyline points="600,502 812,502" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="812,496 822,502 812,508" fill="#8F959E"/>
+<text x="834" y="534.5" font-size="13" fill="#1F2329">5 → 10 → 20 → 40 → 60</text>
+<polyline points="824,543 1036,543" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,537 1046,543 1036,549" fill="#8F959E"/>
+<rect x="40" y="559" width="219.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="149.8" y="575.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">归零：cooldownPeriod 默认 300 s</text>
+<line x1="267.6" y1="571" x2="1160" y2="571" stroke="#EFF0F1" stroke-width="1"/>
+<text x="386" y="609.5" font-size="13" fill="#1F2329">不活跃满 300 s 后归零</text>
+<polyline points="376,618 1036,618" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1036,612 1046,618 1036,624" fill="#8F959E"/>
+<text x="40" y="672" font-size="12" fill="#646A73" data-role="source">来源：KEDA Scaling Deployments 与 ScaledObject 规范文档、本文 calc/09.py 示意参数</text>
+</svg>

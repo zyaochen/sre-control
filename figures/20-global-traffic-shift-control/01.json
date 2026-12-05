@@ -1,0 +1,14 @@
+{
+ "type": "cycle",
+ "title": "切流回路的时延以分钟计，执行器一次动一整个区域",
+ "subtitle": "五个环节首尾相接；红色是最常被漏算的一环",
+ "source": "来源：Route 53 文档、Netflix TechBlog 2018、Maelstrom（OSDI 2018）与本文整理",
+ "center": "检测 + 决策 + 下发 + 缓存长尾",
+ "steps": [
+  {"title": "传感器", "sub": "健康检查每 30 s 一次，连续 3 次才判定", "tone": "base"},
+  {"title": "控制器", "sub": "自动或人工；Netflix 旧流程决定要 5 min", "tone": "base"},
+  {"title": "执行器", "sub": "DNS 权重、撤路由、GSLB 容量系数", "tone": "base"},
+  {"title": "客户端", "sub": "解析器 TTL、进程内缓存、长连接", "tone": "base"},
+  {"title": "目标区", "sub": "冷缓存回源、建连惊群、容量", "tone": "risk", "emph": true}
+ ]
+}

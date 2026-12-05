@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按成本与优先级先丢慢查询，核心流量保住 100%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意 10 核服务（目标预算 8,500 CPU-ms/s）：900 req/s 核心点查（2 ms）+ 400 req/s 批扫描（40 ms）</text>
+<rect x="271.5" y="139.6" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="289.5" y="150.6" font-size="13" fill="#646A73">随机盲丢 52.2%</text>
+<rect x="418.9" y="139.6" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="436.9" y="150.6" font-size="13" fill="#646A73">先丢 233 req/s 慢扫描</text>
+<text x="257.5" y="196.5" font-size="14" fill="#1F2329" text-anchor="end">核心点查完成量（入站 900）</text>
+<rect x="271.5" y="169.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="169.6" width="310.9" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="590.4" y="184.1" font-size="13" fill="#646A73">430 req/s</text>
+<rect x="271.5" y="193.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="193.6" width="650.7" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="930.2" y="208.1" font-size="13" fill="#646A73">900 req/s</text>
+<text x="257.5" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">批处理扫描完成量（入站 400）</text>
+<rect x="271.5" y="233.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="233.6" width="138.1" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="417.6" y="248.1" font-size="13" fill="#646A73">191 req/s</text>
+<rect x="271.5" y="257.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="257.6" width="120.7" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="400.2" y="272.1" font-size="13" fill="#646A73">167 req/s</text>
+<text x="257.5" y="324.5" font-size="14" fill="#1F2329" text-anchor="end">总好吞吐（入站 1,300）</text>
+<rect x="271.5" y="297.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="297.6" width="449" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="728.5" y="312.1" font-size="13" fill="#646A73">621 req/s</text>
+<rect x="271.5" y="321.6" width="888.5" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="271.5" y="321.6" width="771.4" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="1050.9" y="336.1" font-size="13" fill="#646A73">1,067 req/s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/06.py 算例（成本差异思路据 Google SRE Book 第 21 章与 Uber 2026）</text>
+</svg>

@@ -1,0 +1,27 @@
+{
+ "type": "bars",
+ "title": "一次开关翻转要约 15 到 60 秒才到达全部副本",
+ "subtitle": "轮询型取默认刷新间隔下的最坏情况；Configerator 为生产测得的提交到全部服务器的基线时延，负载高时更长",
+ "source": "来源：Tang et al. SOSP 2015（Configerator 基线）、Unleash SDK 文档默认刷新间隔",
+ "unit": " s",
+ "rows": [
+  {
+   "label": "Configerator 提交到全部服务器",
+   "value": 14.5,
+   "note": "5 + 5 + 4.5"
+  },
+  {
+   "label": "Unleash 后端 SDK 轮询",
+   "value": 15
+  },
+  {
+   "label": "Unleash JavaScript SDK 轮询",
+   "value": 30
+  },
+  {
+   "label": "Unleash Android SDK 轮询",
+   "value": 60,
+   "tone": "contrast"
+  }
+ ]
+}

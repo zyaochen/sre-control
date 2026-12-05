@@ -1,0 +1,14 @@
+{
+ "type": "table",
+ "title": "RAPL 压得最低但只能整颗插槽降，cgroup 能按任务降却要外部反馈",
+ "subtitle": "服务器层执行器对比；可压到的功率是 CPU 功率相对不限制时的比例（Skylake 功耗病毒负载）",
+ "source": "来源：Thunderbolt OSDI 2020 表 1、图 3 与图 4、Zhang 与 Hoffmann ASPLOS 2016、Sakalkar ASPLOS 2020、Flex ISCA 2021",
+ "columns": ["执行器", "响应", "粒度", "可压到", "代价"],
+ "rows": [
+  ["RAPL", "约 100 µs，平均稳定 356 ms", "插槽", {"text": "0.22", "tone": "good"}, "压到最低时管理任务迟钝"],
+  ["DVFS", "约 100 µs", "物理核", "0.57", "同功率吞吐高于带宽控制"],
+  ["CPU 带宽控制", "约 1 ms", "cgroup", "0.34", "要靠功率表做反馈"],
+  ["SIGSTOP", "2 s 内见效", "任务", "—", {"text": "约三分之一任务恢复后死亡", "tone": "risk"}],
+  ["关机", "秒级", "机柜", "—", "只适合有软件冗余的负载"]
+ ]
+}

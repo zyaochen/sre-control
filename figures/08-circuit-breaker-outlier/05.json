@@ -1,0 +1,28 @@
+{
+  "type": "line",
+  "title": "连续摘除按 30 秒线性退避，第 10 次触及 300 秒封顶",
+  "subtitle": "Envoy 默认 base_ejection_time = 30 s、max_ejection_time = 300 s；恢复健康后每 10 s 乘数减 1",
+  "source": "来源：Envoy outlier_detection.proto 默认参数与本文 calc/08.py",
+  "x": {
+    "labels": ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12"],
+    "title": "连续被摘除次数 k"
+  },
+  "y": {
+    "title": "单次摘除时长",
+    "unit": " s",
+    "min": 0,
+    "max": 330
+  },
+  "series": [
+    {
+      "name": "摘除退避时长",
+      "values": [30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 300, 300],
+      "tone": "main",
+      "area": true,
+      "labels": true
+    }
+  ],
+  "notes": [
+    {"series": 0, "index": 9, "text": "300 s 封顶，需 100 s 清零乘数"}
+  ]
+}

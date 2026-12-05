@@ -1,0 +1,15 @@
+{
+  "type": "table",
+  "title": "Argo 分三种结局，Flagger 只数累计失败",
+  "subtitle": "两个控制器对同一类事件的处理；默认值取自 Argo Rollouts v1.10.2 与 Flagger v1.45.0 源码",
+  "source": "来源：Argo Rollouts 与 Flagger 官方文档、源码 defaults.go / analysis.go / scheduler.go / canary.go",
+  "columns": ["事件", "Argo Rollouts", "Flagger"],
+  "rows": [
+    ["判定节奏", "每个指标各自的 interval", "全局 interval，默认 60 秒"],
+    ["测量失败", "失败次数大于 failureLimit（默认 0）", "累计失败达到 threshold（未设为 1）"],
+    ["查询出错", "连续出错超过 4 次判 Error，中止", "记一次失败"],
+    ["查不到数据", "按条件表达式结果处理", "记一次失败并停止推进"],
+    ["结论不明", "Inconclusive：暂停等人", "没有这一状态"],
+    ["中止动作", "权重归零，默认 30 秒后缩容", "流量切回 primary，金丝雀缩到 0"]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "全抖动把 100 客户端争用总调用数削减 57.1%",
+  "subtitle": "复现 Brooker 乐观并发争用仿真（网络均值 10 ms、base 5 ms、cap 2,000 ms，100 次试验均值）",
+  "source": "来源：AWS Architecture Blog (Brooker 2015) 开源仿真器同参数复算",
+  "unit": " 次",
+  "rows": [
+    {"label": "无退避 (None)", "value": 2420, "tone": "risk", "note": "完成耗时 2,026 ms"},
+    {"label": "纯指数退避 (Exponential)", "value": 1855, "tone": "contrast", "note": "完成耗时 63,391 ms"},
+    {"label": "去相关抖动 (Decorrelated)", "value": 1002, "tone": "base", "note": "完成耗时 4,620 ms"},
+    {"label": "等分抖动 (Equal Jitter)", "value": 812, "tone": "main", "note": "完成耗时 6,621 ms"},
+    {"label": "全抖动 (Full Jitter)", "value": 796, "tone": "good", "note": "完成耗时 4,916 ms"}
+  ]
+}

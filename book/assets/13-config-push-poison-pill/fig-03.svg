@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">烘焙短于检测时延，翻倍计划约等于全量推送</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：三种阶段计划下已拿到新配置的实例比例；线性计划按 AppConfig 文档口径；横轴刻度不等距，折线只连采样点</text>
+<text x="40" y="140" font-size="12" fill="#646A73">已推送实例比例（%）</text>
+<line x1="79.6" y1="452" x2="934.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="934.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="934.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="934.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="934.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="934.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="165.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<text x="250.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="336.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="421.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<text x="507" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="592.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="678" y="474" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<text x="763.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="849" y="474" font-size="12" fill="#646A73" text-anchor="middle">60</text>
+<text x="934.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">70</text>
+<text x="507" y="498" font-size="12" fill="#646A73" text-anchor="middle">推送开始后的分钟数</text>
+<polyline points="79.6,449 165.1,446 250.6,428 336.1,356 421.6,152 507,152 592.5,152 678,152 763.5,152 849,152 934.5,152" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="449" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="165.1" cy="446" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="250.6" cy="428" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="336.1" cy="356" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="421.6" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="507" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="592.5" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="678" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="763.5" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="849" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="934.5" cy="152" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,452 165.1,452 250.6,392 336.1,392 421.6,332 507,272 592.5,152 678,152 763.5,152 849,152 934.5,152" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="165.1" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="250.6" cy="392" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="336.1" cy="392" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="421.6" cy="332" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="507" cy="272" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="592.5" cy="152" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="678" cy="152" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="763.5" cy="152" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="849" cy="152" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="934.5" cy="152" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,449 165.1,449 250.6,449 336.1,446 421.6,446 507,440 592.5,428 678,404 763.5,356 849,260 934.5,152" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="449" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="165.1" cy="449" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="250.6" cy="449" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="336.1" cy="446" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="421.6" cy="446" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="507" cy="440" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="592.5" cy="428" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="678" cy="404" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="763.5" cy="356" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="849" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="934.5" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="946.5" y="156.5" font-size="13" fill="#D83931" font-weight="bold">翻倍 每 2 min</text>
+<text x="946.5" y="176.5" font-size="13" fill="#D46B08" font-weight="bold">线性 20% 每 6 min</text>
+<text x="946.5" y="196.5" font-size="13" fill="#245BDB" font-weight="bold">翻倍 每 10 min</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：AWS AppConfig 部署策略文档与本文第 2 章算例</text>
+</svg>

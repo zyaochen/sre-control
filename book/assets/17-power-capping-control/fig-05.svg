@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">RAPL 压得最低但只能整颗插槽降，cgroup 能按任务降却要外部反馈</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">服务器层执行器对比；可压到的功率是 CPU 功率相对不限制时的比例（Skylake 功耗病毒负载）</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">执行器</text>
+<text x="258.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">响应</text>
+<text x="584.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">粒度</text>
+<text x="736.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">可压到</text>
+<text x="884.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">代价</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">RAPL</text>
+<text x="258.9" y="197.9" font-size="14" fill="#1F2329">约 100 µs，平均稳定 356 ms</text>
+<text x="584.5" y="197.9" font-size="14" fill="#1F2329">插槽</text>
+<text x="736.3" y="197.9" font-size="14" fill="#2EA121" font-weight="bold">0.22</text>
+<text x="884.4" y="197.9" font-size="14" fill="#1F2329">压到最低时管理任务迟钝</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">DVFS</text>
+<text x="258.9" y="239.9" font-size="14" fill="#1F2329">约 100 µs</text>
+<text x="584.5" y="239.9" font-size="14" fill="#1F2329">物理核</text>
+<text x="736.3" y="239.9" font-size="14" fill="#1F2329">0.57</text>
+<text x="884.4" y="239.9" font-size="14" fill="#1F2329">同功率吞吐高于带宽控制</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">CPU 带宽控制</text>
+<text x="258.9" y="281.9" font-size="14" fill="#1F2329">约 1 ms</text>
+<text x="584.5" y="281.9" font-size="14" fill="#1F2329">cgroup</text>
+<text x="736.3" y="281.9" font-size="14" fill="#1F2329">0.34</text>
+<text x="884.4" y="281.9" font-size="14" fill="#1F2329">要靠功率表做反馈</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">SIGSTOP</text>
+<text x="258.9" y="323.9" font-size="14" fill="#1F2329">2 s 内见效</text>
+<text x="584.5" y="323.9" font-size="14" fill="#1F2329">任务</text>
+<text x="736.3" y="323.9" font-size="14" fill="#1F2329">—</text>
+<text x="884.4" y="323.9" font-size="14" fill="#D83931" font-weight="bold">约三分之一任务恢复后死亡</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">关机</text>
+<text x="258.9" y="365.9" font-size="14" fill="#1F2329">秒级</text>
+<text x="584.5" y="365.9" font-size="14" fill="#1F2329">机柜</text>
+<text x="736.3" y="365.9" font-size="14" fill="#1F2329">—</text>
+<text x="884.4" y="365.9" font-size="14" fill="#1F2329">只适合有软件冗余的负载</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Thunderbolt OSDI 2020 表 1、图 3 与图 4、Zhang 与 Hoffmann ASPLOS 2016、Sakalkar ASPLOS 2020、Flex ISCA 2021</text>
+</svg>

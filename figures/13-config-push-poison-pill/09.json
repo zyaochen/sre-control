@@ -1,0 +1,14 @@
+{
+ "type": "milestones",
+ "title": "金丝雀判对了，结论没有传回推送器",
+ "subtitle": "Google Compute Engine 2016-04-11 网络事故，时间为太平洋时间",
+ "source": "来源：Google Cloud 事件 #16007 官方报告",
+ "items": [
+  {"when": "14:50", "title": "移除闲置 IP 段", "lines": ["两份文件不一致"], "tone": "base"},
+  {"when": "未注明", "title": "金丝雀判不安全", "lines": ["结论未回传"], "tone": "risk"},
+  {"when": "18:14", "title": "asia-east1 VPN 停", "lines": ["时延同时上升"], "tone": "contrast"},
+  {"when": "19:07", "title": "最后站点收到", "lines": ["排查已 53 min"], "tone": "risk"},
+  {"when": "19:09", "title": "入站丢包 >95%", "lines": ["全部区域"], "tone": "risk"},
+  {"when": "19:27", "title": "回退完成", "lines": ["中断 18 min"], "tone": "good"}
+ ]
+}

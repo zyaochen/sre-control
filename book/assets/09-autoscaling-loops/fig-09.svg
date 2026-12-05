@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">preStop 要盖住路由收敛，宽限期要盖住排空</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：删除开始后路由摘除与容器关停并行；端点在 9 s 内（p99）传播到全部代理；最长请求 20 s</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">仍接流</text>
+<rect x="135.3" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="157.3" y="141" font-size="13" fill="#646A73">排空</text>
+<rect x="216.9" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="238.9" y="141" font-size="13" fill="#646A73">传播或余量</text>
+<rect x="339.8" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5"/>
+<text x="361.8" y="141" font-size="13" fill="#646A73">丢请求</text>
+<line x1="409.5" y1="186" x2="409.5" y2="366" stroke="#FF8800" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="409.5" y="180" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">传播 p99</text>
+<line x1="810.9" y1="186" x2="810.9" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="810.9" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">默认宽限 30 s</text>
+<text x="223.4" y="214" font-size="14" fill="#1F2329" text-anchor="end">路由摘除传播</text>
+<rect x="238.4" y="192" width="170.1" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="323.4" y="213.5" font-size="13" fill="#D46B08" text-anchor="middle">代理陆续摘除</text>
+<text x="223.4" y="258" font-size="14" fill="#1F2329" text-anchor="end">无 preStop</text>
+<rect x="238.4" y="236" width="26.7" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<rect x="267.1" y="236" width="141.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="223.4" y="302" font-size="14" fill="#1F2329" text-anchor="end">preStop 12 s + 宽限 30 s</text>
+<rect x="238.4" y="280" width="227.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="352.1" y="301.5" font-size="13" fill="#245BDB" text-anchor="middle">preStop 仍接流</text>
+<rect x="467.8" y="280" width="323" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="629.3" y="301.5" font-size="13" fill="#2EA121" text-anchor="middle">排空到 29 s</text>
+<rect x="792.8" y="280" width="17.1" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="223.4" y="346" font-size="14" fill="#1F2329" text-anchor="end">preStop 12 s + 宽限 45 s</text>
+<rect x="238.4" y="324" width="227.4" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="352.1" y="345.5" font-size="13" fill="#245BDB" text-anchor="middle">preStop 仍接流</text>
+<rect x="467.8" y="324" width="323" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="629.3" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">排空到 29 s</text>
+<rect x="792.8" y="324" width="303.9" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="944.7" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">余量 16 s</text>
+<polyline points="237.4,376 1115.7,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,370 1125.7,376 1115.7,382" fill="#8F959E"/>
+<line x1="237.4" y1="372" x2="237.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="237.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="266.1" y1="372" x2="266.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="266.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">1.5</text>
+<line x1="409.5" y1="372" x2="409.5" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="409.5" y="396" font-size="12" fill="#646A73" text-anchor="middle">9</text>
+<line x1="466.8" y1="372" x2="466.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="466.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="791.8" y1="372" x2="791.8" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="791.8" y="396" font-size="12" fill="#646A73" text-anchor="middle">29</text>
+<line x1="810.9" y1="372" x2="810.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="810.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<line x1="1097.7" y1="372" x2="1097.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1097.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">45</text>
+<text x="1133.7" y="380.5" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：Kubernetes Pod 终止与容器生命周期钩子文档、本文 calc/09.py</text>
+</svg>

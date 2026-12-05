@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 488" width="1200" height="488">
+<rect x="0" y="0" width="1200" height="488" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Argo 分三种结局，Flagger 只数累计失败</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两个控制器对同一类事件的处理；默认值取自 Argo Rollouts v1.10.2 与 Flagger v1.45.0 源码</text>
+<rect x="40" y="128" width="1120" height="296" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">事件</text>
+<text x="289.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">Argo Rollouts</text>
+<text x="738.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">Flagger</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">判定节奏</text>
+<text x="289.7" y="197.9" font-size="14" fill="#1F2329">每个指标各自的 interval</text>
+<text x="738.9" y="197.9" font-size="14" fill="#1F2329">全局 interval，默认 60 秒</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">测量失败</text>
+<text x="289.7" y="239.9" font-size="14" fill="#1F2329">失败次数大于 failureLimit（默认 0）</text>
+<text x="738.9" y="239.9" font-size="14" fill="#1F2329">累计失败达到 threshold（未设为 1）</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">查询出错</text>
+<text x="289.7" y="281.9" font-size="14" fill="#1F2329">连续出错超过 4 次判 Error，中止</text>
+<text x="738.9" y="281.9" font-size="14" fill="#1F2329">记一次失败</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">查不到数据</text>
+<text x="289.7" y="323.9" font-size="14" fill="#1F2329">按条件表达式结果处理</text>
+<text x="738.9" y="323.9" font-size="14" fill="#1F2329">记一次失败并停止推进</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">结论不明</text>
+<text x="289.7" y="365.9" font-size="14" fill="#1F2329">Inconclusive：暂停等人</text>
+<text x="738.9" y="365.9" font-size="14" fill="#1F2329">没有这一状态</text>
+<text x="58" y="407.9" font-size="14" fill="#1F2329">中止动作</text>
+<text x="289.7" y="407.9" font-size="14" fill="#1F2329">权重归零，默认 30 秒后缩容</text>
+<text x="738.9" y="407.9" font-size="14" fill="#1F2329">流量切回 primary，金丝雀缩到 0</text>
+<text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Argo Rollouts 与 Flagger 官方文档、源码 defaults.go / analysis.go / scheduler.go / canary.go</text>
+</svg>

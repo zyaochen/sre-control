@@ -1,0 +1,38 @@
+{
+ "type": "graph",
+ "title": "配置推送是一条回路，判定要回到推送器",
+ "subtitle": "从提交到全网的一次推送；虚线是数据面健康信号回到控制器的反馈",
+ "source": "来源：Tang et al. SOSP 2015、Google SRE Workbook 与本文第 1–4 章",
+ "stages": [
+  {"name": "来源", "nodes": [
+    {"id": "human", "title": "人工提交", "sub": "配置即代码 · 评审", "tone": "base"},
+    {"id": "gen", "title": "生成器", "sub": "定时查询 · 策略数据", "tone": "base"}
+  ]},
+  {"name": "校验", "nodes": [
+    {"id": "schema", "title": "格式与语义", "sub": "字段 · 取值 · 差异大小"},
+    {"id": "preload", "title": "预加载", "sub": "同一二进制 · 样本流量"}
+  ]},
+  {"name": "控制器", "nodes": [
+    {"id": "ctl", "title": "推送控制器", "sub": "阶段计划 · 烘焙 · 判据", "tone": "main", "emph": true}
+  ]},
+  {"name": "数据面", "nodes": [
+    {"id": "canary", "title": "金丝雀单元", "sub": "示意 0.1%–1% 的实例"},
+    {"id": "fleet", "title": "全网", "sub": "拒收坏配置 · 留 LKG"}
+  ]},
+  {"name": "信号", "nodes": [
+    {"id": "health", "title": "健康信号", "sub": "崩溃 · 5xx · 拒收计数", "tone": "contrast"}
+  ]}
+ ],
+ "edges": [
+  {"from": "human", "to": "schema"},
+  {"from": "gen", "to": "preload"},
+  {"from": "schema", "to": "preload"},
+  {"from": "schema", "to": "ctl"},
+  {"from": "preload", "to": "ctl"},
+  {"from": "ctl", "to": "canary"},
+  {"from": "ctl", "to": "fleet"},
+  {"from": "canary", "to": "health"},
+  {"from": "fleet", "to": "health"},
+  {"from": "health", "to": "ctl", "label": "通过 / 停止 / 回退"}
+ ]
+}

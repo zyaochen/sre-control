@@ -1,0 +1,30 @@
+{
+  "type": "cycle",
+  "title": "副本补齐与优先级抢占首尾相接，挤掉全部 Ingester",
+  "subtitle": "Grafana Labs 2019-07-19：两个控制器各自按规则正确动作，合起来成了一条正反馈回路",
+  "source": "来源：Grafana Labs, How a Production Outage Was Caused Using Kubernetes Pod Priorities (2019)",
+  "center": "生产 Ingester 逐个被挤掉",
+  "steps": [
+    {
+      "title": "新 Pod 抢占",
+      "sub": "默认 medium，抢占无优先级的生产 Ingester",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "副本数不足",
+      "sub": "ReplicaSet 发现少了一个 Pod",
+      "tone": "base"
+    },
+    {
+      "title": "补建新 Pod",
+      "sub": "未声明优先级，同样得到默认 medium",
+      "tone": "base"
+    },
+    {
+      "title": "资源仍不够",
+      "sub": "新 Pod 再抢占下一个生产 Ingester",
+      "tone": "base"
+    }
+  ]
+}

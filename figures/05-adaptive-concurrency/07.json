@@ -1,0 +1,20 @@
+{
+  "type": "bars",
+  "title": "调高探测并发并加 15% 抖动可消除采样窗 503 尖峰",
+  "subtitle": "示意复算（calc/05.py）：单实例 500 req/s，每次重测收集 50 个请求，对比三组参数",
+  "unit": "%",
+  "series": [
+    {"name": "采样窗内拒绝率", "tone": "risk"},
+    {"name": "全周期均摊 503 率", "tone": "contrast"},
+    {"name": "双实例重叠概率", "tone": "main"}
+  ],
+  "rows": [
+    {"label": "激进零抖动 (min=3, 50ms, 10s)", "values": [88.0, 7.33, 100.0]},
+    {"label": "默认带抖动 (min=3, 20ms, 60s)", "values": [70.0, 0.39, 3.7]},
+    {"label": "分离下限调优 (min=25, 20ms, 60s)", "values": [0.0, 0.0, 1.1]}
+  ],
+  "callout": {
+    "text": "零抖动使全集群同步掉进 833 ms 探测窗，重试全部撞墙；设 min_concurrency=25 且 min_concurrency_limit=5 后探测零丢包"
+  },
+  "source": "按 Envoy min_rtt_calc_params 机制复算（calc/05.py）[14][15]"
+}

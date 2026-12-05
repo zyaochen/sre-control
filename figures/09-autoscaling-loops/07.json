@@ -1,0 +1,93 @@
+{
+ "type": "compare",
+ "title": "占位 Pod 把分钟级的扩节点移出请求路径",
+ "subtitle": "三种节点容量供给方式在触发、生效时间与缩容上的差别",
+ "source": "来源：Cluster Autoscaler FAQ、Karpenter Settings 与 Disruption 文档",
+ "cards": [
+  {
+   "title": "Cluster Autoscaler",
+   "subtitle": "节点组扩缩",
+   "id": "①",
+   "icon": "✗",
+   "tone": "base",
+   "verdict": "慢在云厂商开机",
+   "rows": [
+    [
+     "触发",
+     "每 10 s 扫描 Pending"
+    ],
+    [
+     "生效",
+     "GCE 常见 3–4 min"
+    ],
+    [
+     "缩容",
+     "闲置 10 min 后"
+    ],
+    [
+     "风险",
+     {
+      "v": "库存与配额耗尽",
+      "tone": "risk"
+     }
+    ]
+   ]
+  },
+  {
+   "title": "Karpenter",
+   "subtitle": "按 Pending 直接选型",
+   "id": "②",
+   "icon": "✓",
+   "tone": "base",
+   "verdict": "选型快，留意合并驱逐",
+   "rows": [
+    [
+     "触发",
+     "攒批 1 s 空闲 / 10 s 上限"
+    ],
+    [
+     "生效",
+     "取决于实例开机"
+    ],
+    [
+     "缩容",
+     "consolidateAfter 默认 0s"
+    ],
+    [
+     "风险",
+     "合并驱逐默认 10% 节点"
+    ]
+   ]
+  },
+  {
+   "title": "占位 Pod",
+   "subtitle": "低优先级 pause Pod",
+   "id": "③",
+   "icon": "✓",
+   "primary": true,
+   "tone": "main",
+   "verdict": "陡峭流量首选",
+   "rows": [
+    [
+     "触发",
+     "调度器抢占占位 Pod"
+    ],
+    [
+     "生效",
+     "业务 Pod 立即有节点"
+    ],
+    [
+     "缩容",
+     "被逐出的占位再触发扩容"
+    ],
+    [
+     "风险",
+     {
+      "v": "常备空闲容量的成本",
+      "tone": "good"
+     }
+    ]
+   ]
+  }
+ ]
+}

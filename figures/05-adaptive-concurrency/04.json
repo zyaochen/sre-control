@@ -1,0 +1,27 @@
+{
+  "type": "line",
+  "title": "下游容量跌至 20 时 Gradient 快降而 Vegas 慢退",
+  "subtitle": "示意仿真（calc/05.py）：无载 RTT 20 ms，第 13–24 拍真实 BDP 从 50 降至 20，第 25 拍恢复",
+  "x": {
+    "labels": ["0", "4", "8", "12", "14", "16", "19", "22", "24", "28", "32", "36"],
+    "title": "采样窗口（拍）"
+  },
+  "y": {
+    "title": "并发上限 L",
+    "min": 0,
+    "max": 80
+  },
+  "series": [
+    {"name": "Gradient", "values": [20, 38, 64, 71, 61, 52, 42, 37, 35, 59, 71, 71], "tone": "main", "labels": true},
+    {"name": "Vegas", "values": [20, 44, 55, 55, 53, 51, 48, 45, 43, 55, 55, 55], "tone": "contrast"},
+    {"name": "AIMD", "values": [20, 36, 52, 68, 38, 32, 32, 32, 28, 44, 60, 76], "tone": "base"}
+  ],
+  "notes": [
+    {"series": 0, "index": 8, "text": "压至 35"},
+    {"series": 1, "index": 8, "text": "仅退至 43"}
+  ],
+  "callout": {
+    "text": "Vegas 在稳态死区内保持 55 无抖动，但降容期每拍仅减 1；Gradient 在 12 拍内从 71 压至 35"
+  },
+  "source": "按 Netflix VegasLimit / GradientLimit 与 AIMD 控制律复算（calc/05.py）"
+}

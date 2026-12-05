@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 703" width="1200" height="703">
+<rect x="0" y="0" width="1200" height="703" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">Watch 断开先原地续接，历史过期才退回 LIST</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">client-go Reflector 的三段路径：首次同步、续接、410 之后的重新 LIST</text>
+<line x1="180" y1="186" x2="180" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="80" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="180" y="162" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Reflector</text>
+<line x1="460" y1="186" x2="460" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="360" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="460" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">kube-apiserver</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">APF 准入</text>
+<line x1="740" y1="186" x2="740" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="640" y="128" width="200" height="58" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="actor"/>
+<text x="740" y="153" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">watch cache</text>
+<text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">内存快照</text>
+<line x1="1020" y1="186" x2="1020" y2="639" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
+<text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">etcd</text>
+<text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">法定人数读</text>
+<rect x="40" y="204" width="72.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="76.4" y="220.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">首次同步</text>
+<line x1="120.9" y1="216" x2="1160" y2="216" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="254.6" font-size="13" fill="#1F2329">LIST RV=0（首次）</text>
+<polyline points="180,263 448,263" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,257 458,263 448,269" fill="#8F959E"/>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">整包读缓存，忽略分页</text>
+<polyline points="460,304 728,304" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="728,298 738,304 728,310" fill="#8F959E"/>
+<text x="190" y="336.6" font-size="13" fill="#1F2329">WATCH RV=N，超时 5–10 min</text>
+<polyline points="180,345 448,345" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,339 458,345 448,351" fill="#8F959E"/>
+<text x="450" y="377.6" font-size="13" fill="#1F2329" text-anchor="end">事件流 + BOOKMARK</text>
+<polyline points="460,386 192,386" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,380 182,386 192,392" fill="#8F959E"/>
+<rect x="40" y="402" width="85.6" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="82.8" y="418.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">续接与过期</text>
+<line x1="133.6" y1="414" x2="1160" y2="414" stroke="#EFF0F1" stroke-width="1"/>
+<text x="190" y="452.6" font-size="13" fill="#1F2329">断开后 WATCH RV=最后一个</text>
+<polyline points="180,461 448,461" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,455 458,461 448,467" fill="#8F959E"/>
+<text x="450" y="493.6" font-size="13" fill="#1F2329" text-anchor="end">410 Gone：历史已过期</text>
+<polyline points="460,502 192,502" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
+<polygon points="192,496 182,502 192,508" fill="#8F959E"/>
+<text x="190" y="534.5" font-size="13" fill="#1F2329">LIST RV=最后一个，不分页</text>
+<polyline points="180,543 448,543" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,537 458,543 448,549" fill="#8F959E"/>
+<text x="190" y="575.5" font-size="13" fill="#1F2329">仍不可用：LIST RV=""</text>
+<polyline points="180,584 448,584" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="448,578 458,584 448,590" fill="#8F959E"/>
+<text x="470" y="616.5" font-size="13" fill="#1F2329">一致读，1.31 起可走缓存</text>
+<polyline points="460,625 1008,625" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="1008,619 1018,625 1008,631" fill="#8F959E"/>
+<text x="40" y="679" font-size="12" fill="#646A73" data-role="source">来源：client-go reflector.go（v0.37.0）、KEP-3157 附录、API Concepts</text>
+</svg>

@@ -1,0 +1,45 @@
+{
+  "type": "layers",
+  "title": "四层调用方护栏依次截断时间、预算与容量放大",
+  "subtitle": "自上而下从入口时间边界到退避打散，把故障态客户端增益锁在常数以内",
+  "source": "来源：综合 Google SRE Book 第 21–22 章、Amazon Builders' Library 与 gRFC A6",
+  "arrows": true,
+  "layers": [
+    {
+      "name": "截止时间与取消",
+      "note": "时间边界",
+      "tone": "main",
+      "items": [
+        {"label": "grpc-timeout 扣减透传", "sub": "出队前校验剩余预算"},
+        {"label": "取消信号沿树下传", "sub": "对冲胜出或超时即停工"}
+      ]
+    },
+    {
+      "name": "客户端自适应限流",
+      "note": "网络封顶",
+      "tone": "good",
+      "items": [
+        {"label": "Google SRE 本地拒单", "sub": "K=2 钳在 2 倍接受量"},
+        {"label": "AWS CUBIC 限速器", "sub": "限流乘 0.7 后三次恢复"}
+      ]
+    },
+    {
+      "name": "重试与对冲共享预算",
+      "note": "增益封顶",
+      "tone": "contrast",
+      "items": [
+        {"label": "调用栈单点重试", "sub": "避免多层指数连乘"},
+        {"label": "10%–20% 令牌桶配额", "sub": "重试与对冲共用上限"}
+      ]
+    },
+    {
+      "name": "指数退避与全抖动",
+      "note": "时间去同步",
+      "tone": "base",
+      "items": [
+        {"label": "Full Jitter 随机退避", "sub": "100 客户端减 57.1% 调用"},
+        {"label": "服务端推回显式指令", "sub": "Retry-After 与过载勿重试"}
+      ]
+    }
+  ]
+}

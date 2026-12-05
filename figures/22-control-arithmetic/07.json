@@ -1,0 +1,23 @@
+{
+  "type": "timeline",
+  "title": "默认参数下，旧主停手到新主接管只有 3 秒",
+  "subtitle": "最后一次成功续约记为 0 s；租约 15 s、续约期限 10 s、重试间隔 2 s",
+  "source": "来源：tools/arith.py lease 15 10 2；续约逻辑见 client-go leaderelection",
+  "axis": {"min": 0, "max": 18, "ticks": [0, 2, 12, 15, 18], "unit": "s"},
+  "lanes": [
+    {"label": "旧主", "spans": [
+      {"start": 0, "end": 2, "text": "等 R", "tone": "base"},
+      {"start": 2, "end": 12, "text": "重试续约 D", "tone": "main"}
+    ]},
+    {"label": "候选者", "spans": [
+      {"start": 0, "end": 15, "text": "等满租约 L", "tone": "base", "dashed": true}
+    ]},
+    {"label": "余量", "spans": [
+      {"start": 12, "end": 15, "text": "3 s", "tone": "risk", "emph": true}
+    ]}
+  ],
+  "markers": [
+    {"at": 12, "label": "旧主放弃", "tone": "main"},
+    {"at": 15, "label": "新主接管", "tone": "risk"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+ "type": "layers",
+ "title": "封顶控制按配电层级分层，越往上采样越慢、管得越宽",
+ "subtitle": "自上而下是被保护设备的层级；右侧是各层控制器共用的遥测",
+ "source": "来源：Dynamo ISCA 2016、CapMaestro HPCA 2019、Thunderbolt OSDI 2020、Sakalkar ASPLOS 2020、Flex ISCA 2021",
+ "layers": [
+  {"name": "机房", "note": "MSB 2.5 MW", "items": ["上层控制器 9 s", {"label": "惩罚超额者优先", "sub": "下发契约限值"}, "限值随电源切换"]},
+  {"name": "行", "note": "RPP 190 kW", "items": [{"label": "叶子控制器 3 s", "emph": true, "tone": "main"}, "三段阈值 99%", "按优先级分摊"]},
+  {"name": "机柜", "note": "12.6 kW", "items": ["机柜控制 8 s", "A/B 两路分别封顶"]},
+  {"name": "服务器", "note": "执行器", "tone": "base", "items": ["RAPL 约 2 s 稳定", "cgroup 带宽", "SIGSTOP 或关机"]}
+ ],
+ "side": {"title": "遥测", "items": ["表计每 1 s", "服务器每 3 s", "缺失超 20% 告警"], "tone": "good"}
+}

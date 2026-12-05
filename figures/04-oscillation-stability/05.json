@@ -1,0 +1,27 @@
+{
+  "type": "bars",
+  "title": "固定间隔接回每小时摘除 360 次，线性退避压到 17 次",
+  "subtitle": "一台只在接流量时出错的实例：接回后 6 s 被摘除；条形是一小时内的摘除次数，备注是它带病接流量的时间占比",
+  "source": "来源：Envoy outlier detection 文档（base_ejection_time 30 s、max_ejection_time 300 s）与本文 calc/04.py（示意参数）",
+  "rows": [
+    {
+      "label": "固定 4 s 后接回",
+      "value": 360,
+      "note": "带病在池 60.0%",
+      "tone": "risk"
+    },
+    {
+      "label": "Envoy 线性退避 30 s 起",
+      "value": 17,
+      "note": "带病在池 2.8%",
+      "tone": "base"
+    },
+    {
+      "label": "翻倍退避 30 s 起",
+      "value": 15,
+      "note": "带病在池 2.5%",
+      "tone": "base"
+    }
+  ],
+  "unit": " 次"
+}

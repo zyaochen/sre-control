@@ -1,0 +1,25 @@
+{
+  "type": "sequence",
+  "title": "透传剩余截止时间让下游出队即弃，省掉过期白跑",
+  "subtitle": "复现 Google SRE 第 22 章算例：入口 A 总预算 10 s，服务 B 前置耗时 8 s，服务 C 队列积压 5 s",
+  "source": "来源：Google SRE Book 第 22 章 Deadline Propagation 与 gRPC Deadlines 规范",
+  "actors": [
+    {"name": "入口服务 A", "sub": "总预算 10 s", "tone": "main"},
+    {"name": "中间服务 B", "sub": "前置耗时 8 s", "tone": "base"},
+    {"name": "下游服务 C", "sub": "队列积压 5 s", "tone": "contrast"}
+  ],
+  "sections": [
+    {"at": 0, "label": "无透传：B 硬编码 20 s 超时，C 盲跑已作废请求"},
+    {"at": 5, "label": "有透传：B 扣减 8 s 后传 2 s，C 出队即刻丢弃"}
+  ],
+  "messages": [
+    {"from": "入口服务 A", "to": "中间服务 B", "text": "t=0 s 发起请求 (deadline 10 s)"},
+    {"from": "中间服务 B", "to": "下游服务 C", "text": "t=8 s 调 C (硬编码 timeout 20 s)"},
+    {"from": "入口服务 A", "to": "中间服务 B", "text": "t=10 s 入口超时断开，调用方放弃", "reply": true},
+    {"from": "下游服务 C", "to": "下游服务 C", "text": "t=13 s 出队，误判还剩 15 s 照常执行"},
+    {"from": "下游服务 C", "to": "中间服务 B", "text": "最晚 t=28 s 完成，晚于入口 18 s", "reply": true},
+    {"from": "入口服务 A", "to": "中间服务 B", "text": "t=0 s 发起请求 (grpc-timeout 10 s)"},
+    {"from": "中间服务 B", "to": "下游服务 C", "text": "t=8 s 透传剩余 grpc-timeout 2 s"},
+    {"from": "下游服务 C", "to": "下游服务 C", "text": "t=13 s 出队见已超期 3 s，零执行丢弃"}
+  ]
+}

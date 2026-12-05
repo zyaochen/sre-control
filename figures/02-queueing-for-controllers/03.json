@@ -1,0 +1,32 @@
+{
+  "type": "bars",
+  "title": "利用率每升 1 个百分点，95% 处的时延增量是 50% 处的 100 倍",
+  "subtitle": "M/M/1，服务时间 S = 10 ms；数值是 dR/dρ × 1%，即被控对象在该工作点的增益（对数刻度）",
+  "source": "来源：Adan & Resing 排队论讲义第 4 章公式，本文 calc/02.py",
+  "rows": [
+    {
+      "label": "ρ = 50%（R = 20.0 ms）",
+      "value": 0.4
+    },
+    {
+      "label": "ρ = 70%（R = 33.3 ms）",
+      "value": 1.11
+    },
+    {
+      "label": "ρ = 80%（R = 50.0 ms）",
+      "value": 2.5
+    },
+    {
+      "label": "ρ = 90%（R = 100.0 ms）",
+      "value": 10,
+      "tone": "contrast"
+    },
+    {
+      "label": "ρ = 95%（R = 200.0 ms）",
+      "value": 40,
+      "tone": "risk"
+    }
+  ],
+  "unit": " ms",
+  "log": true
+}

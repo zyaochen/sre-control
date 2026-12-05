@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">默认参数最坏只有 3 秒余量，停顿 5 秒的写入落进新任期</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">LeaseDuration 15 s、RenewDeadline 10 s、RetryPeriod 2 s；t=0 为最后一次成功续约</text>
+<line x1="586.5" y1="177.6" x2="586.5" y2="269.6" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="586.5" y="171.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">A 最晚放弃</text>
+<line x1="705.3" y1="177.6" x2="705.3" y2="269.6" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="705.3" y="171.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">B 接管</text>
+<line x1="784.5" y1="177.6" x2="784.5" y2="269.6" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="784.5" y="171.6" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">旧写入落地</text>
+<text x="97.4" y="205.6" font-size="14" fill="#1F2329" text-anchor="end">旧主 A</text>
+<rect x="112.4" y="183.6" width="473.1" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="349" y="205.1" font-size="13" fill="#2EA121" text-anchor="middle">续约重试</text>
+<rect x="587.5" y="183.6" width="196" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="685.5" y="205.1" font-size="13" fill="#D83931" text-anchor="middle">停顿 5 s</text>
+<text x="97.4" y="249.6" font-size="14" fill="#1F2329" text-anchor="end">候选 B</text>
+<rect x="112.4" y="227.6" width="591.9" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="408.4" y="249.1" font-size="13" fill="#646A73" text-anchor="middle">等满 15 s</text>
+<rect x="706.3" y="227.6" width="394" height="34" rx="6" fill="#E1EAFF" stroke="#82A7FC" stroke-width="1.5" data-role="span"/>
+<text x="903.3" y="249.1" font-size="13" fill="#245BDB" text-anchor="middle">新任期</text>
+<polyline points="111.4,279.6 1119.3,279.6" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,273.6 1129.3,279.6 1119.3,285.6" fill="#8F959E"/>
+<line x1="111.4" y1="275.6" x2="111.4" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="111.4" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="309.4" y1="275.6" x2="309.4" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="309.4" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<line x1="507.4" y1="275.6" x2="507.4" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="507.4" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<line x1="586.5" y1="275.6" x2="586.5" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="586.5" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<line x1="705.3" y1="275.6" x2="705.3" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="705.3" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">15</text>
+<line x1="784.5" y1="275.6" x2="784.5" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="784.5" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">17</text>
+<line x1="903.3" y1="275.6" x2="903.3" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="903.3" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<line x1="1101.3" y1="275.6" x2="1101.3" y2="279.6" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="299.6" font-size="12" fill="#646A73" text-anchor="middle">25</text>
+<text x="1137.3" y="284.1" font-size="12" fill="#646A73">s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：client-go leaderelection 源码；停顿时长为示意</text>
+</svg>

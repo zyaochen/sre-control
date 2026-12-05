@@ -1,0 +1,49 @@
+{
+ "type": "milestones",
+ "title": "Azure Front Door 先手工放少数站点，1 h 50 min 后才交回自动调度",
+ "subtitle": "2025-10-29，时间为 UTC；红色是故障，蓝色是逐步放回流量，绿色是恢复到事故前水平",
+ "source": "来源：Azure 状态页 PIR（Tracking ID YKYN-BWZ）",
+ "items": [
+  {
+   "when": "15:41",
+   "title": "边缘站点崩溃",
+   "lines": [
+    "15:45 波及全球站点"
+   ],
+   "tone": "risk"
+  },
+  {
+   "when": "17:40",
+   "title": "部署修正的 LKG",
+   "lines": [
+    "17:50 LKG 下发到全部站点"
+   ],
+   "tone": "base"
+  },
+  {
+   "when": "18:30",
+   "title": "手工放流",
+   "lines": [
+    "只放少数健康站点"
+   ],
+   "tone": "main"
+  },
+  {
+   "when": "20:20",
+   "title": "交回自动调度",
+   "lines": [
+    "足够多站点已恢复"
+   ],
+   "tone": "main",
+   "now": true
+  },
+  {
+   "when": "00:05",
+   "title": "恢复到事故前",
+   "lines": [
+    "全程 8 h 24 min"
+   ],
+   "tone": "good"
+  }
+ ]
+}

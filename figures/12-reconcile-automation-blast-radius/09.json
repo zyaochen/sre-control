@@ -1,0 +1,14 @@
+{
+ "type": "milestones",
+ "title": "清理子任务撤回前缀 50 分钟，最后靠人工终止",
+ "subtitle": "Cloudflare 2026-02-20 BYOIP 事故，时间为 UTC",
+ "source": "来源：Cloudflare 官方复盘（2026-02-21）",
+ "items": [
+  {"when": "02-05 21:53", "title": "缺陷合入", "lines": ["清理子任务"], "tone": "base"},
+  {"when": "02-20 17:46", "title": "发布完成", "lines": ["Addressing API"], "tone": "base"},
+  {"when": "17:56", "title": "开始撤回", "lines": ["空参数当成全部"], "tone": "risk"},
+  {"when": "18:21", "title": "呼叫团队", "lines": ["开始 +25 min"], "tone": "contrast"},
+  {"when": "18:46", "title": "人工终止", "lines": ["撤回 1,100 个"], "tone": "main"},
+  {"when": "23:03", "title": "全部恢复", "lines": ["约 300 个手工"], "tone": "good"}
+ ]
+}

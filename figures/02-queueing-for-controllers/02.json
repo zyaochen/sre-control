@@ -1,0 +1,15 @@
+{
+  "type": "line",
+  "title": "请求时延翻 4 倍，忙线程需求从 10 涨到 40，越过 32 的线程池",
+  "subtitle": "示意：每实例 200 req/s，每请求 5 ms CPU，其余时间等后端；线程池 32。越过上限后吞吐被压到 160 req/s，CPU 从 1.00 核降到 0.80 核",
+  "source": "来源：Little 定律与本文 calc/02.py（示意参数）",
+  "x": {"labels": ["50", "100", "150", "200"], "title": "单请求时延 W (ms)"},
+  "y": {"title": "线程数", "min": 0, "max": 45},
+  "series": [
+    {"name": "忙线程需求 λW", "values": [10, 20, 30, 40], "tone": "risk"},
+    {"name": "线程池上限", "values": [32, 32, 32, 32], "tone": "base"}
+  ],
+  "notes": [
+    {"series": 0, "index": 3, "text": "CPU 反降 20%"}
+  ]
+}

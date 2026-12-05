@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "调用链越长，传播窗口里跨新旧两版的请求越多",
+ "subtitle": "k 个服务在一个轮询周期内各自随机时刻拿到新值，窗口内请求跨两个版本的平均比例 1−2/(k+1)",
+ "source": "来源：本文 calc/16.py",
+ "unit": "%",
+ "rows": [
+  {"label": "k = 1（只在边缘评估一次）", "value": 0, "tone": "good"},
+  {"label": "k = 2", "value": 33.3},
+  {"label": "k = 3", "value": 50.0},
+  {"label": "k = 5", "value": 66.7},
+  {"label": "k = 10", "value": 81.8, "tone": "risk"}
+ ]
+}

@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">连续摘除按 30 秒线性退避，第 10 次触及 300 秒封顶</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Envoy 默认 base_ejection_time = 30 s、max_ejection_time = 300 s；恢复健康后每 10 s 乘数减 1</text>
+<text x="40" y="140" font-size="12" fill="#646A73">单次摘除时长（s）</text>
+<line x1="79.6" y1="452" x2="1040.4" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="377" x2="1040.4" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="302" x2="1040.4" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="227" x2="1040.4" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="152" x2="1040.4" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="166.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="254.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">3</text>
+<text x="341.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="429" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="516.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="603.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">7</text>
+<text x="691" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="778.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">9</text>
+<text x="865.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="953.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">11</text>
+<text x="1040.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="560" y="498" font-size="12" fill="#646A73" text-anchor="middle">连续被摘除次数 k</text>
+<polygon points="79.6,429.5 166.9,407 254.3,384.5 341.6,362 429,339.5 516.3,317 603.7,294.5 691,272 778.4,249.5 865.7,227 953.1,227 1040.4,227 1040.4,452 79.6,452" fill="#E1EAFF" fill-opacity="0.6"/>
+<polyline points="79.6,429.5 166.9,407 254.3,384.5 341.6,362 429,339.5 516.3,317 603.7,294.5 691,272 778.4,249.5 865.7,227 953.1,227 1040.4,227" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="429.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="166.9" cy="407" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="166.9" y="395" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">60s</text>
+<circle cx="254.3" cy="384.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="254.3" y="372.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">90s</text>
+<circle cx="341.6" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="341.6" y="350" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">120s</text>
+<circle cx="429" cy="339.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="429" y="327.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">150s</text>
+<circle cx="516.3" cy="317" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="516.3" y="305" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">180s</text>
+<circle cx="603.7" cy="294.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="603.7" y="282.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">210s</text>
+<circle cx="691" cy="272" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="691" y="260" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">240s</text>
+<circle cx="778.4" cy="249.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="778.4" y="237.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">270s</text>
+<circle cx="865.7" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="865.7" y="215" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">300s</text>
+<circle cx="953.1" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="953.1" y="215" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">300s</text>
+<circle cx="1040.4" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1052.4" y="228" font-size="13" fill="#245BDB" font-weight="bold">摘除退避时长</text>
+<text x="1052.4" y="244" font-size="12" fill="#245BDB">300s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Envoy outlier_detection.proto 默认参数与本文 calc/08.py</text>
+</svg>

@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">冷缓存 20 s 补回一半命中率，最后两个点要几个小时</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：1,000 万个键、Zipf 0.9、90% 请求可缓存，50,000 req/s 冷流量进入空缓存后的整体命中率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">命中率（%）</text>
+<line x1="79.6" y1="452" x2="1056" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1056" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1056" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1056" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1056" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1056" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">2 s</text>
+<text x="323.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">20 s</text>
+<text x="567.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">200 s</text>
+<text x="811.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">2,000 s</text>
+<text x="1056" y="474" font-size="12" fill="#646A73" text-anchor="middle">20,000 s</text>
+<text x="567.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">进入后的时间（对数间隔）</text>
+<polygon points="79.6,344.3 323.7,295.1 567.8,235.4 811.9,187.4 1056,182 1056,452 79.6,452" fill="#E1EAFF" fill-opacity="0.6"/>
+<polyline points="79.6,344.3 323.7,295.1 567.8,235.4 811.9,187.4 1056,182" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="344.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="364.3" font-size="12" fill="#245BDB" font-weight="bold">35.9%</text>
+<circle cx="323.7" cy="295.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="323.7" y="317.1" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">52.3%</text>
+<circle cx="567.8" cy="235.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="567.8" y="223.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">72.2%</text>
+<circle cx="811.9" cy="187.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="811.9" y="175.4" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">88.2%</text>
+<circle cx="1056" cy="182" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="1068" y="183" font-size="13" fill="#245BDB" font-weight="bold">整体命中率</text>
+<text x="1068" y="199" font-size="12" fill="#245BDB">90%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/20.py 示意模型</text>
+</svg>

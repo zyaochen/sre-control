@@ -1,0 +1,39 @@
+{
+ "type": "bars",
+ "title": "200 万条连接在 1 s 内重连是建连能力的 50 倍，摊到 60 s 才降到 0.83 倍",
+ "subtitle": "示意：目标区每秒能完成 40,000 次新建连接；按抖动窗口均匀摊开后的到达速率相对能力的倍数",
+ "source": "来源：本文 calc/20.py 示意模型",
+ "unit": "×",
+ "log": true,
+ "rows": [
+  {
+   "label": "1 s 内",
+   "value": 50,
+   "tone": "base"
+  },
+  {
+   "label": "抖动 10 s",
+   "value": 5.0,
+   "tone": "base"
+  },
+  {
+   "label": "抖动 30 s",
+   "value": 1.67,
+   "tone": "base"
+  },
+  {
+   "label": "抖动 60 s",
+   "value": 0.83,
+   "tone": "main"
+  },
+  {
+   "label": "抖动 120 s",
+   "value": 0.42,
+   "tone": "base"
+  }
+ ],
+ "ref": {
+  "value": 1.0,
+  "label": "建连能力"
+ }
+}

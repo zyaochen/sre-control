@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 538" width="1200" height="538">
+<rect x="0" y="0" width="1200" height="538" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">调高探测并发并加 15% 抖动可消除采样窗 503 尖峰</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意复算（calc/05.py）：单实例 500 req/s，每次重测收集 50 个请求，对比三组参数</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">零抖动使全集群同步掉进 833 ms 探测窗，重试全部撞墙；设 min_concurrency=25 且 min_concurrency_limit=5 后探测零丢包</text>
+<rect x="298.4" y="200" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="316.4" y="211" font-size="13" fill="#646A73">采样窗内拒绝率</text>
+<rect x="442.8" y="200" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="460.8" y="211" font-size="13" fill="#646A73">全周期均摊 503 率</text>
+<rect x="604.7" y="200" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="622.7" y="211" font-size="13" fill="#646A73">双实例重叠概率</text>
+<text x="284.4" y="268.9" font-size="14" fill="#1F2329" text-anchor="end">激进零抖动 (min=3, 50ms, 10s)</text>
+<rect x="298.4" y="230" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="230" width="695.5" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1001.8" y="244.5" font-size="13" fill="#646A73">88%</text>
+<rect x="298.4" y="254" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="254" width="57.9" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="364.3" y="268.5" font-size="13" fill="#646A73">7.33%</text>
+<rect x="298.4" y="278" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="278" width="790.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1096.7" y="292.5" font-size="13" fill="#646A73">100%</text>
+<text x="284.4" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">默认带抖动 (min=3, 20ms, 60s)</text>
+<rect x="298.4" y="318" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="318" width="553.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="859.6" y="332.5" font-size="13" fill="#646A73">70%</text>
+<rect x="298.4" y="342" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="342" width="4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="310.4" y="356.5" font-size="13" fill="#646A73">0.39%</text>
+<rect x="298.4" y="366" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="366" width="29.2" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="335.6" y="380.5" font-size="13" fill="#646A73">3.7%</text>
+<text x="284.4" y="444.9" font-size="14" fill="#1F2329" text-anchor="end">分离下限调优 (min=25, 20ms, 60s)</text>
+<rect x="298.4" y="406" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="406" width="4" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="310.4" y="420.5" font-size="13" fill="#646A73">0%</text>
+<rect x="298.4" y="430" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="430" width="4" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="310.4" y="444.5" font-size="13" fill="#646A73">0%</text>
+<rect x="298.4" y="454" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="298.4" y="454" width="8.7" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="315.1" y="468.5" font-size="13" fill="#646A73">1.1%</text>
+<text x="40" y="514" font-size="12" fill="#646A73" data-role="source">来源：按 Envoy min_rtt_calc_params 机制复算（calc/05.py）[14][15]</text>
+</svg>

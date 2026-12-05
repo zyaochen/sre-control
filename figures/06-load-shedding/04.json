@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "按成本与优先级先丢慢查询，核心流量保住 100%",
+  "subtitle": "示意 10 核服务（目标预算 8,500 CPU-ms/s）：900 req/s 核心点查（2 ms）+ 400 req/s 批扫描（40 ms）",
+  "source": "来源：本文 calc/06.py 算例（成本差异思路据 Google SRE Book 第 21 章与 Uber 2026）",
+  "series": [
+    {"name": "随机盲丢 52.2%", "tone": "risk"},
+    {"name": "先丢 233 req/s 慢扫描", "tone": "good"}
+  ],
+  "unit": " req/s",
+  "rows": [
+    {"label": "核心点查完成量（入站 900）", "values": [430, 900]},
+    {"label": "批处理扫描完成量（入站 400）", "values": [191, 167]},
+    {"label": "总好吞吐（入站 1,300）", "values": [621, 1067]}
+  ]
+}

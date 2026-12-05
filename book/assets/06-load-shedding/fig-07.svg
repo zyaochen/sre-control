@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">应用层拒单占两成成本时，5 倍入站就把好吞吐归零</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基准容量 1,000 req/s（处理耗时 2.0 ms）；曲线为不同相对拒绝成本 α 下的理论好吞吐上限</text>
+<text x="40" y="140" font-size="12" fill="#646A73">好吞吐（req/s）</text>
+<line x1="90.6" y1="452" x2="830.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="830.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">250</text>
+<line x1="90.6" y1="332" x2="830.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">500</text>
+<line x1="90.6" y1="272" x2="830.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">750</text>
+<line x1="90.6" y1="212" x2="830.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="152" x2="830.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">1,250</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1x</text>
+<text x="213.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">2x</text>
+<text x="337.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">3x</text>
+<text x="460.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">5x</text>
+<text x="583.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">10x</text>
+<text x="707.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">20x</text>
+<text x="830.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">40x</text>
+<text x="460.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">入站负载相对基准容量的倍数 M</text>
+<polyline points="90.6,212 213.9,212.7 337.3,213.2 460.6,214.4 583.9,217.5 707.2,223.5 830.5,235.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="213.9" cy="212.7" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="337.3" cy="213.2" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="460.6" cy="214.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="583.9" cy="217.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="707.2" cy="223.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="830.5" cy="235.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,212 213.9,218.2 337.3,224.2 460.6,236.7 583.9,267.4 707.2,328.9 830.5,452" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="213.9" cy="218.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="337.3" cy="224.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="460.6" cy="236.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="583.9" cy="267.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="707.2" cy="328.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="830.5" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,212 213.9,272 337.3,332 460.6,452 583.9,452 707.2,452 830.5,452" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="213.9" cy="272" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="337.3" cy="332" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="460.6" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="583.9" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="707.2" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="830.5" cy="452" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,212 213.9,452 337.3,452 460.6,452 583.9,452 707.2,452 830.5,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="213.9" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="337.3" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="460.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="583.9" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="707.2" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="830.5" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="842.5" y="240" font-size="13" fill="#2EA121" font-weight="bold">内核/TCP 层丢弃 (α=0.0025)</text>
+<text x="842.5" y="456.5" font-size="13" fill="#245BDB" font-weight="bold">代理编解码层拒绝 (α=0.025)</text>
+<text x="842.5" y="476.5" font-size="13" fill="#D46B08" font-weight="bold">应用中间件拒绝 (α=0.20)</text>
+<text x="842.5" y="496.5" font-size="13" fill="#D83931" font-weight="bold">微秒级内存 RPC (α=0.50)</text>
+<text x="221.9" y="442" font-size="13" fill="#D83931" font-weight="bold">2x 即耗尽 CPU</text>
+<text x="468.6" y="442" font-size="13" fill="#D46B08" font-weight="bold">5x 处好吞吐归零</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/06.py 算例（机制据 AWS Builders' Library、Google SRE Book 第 21 章、Breakwater OSDI 2020）</text>
+</svg>

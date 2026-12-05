@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">就绪时延从 36 秒到 240 秒，反应式缓冲从 19.0% 涨到 70.0%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基线 4,000 req/s，每秒爬坡 10 req/s，容忍度 10%</text>
+<text x="126" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">就绪 10 s</text>
+<rect x="140" y="157.6" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="157.6" width="74.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="222.1" y="176.1" font-size="13" fill="#646A73">12.5%</text>
+<text x="126" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">就绪 36 s</text>
+<rect x="140" y="199.6" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="199.6" width="112.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="260.7" y="218.1" font-size="13" fill="#646A73">19%</text>
+<text x="126" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">就绪 240 s</text>
+<rect x="140" y="241.6" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="241.6" width="415" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="563" y="260.1" font-size="13" fill="#D46B08" font-weight="bold">70%</text>
+<text x="126" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">就绪 600 s</text>
+<rect x="140" y="283.6" width="1020" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="283.6" width="948.7" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1096.7" y="302.1" font-size="13" fill="#D83931" font-weight="bold">160%</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py headroom；参数取自 CTL-10 第 1.2 节</text>
+</svg>

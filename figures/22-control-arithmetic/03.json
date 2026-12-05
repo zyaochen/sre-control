@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "时延 2 拍时，比例增益的稳定上限只剩 0.618",
+  "subtitle": "离散模型 e[k+1] = e[k] − K·e[k−d]，增益超过上限误差越摆越大",
+  "source": "来源：tools/arith.py kmax 0/1/2/3/4/7；推导见 CTL-01 第 2.2 节",
+  "rows": [
+    {"label": "时延 0 拍", "value": 2.0, "tone": "base"},
+    {"label": "时延 1 拍", "value": 1.0, "tone": "base"},
+    {"label": "时延 2 拍", "value": 0.618, "tone": "main"},
+    {"label": "时延 3 拍", "value": 0.445, "tone": "base"},
+    {"label": "时延 4 拍", "value": 0.347, "tone": "base"},
+    {"label": "时延 7 拍", "value": 0.209, "tone": "base"}
+  ]
+}

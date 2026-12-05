@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "时间点相关时，名义 2% 的误判变成 17.2%",
+  "subtitle": "两臂各 60 个按分钟聚合的点，版本无差异；Mann-Whitney 按 98% 置信水平判定，相邻点相关系数 ρ 取不同值",
+  "source": "来源：本文 calc/15.py 蒙特卡洛（示意参数，4,000 次）",
+  "unit": "%",
+  "rows": [
+    {"label": "ρ = 0（点相互独立）", "value": 2.1, "tone": "good"},
+    {"label": "ρ = 0.5", "value": 17.2, "tone": "risk"},
+    {"label": "ρ = 0.8", "value": 44.1, "tone": "risk"}
+  ],
+  "ref": {"value": 2, "label": "名义 2%"}
+}

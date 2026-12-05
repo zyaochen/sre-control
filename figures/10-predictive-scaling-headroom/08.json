@@ -1,0 +1,15 @@
+{
+  "type": "flow",
+  "title": "预测失效时先退回只预测不执行，由反应式加静态下限接管",
+  "subtitle": "每一步都有可量化的进入条件；降级期间预测继续出数，用来判断何时恢复",
+  "source": "来源：AWS ForecastOnly 模式与计划操作覆盖文档、Resource Central 低置信度回退规则；阈值为本文示意",
+  "numbered": true,
+  "steps": [
+    {"title": "正常运行", "lines": ["预测与反应式取较大值", "缩容只由反应式决定"], "tone": "main"},
+    {"title": "发现失效", "lines": ["48 h 内 q0.99 越限 ≥ 3 次", "或残差超过 50%"], "tone": "risk", "emph": true},
+    {"title": "降级", "lines": ["切到只预测不执行", "抬高静态下限与温池"], "tone": "contrast"},
+    {"title": "影子评估", "lines": ["预测继续出数不执行", "覆盖率回到 99% 附近"], "tone": "base"},
+    {"title": "恢复", "lines": ["切回预测并执行", "已知活动用计划操作覆盖"], "tone": "good"}
+  ],
+  "labels": ["越限", "立即", "持续观察", "连续 7 天达标"]
+}

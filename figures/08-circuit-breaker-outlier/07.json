@@ -1,0 +1,35 @@
+{
+  "type": "cycle",
+  "title": "半开轻载探针欺骗熔断器闭合，与自动缩容锁成振荡环",
+  "subtitle": "Zalando 2026-10 公开事故的控制回路：探针测的是空载延迟，闭合面对的是 10 倍全量负载",
+  "source": "来源：Zalando Engineering Blog (2026-10-08)",
+  "center": "约 95% 流量持续被拒",
+  "steps": [
+    {
+      "title": "熔断器打开",
+      "sub": "挡住约 95% 请求，下游仅剩约 5 req/s/Pod",
+      "tone": "base"
+    },
+    {
+      "title": "HPA 缩至底线",
+      "sub": "CPU 利用率极低，副本缩到最小 3 个 Pod",
+      "tone": "base"
+    },
+    {
+      "title": "半开探针全过",
+      "sub": "少量试探请求服务端仅耗时 2 ms",
+      "tone": "good"
+    },
+    {
+      "title": "全量流量涌入",
+      "sub": "闭合瞬间单 Pod 承受 10 倍流量，排队逾 100 ms",
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "3 秒内再跳闸",
+      "sub": "1 分钟均值掩盖 3 秒尖峰，HPA 不扩容",
+      "tone": "risk"
+    }
+  ]
+}

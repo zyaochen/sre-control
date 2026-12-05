@@ -1,0 +1,44 @@
+{
+  "type": "table",
+  "title": "令牌桶与并发占比预算把重试放大钉在固定阈值内",
+  "subtitle": "对比五种生产级客户端 SDK 与服务网格的重试预算作用域、默认参数与配额净消耗起点",
+  "source": "来源：Google SRE Book、gRFC A6、Envoy 文档、AWS SDK 指南 (2026) 与 Linkerd 博客",
+  "columns": ["实现方案", "预算作用域", "默认配额参数", "稳态放大上限", "配额净消耗起点"],
+  "rows": [
+    [
+      "Google SRE 双层预算",
+      "每客户端进程",
+      "每请求 3 次尝试 + 10% 比例",
+      {"text": "1.1x", "tone": "good", "bold": true},
+      "重试占比超 10%"
+    ],
+    [
+      "gRPC A6 retryThrottling",
+      "每目标 server_name",
+      "maxTokens=10, ratio=0.1",
+      {"text": "1.1x", "tone": "good"},
+      "单次失败率超 9.1%"
+    ],
+    [
+      "Envoy retry_budget",
+      "每上游 Cluster",
+      "活跃数 20%, 保底并发 3",
+      {"text": "并发 +20%", "tone": "main"},
+      "在途重试达活跃数 20%"
+    ],
+    [
+      "AWS SDK 2026 版标准模式",
+      "每 Client 实例",
+      "桶 500；瞬时扣 14 / 限流扣 5",
+      {"text": "满桶 35 / 100 次", "tone": "contrast"},
+      "瞬时 21.5% / 限流 32.1%"
+    ],
+    [
+      "Linkerd ServiceProfile",
+      "每路由 (10 s 滑窗)",
+      "retryRatio=0.2, 保底 10 req/s",
+      {"text": "1.2x (+保底)", "tone": "main"},
+      "10 s 窗重试占比超 20%"
+    ]
+  ]
+}

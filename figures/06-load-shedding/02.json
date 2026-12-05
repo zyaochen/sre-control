@@ -1,0 +1,50 @@
+{
+  "type": "table",
+  "title": "自适应 LIFO 配 CoDel 把等待 p99 压到 4.5 ms",
+  "subtitle": "示意仿真：10 线程容量 1,000 req/s、客户端超时 100 ms、队列上限 500，突增至 2,000 req/s 持续 10 s",
+  "source": "来源：本文 calc/06.py 离散事件仿真（队列超时参数 M = 5 ms、N = 100 ms 据 Maurer 2015）",
+  "columns": [
+    "队列策略",
+    "好吞吐 (req/s)",
+    "无效工作 (req/s)",
+    "快速丢弃 (req/s)",
+    "等待 p50",
+    "等待 p99"
+  ],
+  "rows": [
+    [
+      "FIFO（上限 500）",
+      {"text": "14.9", "tone": "risk", "bold": true},
+      {"text": "1,048.0", "tone": "risk"},
+      "935.7",
+      "44.6 ms",
+      "88.0 ms"
+    ],
+    [
+      "纯 LIFO（无队列超时）",
+      "1,015.7",
+      "47.1",
+      "935.7",
+      "0.4 ms",
+      "9.4 ms"
+    ],
+    [
+      "FIFO + CoDel",
+      "948.3",
+      "51.6",
+      "1,008.5",
+      "4.8 ms",
+      {"text": "92.4 ms", "tone": "contrast"}
+    ],
+    [
+      "自适应 LIFO + CoDel",
+      {"text": "1,014.7", "tone": "good", "bold": true},
+      {"text": "0.0", "tone": "good", "bold": true},
+      "978.9",
+      "0.4 ms",
+      {"text": "4.5 ms", "tone": "good", "bold": true}
+    ]
+  ],
+  "highlight_row": 3,
+  "tone": "good"
+}

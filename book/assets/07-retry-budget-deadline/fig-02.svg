@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 644" width="1200" height="644">
+<rect x="0" y="0" width="1200" height="644" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">五层重试放大 1,024 倍，单点预算锁在 1.1 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">对数坐标：每层最多重试 3 次（4 次尝试）且底层全败时，对比无预算、每层 10% 预算与单点 10% 预算</text>
+<rect x="140" y="130" width="12" height="12" rx="3" fill="#F54A45"/>
+<text x="158" y="141" font-size="13" fill="#646A73">每层无预算 (4^k)</text>
+<rect x="292.3" y="130" width="12" height="12" rx="3" fill="#FF8800"/>
+<text x="310.3" y="141" font-size="13" fill="#646A73">每层独立 10% 预算</text>
+<rect x="459.2" y="130" width="12" height="12" rx="3" fill="#34C724"/>
+<text x="477.2" y="141" font-size="13" fill="#646A73">全链路单点 10% 预算</text>
+<text x="126" y="198.9" font-size="14" fill="#1F2329" text-anchor="end">1 层调用链</text>
+<rect x="140" y="160" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="160" width="249.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="397.7" y="174.5" font-size="13" fill="#646A73">4x</text>
+<rect x="140" y="184" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="184" width="87.6" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="235.6" y="198.5" font-size="13" fill="#646A73">1.1x</text>
+<rect x="140" y="208" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="208" width="87.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="235.6" y="222.5" font-size="13" fill="#646A73">1.1x</text>
+<text x="126" y="286.9" font-size="14" fill="#1F2329" text-anchor="end">2 层调用链</text>
+<rect x="140" y="248" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="248" width="423.7" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="571.7" y="262.5" font-size="13" fill="#646A73">16x</text>
+<rect x="140" y="272" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="272" width="99.6" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="247.6" y="286.5" font-size="13" fill="#646A73">1.21x</text>
+<rect x="140" y="296" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="296" width="87.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="235.6" y="310.5" font-size="13" fill="#646A73">1.1x</text>
+<text x="126" y="374.9" font-size="14" fill="#1F2329" text-anchor="end">3 层调用链</text>
+<rect x="140" y="336" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="336" width="597.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="745.8" y="350.5" font-size="13" fill="#646A73">64x</text>
+<rect x="140" y="360" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="360" width="111.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="259.5" y="374.5" font-size="13" fill="#646A73">1.33x</text>
+<rect x="140" y="384" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="384" width="87.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="235.6" y="398.5" font-size="13" fill="#646A73">1.1x</text>
+<text x="126" y="462.9" font-size="14" fill="#1F2329" text-anchor="end">4 层调用链</text>
+<rect x="140" y="424" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="424" width="771.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="919.8" y="438.5" font-size="13" fill="#646A73">256x</text>
+<rect x="140" y="448" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="448" width="123.2" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="271.2" y="462.5" font-size="13" fill="#646A73">1.46x</text>
+<rect x="140" y="472" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="472" width="87.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="235.6" y="486.5" font-size="13" fill="#646A73">1.1x</text>
+<text x="126" y="550.9" font-size="14" fill="#1F2329" text-anchor="end">5 层调用链</text>
+<rect x="140" y="512" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="512" width="945.8" height="20" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1093.8" y="526.5" font-size="13" fill="#646A73">1,024x</text>
+<rect x="140" y="536" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="536" width="135.5" height="20" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="283.5" y="550.5" font-size="13" fill="#646A73">1.61x</text>
+<rect x="140" y="560" width="1020" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="140" y="560" width="87.6" height="20" rx="4" fill="#34C724" data-role="bar"/>
+<text x="235.6" y="574.5" font-size="13" fill="#646A73">1.1x</text>
+<text x="40" y="620" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Book 第 21–22 章公式与本文第 1 章复算</text>
+</svg>

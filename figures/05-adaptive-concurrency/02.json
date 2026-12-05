@@ -1,0 +1,19 @@
+{
+  "type": "bars",
+  "title": "耗时翻倍至 40 ms 时，并发上限自动压回真实容量",
+  "subtitle": "示意算例：32 核服务正常耗时 20 ms（容量 1600 req/s），重查询使耗时升至 40 ms（容量 800 req/s）",
+  "unit": " req/s",
+  "series": [
+    {"name": "真实处理容量", "tone": "good"},
+    {"name": "静态限流 1200 req/s", "tone": "risk"},
+    {"name": "并发上限 L=40 放行", "tone": "main"}
+  ],
+  "rows": [
+    {"label": "正常耗时 20 ms", "values": [1600, 1200, 1200]},
+    {"label": "重查询耗时 40 ms", "values": [800, 1200, 800]}
+  ],
+  "callout": {
+    "text": "耗时翻倍后静态令牌桶仍放进 1200 req/s（容量的 1.5 倍，每秒积压 400 个）；并发上限 40 将放行压到 800 req/s"
+  },
+  "source": "按利特尔定律 L = λW 与 Google SRE 第 21 章算例复算（calc/05.py）"
+}

@@ -1,0 +1,81 @@
+{
+ "type": "sequence",
+ "title": "Watch 断开先原地续接，历史过期才退回 LIST",
+ "subtitle": "client-go Reflector 的三段路径：首次同步、续接、410 之后的重新 LIST",
+ "source": "来源：client-go reflector.go（v0.37.0）、KEP-3157 附录、API Concepts",
+ "actors": [
+  "Reflector",
+  {
+   "name": "kube-apiserver",
+   "sub": "APF 准入"
+  },
+  {
+   "name": "watch cache",
+   "sub": "内存快照",
+   "tone": "good"
+  },
+  {
+   "name": "etcd",
+   "sub": "法定人数读"
+  }
+ ],
+ "messages": [
+  {
+   "from": "Reflector",
+   "to": "kube-apiserver",
+   "text": "LIST RV=0（首次）"
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "watch cache",
+   "text": "整包读缓存，忽略分页"
+  },
+  {
+   "from": "Reflector",
+   "to": "kube-apiserver",
+   "text": "WATCH RV=N，超时 5–10 min"
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "Reflector",
+   "text": "事件流 + BOOKMARK",
+   "reply": true
+  },
+  {
+   "from": "Reflector",
+   "to": "kube-apiserver",
+   "text": "断开后 WATCH RV=最后一个"
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "Reflector",
+   "text": "410 Gone：历史已过期",
+   "reply": true
+  },
+  {
+   "from": "Reflector",
+   "to": "kube-apiserver",
+   "text": "LIST RV=最后一个，不分页"
+  },
+  {
+   "from": "Reflector",
+   "to": "kube-apiserver",
+   "text": "仍不可用：LIST RV=\"\""
+  },
+  {
+   "from": "kube-apiserver",
+   "to": "etcd",
+   "text": "一致读，1.31 起可走缓存"
+  }
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "首次同步"
+  },
+  {
+   "at": 4,
+   "label": "续接与过期"
+  }
+ ]
+}

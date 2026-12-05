@@ -1,0 +1,13 @@
+{
+  "type": "table",
+  "title": "四类自适应并发算法的信号、控制律与漂移边界",
+  "subtitle": "整理自 Chiu & Jain、Brakmo & Peterson、Netflix concurrency-limits 与 Envoy 源码",
+  "columns": ["算法", "核心反馈信号", "增减控制律", "稳态表现", "首要失控风险"],
+  "rows": [
+    ["AIMD", "超时或丢包拒绝", "无错 +1，出错 ×0.9 或 ×0.5", "持续锯齿振荡", "等超时才退避，爬升恢复慢"],
+    ["TCP Vegas", "minRTT 与当前 RTT", "估队列 Q 落在 [α, β] 外线性增减", "死区内零锯齿", "突发降容时线性减窗太慢"],
+    ["Gradient", "minRTT 与当前 RTT 比值", "L×g + √L，Envoy 截断 [0.5, 2.0]", "按比例快降、平滑探顶", "快请求污染或采样窗报 503"],
+    ["Gradient2", "短均线与 600 窗长均线", "L×g + 4，双向 0.2 指数平滑", "抗毛刺与慢发布", "长过载拉高长均线致上限上漂"]
+  ],
+  "source": "Netflix AIMDLimit / VegasLimit / GradientLimit / Gradient2Limit 与 Envoy 源码 [6][9][10][11][16]"
+}

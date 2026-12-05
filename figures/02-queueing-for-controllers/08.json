@@ -1,0 +1,14 @@
+{
+  "type": "milestones",
+  "title": "Slack 2021-01-04：CPU 下降先触发缩容，线程占满再触发扩容",
+  "subtitle": "时间为 Slack 复盘中的 PST；网络丢包让 Web 层线程等后端，两个扩缩信号给出相反的方向",
+  "source": "来源：Slack Engineering《Slack's Outage on January 4th 2021》",
+  "items": [
+    {"when": "6:57", "title": "消息成功率 99%", "lines": ["平时高于 99.999%"], "tone": "contrast"},
+    {"when": "7:00 前后", "title": "CPU 下降，自动缩容", "lines": ["线程在等网络"], "tone": "risk"},
+    {"when": "7:01–7:15", "title": "尝试加 1,200 台", "lines": ["线程占用触发扩容"], "tone": "risk"},
+    {"when": "约 8:15", "title": "provision-service 恢复", "lines": ["打开文件数上限被撞"], "tone": "main"},
+    {"when": "约 9:15", "title": "降级但可用", "lines": ["健康实例足够承载"], "tone": "main"},
+    {"when": "10:40", "title": "TGW 扩容生效", "lines": ["网络与错误率恢复"], "tone": "good"}
+  ]
+}

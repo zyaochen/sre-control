@@ -1,0 +1,14 @@
+{
+  "type": "line",
+  "title": "流量越小越容易误杀好版本，流量越大越放过回归",
+  "subtitle": "示意：Flagger 成功率阈值 99%、1 分钟窗口、权重 10% 起步每步加 10% 到 50%；好版本错误率 0.5%，回归版本 0.9%",
+  "source": "来源：本文算例 calc/14.py（泊松模型，失败计数按 Flagger scheduler.go 累计）",
+  "x": {"labels": ["20", "50", "100", "200", "500", "1000"], "title": "服务总流量 req/s"},
+  "y": {"title": "分析期内被回滚的概率", "min": 0, "max": 100, "unit": "%"},
+  "series": [
+    {"name": "好版本 threshold 1", "values": [39.9, 12.4, 4.5, 1.0, 0.0, 0.0], "tone": "risk"},
+    {"name": "好版本 threshold 3", "values": [2.5, 0.1, 0.0, 0.0, 0.0, 0.0], "tone": "contrast"},
+    {"name": "回归 threshold 1", "values": [89.4, 82.0, 79.8, 73.9, 57.9, 38.9], "tone": "main"},
+    {"name": "回归 threshold 3", "values": [49.9, 33.1, 29.4, 21.6, 8.9, 2.5], "tone": "extra"}
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "过载 20% 时，信号每晚 60 秒，排队就多 12 秒",
+  "subtitle": "示意：处理能力 1,000 req/s，到达率 1,200 req/s；控制器在检测时延 D 之后才动作，期间积压 (λ−μ)·D，新请求多等积压 ÷ μ",
+  "source": "来源：本文 calc/02.py（示意参数）",
+  "rows": [
+    {"label": "D = 1 s（在途并发、排队时延）", "value": 0.2, "tone": "good"},
+    {"label": "D = 10 s（PSI avg10）", "value": 2},
+    {"label": "D = 60 s", "value": 12, "tone": "contrast"},
+    {"label": "D = 120 s（15 s 抓取 + rate[1m] + for 1m）", "value": 24, "tone": "risk"}
+  ],
+  "unit": " s"
+}

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">一次开关翻转要约 15 到 60 秒才到达全部副本</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">轮询型取默认刷新间隔下的最坏情况；Configerator 为生产测得的提交到全部服务器的基线时延，负载高时更长</text>
+<text x="265.3" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">Configerator 提交到全部服务器</text>
+<rect x="279.3" y="157.6" width="880.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="279.3" y="157.6" width="175.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="462.4" y="176.1" font-size="13" fill="#646A73">14.5 s</text>
+<text x="507.2" y="176.1" font-size="13" fill="#646A73">· 5 + 5 + 4.5</text>
+<text x="265.3" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">Unleash 后端 SDK 轮询</text>
+<rect x="279.3" y="199.6" width="880.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="279.3" y="199.6" width="181.1" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="468.5" y="218.1" font-size="13" fill="#646A73">15 s</text>
+<text x="265.3" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">Unleash JavaScript SDK 轮询</text>
+<rect x="279.3" y="241.6" width="880.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="279.3" y="241.6" width="362.3" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="649.6" y="260.1" font-size="13" fill="#646A73">30 s</text>
+<text x="265.3" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">Unleash Android SDK 轮询</text>
+<rect x="279.3" y="283.6" width="880.7" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="279.3" y="283.6" width="724.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="1011.9" y="302.1" font-size="13" fill="#D46B08" font-weight="bold">60 s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Tang et al. SOSP 2015（Configerator 基线）、Unleash SDK 文档默认刷新间隔</text>
+</svg>

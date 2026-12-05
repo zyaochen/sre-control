@@ -1,0 +1,13 @@
+{
+  "type": "milestones",
+  "title": "Stripe 2019：回滚引发的第二次降级比第一次长 66 分钟",
+  "subtitle": "2019-07-10，时间为 UTC；回滚到已知稳定版本后，与新近上线的配置相互作用",
+  "source": "来源：Stripe, Root cause analysis: significantly elevated error rates on 2019-07-10",
+  "items": [
+    {"when": "三个月前", "title": "升级小版本", "lines": ["分阶段上线，切主多次正常"], "tone": "base"},
+    {"when": "16:35", "title": "第一次降级", "lines": ["分片选不出主，27 分钟"], "tone": "risk"},
+    {"when": "20:42", "title": "回滚选举协议", "lines": ["4 分钟内部署完"], "tone": "main"},
+    {"when": "21:14", "title": "第二次降级", "lines": ["与新配置冲突，CPU 耗尽"], "tone": "risk"},
+    {"when": "22:47", "title": "改配置后恢复", "lines": ["第二次持续 93 分钟"], "tone": "good"}
+  ]
+}

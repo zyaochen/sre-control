@@ -1,0 +1,12 @@
+{
+ "type": "line",
+ "title": "TTL 从 300 s 降到 60 s，只提前了前半程，尾巴由长连接决定",
+ "subtitle": "已切走的流量占比；示意：80% 流量跟随 DNS（另有 30 s 进程内缓存），20% 在平均还剩 600 s 的长连接上",
+ "source": "来源：本文 calc/20.py 示意模型",
+ "x": {"labels": ["0", "1 min", "2 min", "5 min", "10 min", "20 min", "30 min"], "title": "改记录之后的时间"},
+ "y": {"title": "已切走", "unit": "%", "min": 0, "max": 100},
+ "series": [
+  {"name": "TTL 60 s", "values": [0, 61.9, 83.6, 87.9, 92.6, 97.3, 99.0], "tone": "main", "labels": true},
+  {"name": "TTL 300 s", "values": [0, 13.9, 31.6, 83.9, 92.6, 97.3, 99.0], "tone": "contrast", "labels": false}
+ ]
+}

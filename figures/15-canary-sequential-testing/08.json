@@ -1,0 +1,16 @@
+{
+  "type": "bars",
+  "title": "通过线 95 分时，19 个指标误判 31.9%，20 个只有 6.0%",
+  "subtitle": "好版本、单个指标组、无关键指标；每个指标被误判为 High 或 Low 的概率按 2% 计，相互独立；分数达到 95 才通过",
+  "source": "来源：Spinnaker 金丝雀判定文档的计分规则；本文 calc/15.py",
+  "unit": "%",
+  "rows": [
+    {"label": "5 个指标（容忍 0 个失败）", "value": 9.6, "tone": "base"},
+    {"label": "10 个指标（容忍 0 个）", "value": 18.3, "tone": "base"},
+    {"label": "12 个指标（容忍 0 个）", "value": 21.5, "tone": "base"},
+    {"label": "19 个指标（容忍 0 个）", "value": 31.9, "tone": "risk"},
+    {"label": "20 个指标（容忍 1 个）", "value": 6.0, "tone": "good"},
+    {"label": "21 个指标（容忍 1 个）", "value": 6.5, "tone": "base"},
+    {"label": "40 个指标（容忍 2 个）", "value": 4.6, "tone": "base"}
+  ]
+}

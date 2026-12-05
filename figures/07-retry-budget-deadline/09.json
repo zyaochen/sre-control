@@ -1,0 +1,42 @@
+{
+  "type": "graph",
+  "title": "局部慢响应经超时重试放大，打满共享代理并发上限",
+  "subtitle": "DoorDash 2022-05-12 与 GitHub 2026-08-17 共性级联路径：单点延迟如何演变为跨域 503",
+  "source": "来源：综合 DoorDash (2022) 与 GitHub (2026) 官方故障复盘",
+  "stages": [
+    {
+      "name": "局部触发",
+      "nodes": [
+        {"id": "db", "title": "下游慢响应", "sub": "DB 缩容或流表耗尽", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "调用方放大",
+      "nodes": [
+        {"id": "to", "title": "静态超时滞留", "sub": "长尾占住连接不释放", "tone": "risk"},
+        {"id": "rt", "title": "无预算重试", "sub": "客户端倍增发起调用", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "共享层饱和",
+      "nodes": [
+        {"id": "px", "title": "共享层打满", "sub": "Envoy 熔断或 LB 流表上限", "tone": "risk", "emph": true}
+      ]
+    },
+    {
+      "name": "传染与止血",
+      "nodes": [
+        {"id": "w503", "title": "旁路服务 503", "sub": "无关站点被连带拒绝", "tone": "contrast"},
+        {"id": "cut", "title": "边缘切流排空", "sub": "关网关重试逐级放量", "tone": "good"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "db", "to": "to", "label": "慢响应"},
+    {"from": "db", "to": "rt", "label": "超时"},
+    {"from": "to", "to": "px", "label": "占并发"},
+    {"from": "rt", "to": "px", "label": "倍增"},
+    {"from": "px", "to": "w503", "label": "满额"},
+    {"from": "px", "to": "cut", "label": "断路"}
+  ]
+}

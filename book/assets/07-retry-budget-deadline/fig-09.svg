@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">局部慢响应经超时重试放大，打满共享代理并发上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">DoorDash 2022-05-12 与 GitHub 2026-08-17 共性级联路径：单点延迟如何演变为跨域 503</text>
+<text x="144" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">局部触发</text>
+<text x="448" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">调用方放大</text>
+<text x="752" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">共享层饱和</text>
+<text x="1056" y="162.2" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">传染与止血</text>
+<polyline points="252,252.2 293,252.2 293,209.7 330,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,203.7 340,209.7 330,215.7" fill="#8F959E"/>
+<polyline points="252,252.2 293,252.2 293,294.7 330,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="330,288.7 340,294.7 330,300.7" fill="#8F959E"/>
+<polyline points="556,209.7 597,209.7 597,252.2 634,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,246.2 644,252.2 634,258.2" fill="#8F959E"/>
+<polyline points="556,294.7 597,294.7 597,252.2 634,252.2" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="634,246.2 644,252.2 634,258.2" fill="#8F959E"/>
+<polyline points="860,252.2 901,252.2 901,209.7 938,209.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,203.7 948,209.7 938,215.7" fill="#8F959E"/>
+<polyline points="860,252.2 901,252.2 901,294.7 938,294.7" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="938,288.7 948,294.7 938,300.7" fill="#8F959E"/>
+<rect x="40" y="219.7" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="144" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">下游慢响应</text>
+<text x="144" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">DB 缩容或流表耗尽</text>
+<rect x="344" y="177.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">静态超时滞留</text>
+<text x="448" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">长尾占住连接不释放</text>
+<rect x="344" y="262.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
+<text x="448" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无预算重试</text>
+<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">客户端倍增发起调用</text>
+<rect x="648" y="219.7" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="752" y="247.6" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">共享层打满</text>
+<text x="752" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">Envoy 熔断或 LB 流表上限</text>
+<rect x="952" y="177.2" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">旁路服务 503</text>
+<text x="1056" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">无关站点被连带拒绝</text>
+<rect x="952" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
+<text x="1056" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边缘切流排空</text>
+<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">关网关重试逐级放量</text>
+<text x="311.5" y="200.7" font-size="12" fill="#646A73" text-anchor="middle">慢响应</text>
+<text x="301" y="277.4" font-size="12" fill="#646A73">超时</text>
+<text x="576.5" y="200.7" font-size="12" fill="#646A73" text-anchor="middle">占并发</text>
+<text x="605" y="277.4" font-size="12" fill="#646A73">倍增</text>
+<text x="909" y="234.9" font-size="12" fill="#646A73">满额</text>
+<text x="909" y="277.4" font-size="12" fill="#646A73">断路</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：综合 DoorDash (2022) 与 GitHub (2026) 官方故障复盘</text>
+</svg>

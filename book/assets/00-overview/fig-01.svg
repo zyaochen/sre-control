@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 780" width="1200" height="780">
+<rect x="0" y="0" width="1200" height="780" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">从限流到切流，事故常坏在回路而非部件</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">从下往上是全书六个阶段，每个控制器都拆成传感、控制器、执行器三段；右侧是贯穿全书的四个维度</text>
+<rect x="40" y="128" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="168.8" font-size="18" fill="#646A73" font-weight="bold">索引</text>
+<text x="60" y="190.2" font-size="12" fill="#646A73">21–22 · 2 篇</text>
+<rect x="196" y="144" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="381.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">清单与案例库</text>
+<text x="381.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">238 项 / 45 起公开事故</text>
+<rect x="579.2" y="144" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="764.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">控制算术速查</text>
+<text x="764.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">七组公式 / arith.py</text>
+<rect x="40" y="228" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">算力与流量</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">17–20 · 2 篇待写</text>
+<rect x="196" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="267" font-size="14" fill="#1F2329" text-anchor="middle">功率封顶</text>
+<text x="285.8" y="287" font-size="12" fill="#646A73" text-anchor="middle">超额订阅 / 封顶时延</text>
+<rect x="387.6" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">GPU 降频</text>
+<text x="477.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">待写</text>
+<rect x="579.2" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="267" font-size="14" fill="#1F2329" text-anchor="middle">训练作业控制</text>
+<text x="669" y="287" font-size="12" fill="#646A73" text-anchor="middle">待写</text>
+<rect x="770.8" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">全局切流</text>
+<text x="860.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">步长 / 冷启动 / 切回</text>
+<rect x="40" y="328" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="368.8" font-size="18" fill="#646A73" font-weight="bold">变更控制</text>
+<text x="60" y="390.2" font-size="12" fill="#646A73">13–16 · 4 篇</text>
+<rect x="196" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="367" font-size="14" fill="#1F2329" text-anchor="middle">配置推送</text>
+<text x="285.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">分阶段 / 毒丸防护</text>
+<rect x="387.6" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">渐进发布</text>
+<text x="477.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">Argo / Flagger</text>
+<rect x="579.2" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="367" font-size="14" fill="#1F2329" text-anchor="middle">金丝雀判定</text>
+<text x="669" y="387" font-size="12" fill="#646A73" text-anchor="middle">功效 / SPRT</text>
+<rect x="770.8" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="367" font-size="14" fill="#1F2329" text-anchor="middle">功能开关</text>
+<text x="860.6" y="387" font-size="12" fill="#646A73" text-anchor="middle">一致性 / 熔断开关</text>
+<rect x="40" y="428" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="468.8" font-size="18" fill="#646A73" font-weight="bold">伸缩与编排</text>
+<text x="60" y="490.2" font-size="12" fill="#646A73">09–12 · 4 篇</text>
+<rect x="196" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="467" font-size="14" fill="#1F2329" text-anchor="middle">自动扩缩</text>
+<text x="285.8" y="487" font-size="12" fill="#646A73" text-anchor="middle">HPA / KEDA / 冷启动</text>
+<rect x="387.6" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="467" font-size="14" fill="#1F2329" text-anchor="middle">预测与缓冲</text>
+<text x="477.4" y="487" font-size="12" fill="#646A73" text-anchor="middle">误差 / 提前量</text>
+<rect x="579.2" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="467" font-size="14" fill="#1F2329" text-anchor="middle">K8s 控制面</text>
+<text x="669" y="487" font-size="12" fill="#646A73" text-anchor="middle">重新 LIST / APF</text>
+<rect x="770.8" y="444" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="467" font-size="14" fill="#1F2329" text-anchor="middle">协调循环</text>
+<text x="860.6" y="487" font-size="12" fill="#646A73" text-anchor="middle">选主 / 级联驱逐</text>
+<rect x="40" y="528" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="568.8" font-size="18" fill="#646A73" font-weight="bold">过载与准入</text>
+<text x="60" y="590.2" font-size="12" fill="#646A73">05–08 · 4 篇</text>
+<rect x="196" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="567" font-size="14" fill="#1F2329" text-anchor="middle">自适应并发</text>
+<text x="285.8" y="587" font-size="12" fill="#646A73" text-anchor="middle">AIMD / Gradient</text>
+<rect x="387.6" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="567" font-size="14" fill="#1F2329" text-anchor="middle">弃载</text>
+<text x="477.4" y="587" font-size="12" fill="#646A73" text-anchor="middle">LIFO / CoDel / 优先级</text>
+<rect x="579.2" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="567" font-size="14" fill="#1F2329" text-anchor="middle">重试预算</text>
+<text x="669" y="587" font-size="12" fill="#646A73" text-anchor="middle">放大 / deadline</text>
+<rect x="770.8" y="544" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="567" font-size="14" fill="#1F2329" text-anchor="middle">熔断与摘除</text>
+<text x="860.6" y="587" font-size="12" fill="#646A73" text-anchor="middle">半开 / 摘除上限</text>
+<rect x="40" y="628" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
+<text x="60" y="668.8" font-size="18" fill="#245BDB" font-weight="bold">控制论底座</text>
+<text x="60" y="690.2" font-size="12" fill="#646A73">01–04 · 4 篇</text>
+<rect x="196" y="644" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="285.8" y="667" font-size="14" fill="#1F2329" text-anchor="middle">反馈回路</text>
+<text x="285.8" y="687" font-size="12" fill="#646A73" text-anchor="middle">时延 / 增益 / 死区</text>
+<rect x="387.6" y="644" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="477.4" y="667" font-size="14" fill="#1F2329" text-anchor="middle">排队约束</text>
+<text x="477.4" y="687" font-size="12" fill="#646A73" text-anchor="middle">利特尔 / 拐点 / 尾延迟</text>
+<rect x="579.2" y="644" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="669" y="667" font-size="14" fill="#1F2329" text-anchor="middle">亚稳态故障</text>
+<text x="669" y="687" font-size="12" fill="#646A73" text-anchor="middle">维持效应 / 迟滞环</text>
+<rect x="770.8" y="644" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
+<text x="860.6" y="667" font-size="14" fill="#1F2329" text-anchor="middle">振荡与稳定</text>
+<text x="860.6" y="687" font-size="12" fill="#646A73" text-anchor="middle">采样周期 / PID</text>
+<rect x="978.4" y="128" width="181.6" height="588" rx="12" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="side"/>
+<text x="1069.2" y="162" font-size="18" fill="#D46B08" font-weight="bold" text-anchor="middle">四个核心维度</text>
+<rect x="994.4" y="184" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="211" font-size="14" fill="#1F2329" text-anchor="middle">信号与时延</text>
+<rect x="994.4" y="238" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="265" font-size="14" fill="#1F2329" text-anchor="middle">增益与稳定</text>
+<rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">执行与爆炸半径</text>
+<rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">护栏与回退</text>
+<text x="40" y="756" font-size="12" fill="#646A73" data-role="source">来源：SRE-Control 全书 22 篇结构整理</text>
+</svg>

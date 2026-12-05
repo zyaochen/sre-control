@@ -1,0 +1,107 @@
+{
+ "type": "tree",
+ "title": "控制面与自动化的失效集中在五处",
+ "subtitle": "第 5.1–5.17 节按失效位置分组；红色一组的修复路径经过故障对象",
+ "source": "来源：各运营方官方复盘与论文，经 CTL-01、04、09–12、17、20 转述",
+ "root": {
+  "label": "第 5 章 17 起",
+  "tone": "main",
+  "children": [
+   {
+    "label": "切主太快",
+    "children": [
+     {
+      "label": "GitHub 2018",
+      "tone": "base"
+     },
+     {
+      "label": "Cloudflare 2020",
+      "tone": "base"
+     }
+    ],
+    "tone": "base"
+   },
+   {
+    "label": "隐性上限",
+    "children": [
+     {
+      "label": "Datadog 2023",
+      "tone": "base"
+     },
+     {
+      "label": "Pokémon GO 2016",
+      "tone": "base"
+     },
+     {
+      "label": "GitHub Actions 2026",
+      "tone": "base"
+     },
+     {
+      "label": "Neon 2025",
+      "tone": "base"
+     }
+    ],
+    "tone": "base"
+   },
+   {
+    "label": "修复经过故障对象",
+    "tone": "risk",
+    "emph": true,
+    "children": [
+     {
+      "label": "OpenAI 2024",
+      "tone": "base"
+     },
+     {
+      "label": "Pinterest 2020",
+      "tone": "base"
+     },
+     {
+      "label": "Palark 2023",
+      "tone": "base"
+     }
+    ]
+   },
+   {
+    "label": "空输入读成全部",
+    "children": [
+     {
+      "label": "Cloudflare 2026",
+      "tone": "base"
+     },
+     {
+      "label": "Google 退役自动化",
+      "tone": "base"
+     },
+     {
+      "label": "GCVE 2024",
+      "tone": "base"
+     }
+    ],
+    "tone": "base"
+   },
+   {
+    "label": "功率与切流",
+    "children": [
+     {
+      "label": "Altoona 与 Wikimedia",
+      "tone": "base"
+     },
+     {
+      "label": "Facebook 2021",
+      "tone": "base"
+     },
+     {
+      "label": "AWS 2025",
+      "tone": "base"
+     },
+     {
+      "label": "Azure 2025",
+      "tone": "base"
+     }
+    ],
+    "tone": "base"
+   }
+  ]
+ }
+}

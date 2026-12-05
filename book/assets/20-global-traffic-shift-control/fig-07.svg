@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">健康信号一半时间失败时，门槛不对称加驻留能把切换压到每小时 2.7 次</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：每次检查以 0.5 的概率失败、彼此独立；每次摘除与加回各算一次切换</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<rect x="41" y="340" width="1118" height="41" rx="11" fill="#F0FBEF"/>
+<rect x="41" y="340" width="11" height="11" fill="#F0FBEF"/>
+<rect x="1148" y="340" width="11" height="11" fill="#F0FBEF"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#8EE085" stroke-width="1"/>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">配置</text>
+<text x="313.9" y="155" font-size="14" fill="#1F2329" font-weight="bold">摘除 / 加回门槛</text>
+<text x="640" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">检查间隔</text>
+<text x="754.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">加回前驻留</text>
+<text x="1052.9" y="155" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">切换 / 小时</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">无迟滞</text>
+<text x="313.9" y="197.9" font-size="14" fill="#1F2329">1 / 1</text>
+<text x="640" y="197.9" font-size="14" fill="#1F2329" text-anchor="middle">10 s</text>
+<text x="754.3" y="197.9" font-size="14" fill="#1F2329">无</text>
+<text x="1052.9" y="197.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">180.0</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">对称门槛</text>
+<text x="313.9" y="239.9" font-size="14" fill="#1F2329">3 / 3</text>
+<text x="640" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">10 s</text>
+<text x="754.3" y="239.9" font-size="14" fill="#1F2329">无</text>
+<text x="1052.9" y="239.9" font-size="14" fill="#1F2329" text-anchor="middle">25.7</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">对称门槛 + 驻留</text>
+<text x="313.9" y="281.9" font-size="14" fill="#1F2329">3 / 3</text>
+<text x="640" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">10 s</text>
+<text x="754.3" y="281.9" font-size="14" fill="#1F2329">300 s</text>
+<text x="1052.9" y="281.9" font-size="14" fill="#1F2329" text-anchor="middle">12.4</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">ALB 默认</text>
+<text x="313.9" y="323.9" font-size="14" fill="#1F2329">2 / 5</text>
+<text x="640" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">30 s</text>
+<text x="754.3" y="323.9" font-size="14" fill="#1F2329">无</text>
+<text x="1052.9" y="323.9" font-size="14" fill="#1F2329" text-anchor="middle">3.5</text>
+<text x="58" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">ALB 默认 + 驻留</text>
+<text x="313.9" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">2 / 5</text>
+<text x="640" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">30 s</text>
+<text x="754.3" y="365.9" font-size="14" fill="#2EA121" font-weight="bold">600 s</text>
+<text x="1052.9" y="365.9" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="middle">2.7</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/20.py；门槛取值参照 Route 53 与 ALB 文档</text>
+</svg>

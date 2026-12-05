@@ -1,0 +1,50 @@
+{
+  "type": "compare",
+  "title": "服务侧开环流量要把递减丢包改成出队超时淘汰",
+  "subtitle": "TCP 发送端收到丢包会减半窗口；RPC 客户端开环发送，直接照搬 1/√count 收敛太慢",
+  "source": "来源：RFC 8289、Maurer ACM Queue 2015、Meta folly/executors/Codel.cpp 与本文 calc/06.py",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "RFC 8289 CoDel",
+      "subtitle": "闭环 TCP 链路缓冲",
+      "tone": "base",
+      "verdict": "开环突增收敛慢",
+      "rows": [
+        ["目标 / 窗口", "5 ms / 100 ms"],
+        ["控制律", "100 / √count ms"],
+        ["首秒丢弃", {"v": "33 个", "tone": "risk"}],
+        ["收敛耗时", "19.9 s"]
+      ]
+    },
+    {
+      "id": "②",
+      "title": "Maurer 变体",
+      "subtitle": "Wangle / Thrift 早期",
+      "tone": "base",
+      "verdict": "入队超时截断",
+      "rows": [
+        ["目标 / 窗口", "5 ms / 100 ms"],
+        ["控制律", "入队限 5 ms"],
+        ["首秒丢弃", "超额全丢"],
+        ["收敛耗时", "100 ms"]
+      ]
+    },
+    {
+      "id": "③",
+      "icon": "✓",
+      "title": "Folly 服务版",
+      "subtitle": "folly/executors/Codel",
+      "tone": "main",
+      "primary": true,
+      "verdict": "出队无锁淘汰",
+      "rows": [
+        ["目标 / 窗口", "5 ms / 100 ms"],
+        ["控制律", "淘汰 > 10 ms"],
+        ["首秒丢弃", "超额全丢"],
+        ["收敛耗时", "100 ms"]
+      ]
+    }
+  ]
+}

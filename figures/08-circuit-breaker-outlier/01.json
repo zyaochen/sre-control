@@ -1,0 +1,83 @@
+{
+  "type": "graph",
+  "title": "熔断与异常摘除改变路由分母，把负载反馈回存活节点",
+  "subtitle": "从左到右是调用路径与两类控制器，底部虚线是存活实例负载放大回路",
+  "source": "来源：Envoy Outlier Detection / Panic Threshold 文档与本文控制模型",
+  "stages": [
+    {
+      "name": "调用入口",
+      "nodes": [
+        {
+          "id": "cb",
+          "title": "服务级熔断",
+          "sub": "三态开关 · 50% 阈值",
+          "tone": "base"
+        },
+        {
+          "id": "lb",
+          "title": "代理负载均衡",
+          "sub": "恐慌阈值 50%",
+          "tone": "main",
+          "emph": true
+        }
+      ]
+    },
+    {
+      "name": "路由选择",
+      "nodes": [
+        {
+          "id": "ok",
+          "title": "存活健康实例",
+          "sub": "承接 1/(1-e) 倍负载",
+          "tone": "good"
+        },
+        {
+          "id": "bad",
+          "title": "被摘除实例",
+          "sub": "退避 30s × k",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "反馈观测",
+      "nodes": [
+        {
+          "id": "det",
+          "title": "离群检测器",
+          "sub": "连续 5xx · 1.9σ · 上限 10%",
+          "tone": "base"
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "cb",
+      "to": "lb",
+      "label": "闭合或半开探针"
+    },
+    {
+      "from": "lb",
+      "to": "ok",
+      "label": "可用 ≥ 50%"
+    },
+    {
+      "from": "lb",
+      "to": "bad",
+      "label": "恐慌全量放行",
+      "dashed": true
+    },
+    {
+      "from": "ok",
+      "to": "det",
+      "label": "响应码与超时"
+    },
+    {
+      "from": "det",
+      "to": "lb",
+      "label": "摘除比例 e",
+      "dashed": true
+    }
+  ]
+}

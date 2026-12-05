@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">死区 0.1 把噪声触发的动作压到每小时 10.9 次</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：目标 CPU 60%，观测值带标准差 3 个百分点的噪声，每 15 秒同步一次；值为比值落在死区外的期望次数</text>
+<text x="245.2" y="176.5" font-size="14" fill="#1F2329" text-anchor="end">容忍度 0</text>
+<rect x="259.2" y="157.6" width="900.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="259.2" y="157.6" width="783.8" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1051" y="176.1" font-size="13" fill="#D83931" font-weight="bold">240 次/小时</text>
+<text x="245.2" y="218.5" font-size="14" fill="#1F2329" text-anchor="end">容忍度 0.05（±3 个点）</text>
+<rect x="259.2" y="199.6" width="900.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="259.2" y="199.6" width="248.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="516" y="218.1" font-size="13" fill="#646A73">76.2 次/小时</text>
+<text x="245.2" y="260.5" font-size="14" fill="#1F2329" text-anchor="end">容忍度 0.1（±6 个点，默认）</text>
+<rect x="259.2" y="241.6" width="900.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="259.2" y="241.6" width="35.6" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="302.8" y="260.1" font-size="13" fill="#245BDB" font-weight="bold">10.9 次/小时</text>
+<text x="245.2" y="302.5" font-size="14" fill="#1F2329" text-anchor="end">容忍度 0.15（±9 个点）</text>
+<rect x="259.2" y="283.6" width="900.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="259.2" y="283.6" width="4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="271.2" y="302.1" font-size="13" fill="#646A73">0.6 次/小时</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/01.py（示意参数）；默认容忍度 0.1 取自 Kubernetes HPA 文档</text>
+</svg>

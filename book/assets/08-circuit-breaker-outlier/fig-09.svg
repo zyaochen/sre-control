@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 450" width="1200" height="450">
+<rect x="0" y="0" width="1200" height="450" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">HubSpot 2024-08-27：健康检查阻塞引发 11 倍连接冲击</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">更新路径短暂阻塞健康检查响应，误摘除部分实例后把存活负载均衡推入拥塞崩溃</text>
+<line x1="40" y1="257" x2="1160" y2="257" stroke="#C9CDD4" stroke-width="2"/>
+<line x1="133.3" y1="249" x2="133.3" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="40" y="128" width="236.9" height="101" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="milestone"/>
+<circle cx="133.3" cy="257" r="7" fill="#BBBFC4" stroke="#FFFFFF" stroke-width="2"/>
+<text x="56" y="156.6" font-size="13" fill="#646A73" font-weight="bold">14:08 UTC</text>
+<text x="56" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">检查响应变慢</text>
+<text x="56" y="205.6" font-size="13" fill="#646A73">常规更新阻塞健康检查</text>
+<line x1="320" y1="265" x2="320" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="201.5" y="285" width="236.9" height="101" rx="12" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="milestone"/>
+<circle cx="320" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="217.5" y="313.6" font-size="13" fill="#D83931" font-weight="bold">14:18 UTC</text>
+<text x="217.5" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">误判并摘除实例</text>
+<text x="217.5" y="362.6" font-size="13" fill="#646A73">自动检测将部分实例标为不健康</text>
+<line x1="506.7" y1="249" x2="506.7" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="388.2" y="128" width="236.9" height="101" rx="12" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="milestone"/>
+<circle cx="506.7" cy="257" r="13" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1"/>
+<circle cx="506.7" cy="257" r="7" fill="#F54A45" stroke="#FFFFFF" stroke-width="2"/>
+<text x="404.2" y="156.6" font-size="13" fill="#D83931" font-weight="bold">14:19 UTC</text>
+<text x="404.2" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">11 倍连接冲击</text>
+<text x="404.2" y="205.6" font-size="13" fill="#646A73">存活实例连接数达峰值 11 倍</text>
+<line x1="693.3" y1="265" x2="693.3" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="574.9" y="285" width="236.9" height="101" rx="12" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="milestone"/>
+<circle cx="693.3" cy="257" r="7" fill="#FF8800" stroke="#FFFFFF" stroke-width="2"/>
+<text x="590.9" y="313.6" font-size="13" fill="#D46B08" font-weight="bold">14:23 UTC</text>
+<text x="590.9" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">触发连接上限</text>
+<text x="590.9" y="362.6" font-size="13" fill="#646A73">防内存过载拒连，错误率升高</text>
+<line x1="880" y1="249" x2="880" y2="229" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="761.5" y="128" width="236.9" height="101" rx="12" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="milestone"/>
+<circle cx="880" cy="257" r="7" fill="#3370FF" stroke="#FFFFFF" stroke-width="2"/>
+<text x="777.5" y="156.6" font-size="13" fill="#245BDB" font-weight="bold">15:04 UTC</text>
+<text x="777.5" y="184.1" font-size="16" fill="#1F2329" font-weight="bold">新实例上线分流</text>
+<text x="777.5" y="205.6" font-size="13" fill="#646A73">14:59 扩容后新实例接流</text>
+<line x1="1066.7" y1="265" x2="1066.7" y2="285" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<rect x="923.1" y="285" width="236.9" height="101" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
+<circle cx="1066.7" cy="257" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
+<text x="939.1" y="313.6" font-size="13" fill="#2EA121" font-weight="bold">15:16 UTC</text>
+<text x="939.1" y="341.1" font-size="16" fill="#1F2329" font-weight="bold">流量恢复正常</text>
+<text x="939.1" y="362.6" font-size="13" fill="#646A73">历时 68 分钟全部平复</text>
+<text x="40" y="426" font-size="12" fill="#646A73" data-role="source">来源：HubSpot Incident Report: August 27, 2024 (UTC 时间)</text>
+</svg>

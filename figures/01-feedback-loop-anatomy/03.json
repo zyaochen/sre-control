@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "从负载上升到新副本接流量，最坏约 115 秒",
+  "subtitle": "HPA 扩容链路各段时延按最坏情况相加；HPA 同步周期和就绪探针周期是默认值，metrics-server 采集周期取官方部署清单的 15 s（程序默认 60 s），中间两段是示意值",
+  "source": "来源：metrics-server README、Kubernetes HPA 文档与 Pod API 参考；本文 calc/01.py",
+  "rows": [
+    {"label": "metrics-server 采集周期", "value": 15},
+    {"label": "HPA 同步周期", "value": 15},
+    {"label": "调度与拉镜像", "value": 30, "note": "示意", "tone": "contrast"},
+    {"label": "应用启动", "value": 45, "note": "示意", "tone": "contrast"},
+    {"label": "就绪探针周期", "value": 10}
+  ],
+  "unit": " s"
+}

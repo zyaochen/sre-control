@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">数据和开关几秒到几分钟传遍全网，叫停要几十分钟以上</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 4 章中四起推送类事故的传播与叫停；数字取自原篇</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">事故</text>
+<text x="405.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">传播</text>
+<text x="661.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">叫停或恢复</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">Cloudflare 2025-12-05</text>
+<text x="405.2" y="204.3" font-size="14" fill="#1F2329">1 分钟传遍全网</text>
+<text x="661.4" y="204.3" font-size="14" fill="#1F2329">影响约 25 分钟</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">Google Cloud 2025-06-12</text>
+<text x="405.2" y="246.3" font-size="14" fill="#1F2329">几秒复制到全球</text>
+<text x="661.4" y="246.3" font-size="14" fill="#1F2329">红色按钮 40 分钟；us-central1 约 2 小时 40 分钟</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">CrowdStrike 2024-07-19</text>
+<text x="405.2" y="288.3" font-size="14" fill="#1F2329">04:09 开始推送</text>
+<text x="661.4" y="288.3" font-size="14" fill="#1F2329">05:27 撤回，历时 78 分钟</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">Cloudflare 2025-11-18</text>
+<text x="405.2" y="330.3" font-size="14" fill="#1F2329">每 5 分钟生成一次</text>
+<text x="661.4" y="330.3" font-size="14" fill="#1F2329">176 分钟后停止生成</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：各运营方官方复盘，经 CTL-13、CTL-16 转述</text>
+</svg>

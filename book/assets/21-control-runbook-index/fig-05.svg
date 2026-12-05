@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 446" width="1200" height="446">
+<rect x="0" y="0" width="1200" height="446" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">触发都很小，维持效应把影响拖到数小时</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">第 3 章中五起事故的触发、影响时长与维持机制；时长取自原篇</text>
+<rect x="40" y="128" width="1120" height="254" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">事故</text>
+<text x="354.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">触发</text>
+<text x="629.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">影响时长</text>
+<text x="869.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">维持机制</text>
+<text x="58" y="197.9" font-size="14" fill="#1F2329">Facebook 2010</text>
+<text x="354.5" y="197.9" font-size="14" fill="#1F2329">一个配置值被判无效</text>
+<text x="629.8" y="197.9" font-size="14" fill="#1F2329">约 2.5 小时</text>
+<text x="869.1" y="197.9" font-size="14" fill="#1F2329">自动修复删缓存键</text>
+<text x="58" y="239.9" font-size="14" fill="#1F2329">DynamoDB 2015</text>
+<text x="354.5" y="239.9" font-size="14" fill="#1F2329">短暂网络中断</text>
+<text x="629.8" y="239.9" font-size="14" fill="#1F2329">4 小时 51 分钟</text>
+<text x="869.1" y="239.9" font-size="14" fill="#1F2329">成员数据重试</text>
+<text x="58" y="281.9" font-size="14" fill="#1F2329">AWS 2021</text>
+<text x="354.5" y="281.9" font-size="14" fill="#1F2329">一次扩容自动化</text>
+<text x="629.8" y="281.9" font-size="14" fill="#1F2329">6 小时 52 分钟</text>
+<text x="869.1" y="281.9" font-size="14" fill="#1F2329">连接与重试压垮网络设备</text>
+<text x="58" y="323.9" font-size="14" fill="#1F2329">Discord 2026</text>
+<text x="354.5" y="323.9" font-size="14" fill="#1F2329">会话限额未重调</text>
+<text x="629.8" y="323.9" font-size="14" fill="#1F2329">3 小时 17 分钟</text>
+<text x="869.1" y="323.9" font-size="14" fill="#1F2329">无界邮箱堵住续约</text>
+<text x="58" y="365.9" font-size="14" fill="#1F2329">GitHub 2026-08-17</text>
+<text x="354.5" y="365.9" font-size="14" fill="#1F2329">边车并发触顶</text>
+<text x="629.8" y="365.9" font-size="14" fill="#1F2329">7 小时 35 分钟</text>
+<text x="869.1" y="365.9" font-size="14" fill="#1F2329">认证重试放大</text>
+<text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：各运营方官方复盘，经 CTL-03、CTL-06、CTL-07 转述</text>
+</svg>

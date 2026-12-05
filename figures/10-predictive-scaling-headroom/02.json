@@ -1,0 +1,22 @@
+{
+  "type": "timeline",
+  "title": "按 70% 目标利用率留的余量在第 171 秒用完，新副本第 280 秒才到",
+  "subtitle": "示意算例：基线 4,000 req/s，每分钟爬升 600 req/s，HPA 容忍度 10%，冷启动 240 s；红色是新容量到位前 109 s 的过载段（首批副本只够 6,286 req/s，爬坡若持续，过载还会延续）",
+  "source": "来源：本文 calc/10.py 第 1 章算例（示意参数）",
+  "axis": {"min": 0, "max": 300, "ticks": [0, 40, 100, 171, 220, 280], "unit": " s"},
+  "lanes": [
+    {"label": "现有容量", "spans": [
+      {"start": 0, "end": 171, "text": "余量 1,714 req/s 被吃掉", "tone": "good"},
+      {"start": 171, "end": 280, "text": "过载 109 s", "tone": "risk", "emph": true}
+    ]},
+    {"label": "控制器", "spans": [
+      {"start": 0, "end": 40, "text": "死区内不动作", "tone": "base", "dashed": true},
+      {"start": 40, "end": 280, "text": "已下单，等待冷启动 240 s", "tone": "contrast"}
+    ]}
+  ],
+  "markers": [
+    {"at": 40, "label": "负载 4,400 触发扩容", "tone": "base"},
+    {"at": 171, "label": "负载达 5,714 饱和", "tone": "risk"},
+    {"at": 280, "label": "新副本就绪，负载 6,800", "tone": "main"}
+  ]
+}

@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 638" width="1200" height="638">
+<rect x="0" y="0" width="1200" height="638" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">下游容量跌至 20 时 Gradient 快降而 Vegas 慢退</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意仿真（calc/05.py）：无载 RTT 20 ms，第 13–24 拍真实 BDP 从 50 降至 20，第 25 拍恢复</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">Vegas 在稳态死区内保持 55 无抖动，但降容期每拍仅减 1；Gradient 在 12 拍内从 71 压至 35</text>
+<text x="40" y="210" font-size="12" fill="#646A73">并发上限 L</text>
+<line x1="72.4" y1="522" x2="1056.1" y2="522" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="526" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="447" x2="1056.1" y2="447" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="451" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="372" x2="1056.1" y2="372" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="376" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="297" x2="1056.1" y2="297" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="301" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="72.4" y1="222" x2="1056.1" y2="222" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="226" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<text x="72.4" y="544" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="161.8" y="544" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="251.2" y="544" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="340.7" y="544" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="430.1" y="544" font-size="12" fill="#646A73" text-anchor="middle">14</text>
+<text x="519.5" y="544" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="608.9" y="544" font-size="12" fill="#646A73" text-anchor="middle">19</text>
+<text x="698.4" y="544" font-size="12" fill="#646A73" text-anchor="middle">22</text>
+<text x="787.8" y="544" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="877.2" y="544" font-size="12" fill="#646A73" text-anchor="middle">28</text>
+<text x="966.6" y="544" font-size="12" fill="#646A73" text-anchor="middle">32</text>
+<text x="1056.1" y="544" font-size="12" fill="#646A73" text-anchor="middle">36</text>
+<text x="564.2" y="568" font-size="12" fill="#646A73" text-anchor="middle">采样窗口（拍）</text>
+<polyline points="72.4,447 161.8,379.5 251.2,282 340.7,255.8 430.1,293.2 519.5,327 608.9,364.5 698.4,383.2 787.8,390.8 877.2,300.8 966.6,255.8 1056.1,255.8" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="72.4" cy="447" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="80.4" y="467" font-size="12" fill="#245BDB" font-weight="bold">20</text>
+<circle cx="161.8" cy="379.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="169.8" y="399.5" font-size="12" fill="#245BDB" font-weight="bold">38</text>
+<circle cx="251.2" cy="282" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="251.2" y="270" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">64</text>
+<circle cx="340.7" cy="255.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="340.7" y="243.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">71</text>
+<circle cx="430.1" cy="293.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="430.1" y="281.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">61</text>
+<circle cx="519.5" cy="327" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="519.5" y="315" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">52</text>
+<circle cx="608.9" cy="364.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="608.9" y="386.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">42</text>
+<circle cx="698.4" cy="383.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="698.4" y="371.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">37</text>
+<circle cx="787.8" cy="390.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="779.8" y="380.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">35</text>
+<circle cx="877.2" cy="300.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="877.2" y="288.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">59</text>
+<circle cx="966.6" cy="255.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="966.6" y="243.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">71</text>
+<circle cx="1056.1" cy="255.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,447 161.8,357 251.2,315.8 340.7,315.8 430.1,323.2 519.5,330.8 608.9,342 698.4,353.2 787.8,360.8 877.2,315.8 966.6,315.8 1056.1,315.8" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="72.4" cy="447" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="161.8" cy="357" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="251.2" cy="315.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="340.7" cy="315.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="430.1" cy="323.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="519.5" cy="330.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="608.9" cy="342" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="698.4" cy="353.2" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="787.8" cy="360.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="877.2" cy="315.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="966.6" cy="315.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="1056.1" cy="315.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,447 161.8,387 251.2,327 340.7,267 430.1,379.5 519.5,402 608.9,402 698.4,402 787.8,417 877.2,357 966.6,297 1056.1,237" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="447" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="161.8" cy="387" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="251.2" cy="327" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="340.7" cy="267" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="430.1" cy="379.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="519.5" cy="402" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="608.9" cy="402" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="698.4" cy="402" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="787.8" cy="417" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="877.2" cy="357" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="966.6" cy="297" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="1056.1" cy="237" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1068.1" y="241.5" font-size="13" fill="#646A73" font-weight="bold">AIMD</text>
+<text x="1068.1" y="272" font-size="13" fill="#245BDB" font-weight="bold">Gradient</text>
+<text x="1068.1" y="288" font-size="12" fill="#245BDB">71</text>
+<text x="1068.1" y="320.2" font-size="13" fill="#D46B08" font-weight="bold">Vegas</text>
+<text x="40" y="614" font-size="12" fill="#646A73" data-role="source">来源：按 Netflix VegasLimit / GradientLimit 与 AIMD 控制律复算（calc/05.py）</text>
+</svg>

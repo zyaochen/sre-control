@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">时间点相关时，名义 2% 的误判变成 17.2%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">两臂各 60 个按分钟聚合的点，版本无差异；Mann-Whitney 按 98% 置信水平判定，相邻点相关系数 ρ 取不同值</text>
+<text x="187.2" y="182.1" font-size="14" fill="#1F2329" text-anchor="end">ρ = 0（点相互独立）</text>
+<rect x="201.2" y="163.2" width="958.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="201.2" y="163.2" width="42.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="251.5" y="181.7" font-size="13" fill="#2EA121" font-weight="bold">2.1%</text>
+<text x="187.2" y="224.1" font-size="14" fill="#1F2329" text-anchor="end">ρ = 0.5</text>
+<rect x="201.2" y="205.2" width="958.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="201.2" y="205.2" width="346.1" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="555.3" y="223.7" font-size="13" fill="#D83931" font-weight="bold">17.2%</text>
+<text x="187.2" y="266.1" font-size="14" fill="#1F2329" text-anchor="end">ρ = 0.8</text>
+<rect x="201.2" y="247.2" width="958.8" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="201.2" y="247.2" width="887.5" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1096.7" y="265.7" font-size="13" fill="#D83931" font-weight="bold">44.1%</text>
+<line x1="241.4" y1="157.2" x2="241.4" y2="281.2" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="241.4" y="299.2" font-size="12" fill="#646A73" text-anchor="middle">名义 2%</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/15.py 蒙特卡洛（示意参数，4,000 次）</text>
+</svg>

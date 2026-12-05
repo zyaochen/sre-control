@@ -1,0 +1,14 @@
+{
+  "type": "bars",
+  "title": "全服务口径下，20% 权重的金丝雀要错 24.6% 才触发",
+  "subtitle": "示意：查询覆盖新旧两个版本、成功率阈值 95%、稳定版本错误率 0.1%；数值为让检查失败所需的金丝雀错误率",
+  "source": "来源：本文算例 calc/14.py；阈值取自 Argo Rollouts 文档 Analysis 示例",
+  "rows": [
+    {"label": "权重 5%", "value": 98.1, "tone": "risk"},
+    {"label": "权重 10%", "value": 49.1},
+    {"label": "权重 20%", "value": 24.6},
+    {"label": "权重 40%", "value": 12.4},
+    {"label": "权重 80%", "value": 6.2}
+  ],
+  "unit": "%"
+}

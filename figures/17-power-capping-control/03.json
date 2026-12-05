@@ -1,0 +1,15 @@
+{
+ "type": "table",
+ "title": "封顶回路的端到端时延，要落在被保护设备撑得住的时间以内",
+ "subtitle": "各系统论文给出的设备耐受时间与控制回路时延；后两行不动用过载区，直接把阈值放在限值以下",
+ "source": "来源：Dynamo、CapMaestro、Flex、Kumbhare ATC 2021、Thunderbolt、Sakalkar ASPLOS 2020",
+ "columns": ["系统", "被保护对象与过载", "设备能撑多久", "回路端到端"],
+ "rows": [
+  ["Dynamo", "MSB 过载约 5%", "最快 120 s 跳闸", "设计目标 10 s"],
+  ["CapMaestro", "一路失电后 160%", "UL 489 至少 30 s", "8 s + 6 s = 14 s"],
+  ["Flex", "UPS 带载 133%", "10 s", {"text": "1.5 s + 2 s = 3.5 s", "tone": "good"}],
+  ["Azure 机箱", "叶子 PDU 7 倍", "2 s", "RAPL 小于 2 s"],
+  ["Thunderbolt", "不动用过载区", "阈值 98%", "预算 5 s"],
+  ["Google MVPP", "不动用过载区", "阈值 98%", "预算 4 s"]
+ ]
+}

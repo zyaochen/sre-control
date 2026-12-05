@@ -1,0 +1,45 @@
+{
+  "type": "milestones",
+  "title": "HubSpot 2024-08-27：健康检查阻塞引发 11 倍连接冲击",
+  "subtitle": "更新路径短暂阻塞健康检查响应，误摘除部分实例后把存活负载均衡推入拥塞崩溃",
+  "source": "来源：HubSpot Incident Report: August 27, 2024 (UTC 时间)",
+  "items": [
+    {
+      "when": "14:08 UTC",
+      "title": "检查响应变慢",
+      "lines": ["常规更新阻塞健康检查"],
+      "tone": "base"
+    },
+    {
+      "when": "14:18 UTC",
+      "title": "误判并摘除实例",
+      "lines": ["自动检测将部分实例标为不健康"],
+      "tone": "risk"
+    },
+    {
+      "when": "14:19 UTC",
+      "title": "11 倍连接冲击",
+      "lines": ["存活实例连接数达峰值 11 倍"],
+      "tone": "risk",
+      "now": true
+    },
+    {
+      "when": "14:23 UTC",
+      "title": "触发连接上限",
+      "lines": ["防内存过载拒连，错误率升高"],
+      "tone": "contrast"
+    },
+    {
+      "when": "15:04 UTC",
+      "title": "新实例上线分流",
+      "lines": ["14:59 扩容后新实例接流"],
+      "tone": "main"
+    },
+    {
+      "when": "15:16 UTC",
+      "title": "流量恢复正常",
+      "lines": ["历时 68 分钟全部平复"],
+      "tone": "good"
+    }
+  ]
+}

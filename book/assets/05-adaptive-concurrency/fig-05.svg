@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 638" width="1200" height="638">
+<rect x="0" y="0" width="1200" height="638" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">过载期直接重置基线会让并发上限在 6 轮内漂到 305</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意仿真（calc/05.py）：真实 BDP=20、无载 RTT 20 ms、持续过载到达 200 并发下的基线重置对比</text>
+<rect x="40" y="128" width="1120" height="46" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="callout"/>
+<rect x="40" y="128" width="4" height="46" rx="2" fill="#FF8800"/>
+<text x="60" y="155.9" font-size="14" fill="#D46B08" font-weight="bold">结论：</text>
+<text x="114.4" y="155.9" font-size="14" fill="#1F2329">每一轮带载重置都把上一轮排队后的高 RTT 记作新无载基线，形成基线抬高与上限扩张的正反馈</text>
+<text x="40" y="210" font-size="12" fill="#646A73">并发上限 L</text>
+<line x1="79.6" y1="522" x2="978" y2="522" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="526" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="447" x2="978" y2="447" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="451" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="372" x2="978" y2="372" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="376" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="79.6" y1="297" x2="978" y2="297" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="301" font-size="12" fill="#646A73" text-anchor="end">300</text>
+<line x1="79.6" y1="222" x2="978" y2="222" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="226" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<text x="79.6" y="544" font-size="12" fill="#646A73" text-anchor="middle">初始</text>
+<text x="229.3" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置1</text>
+<text x="379.1" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置2</text>
+<text x="528.8" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置3</text>
+<text x="678.5" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置4</text>
+<text x="828.3" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置5</text>
+<text x="978" y="544" font-size="12" fill="#646A73" text-anchor="middle">重置6</text>
+<text x="528.8" y="568" font-size="12" fill="#646A73" text-anchor="middle">周期性基线重置轮次</text>
+<polygon points="79.6,499.5 229.3,489.8 379.1,476.2 528.8,459 678.5,435.8 828.3,405.8 978,293.2 978,522 79.6,522" fill="#FEF1F1" fill-opacity="0.6"/>
+<polyline points="79.6,499.5 229.3,489.8 379.1,476.2 528.8,459 678.5,435.8 828.3,405.8 978,293.2" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="499.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="489.5" font-size="12" fill="#D83931" font-weight="bold">30</text>
+<circle cx="229.3" cy="489.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="229.3" y="477.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">43</text>
+<circle cx="379.1" cy="476.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="379.1" y="464.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">61</text>
+<circle cx="528.8" cy="459" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="528.8" y="447" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">84</text>
+<circle cx="678.5" cy="435.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="678.5" y="423.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">115</text>
+<circle cx="828.3" cy="405.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="828.3" y="427.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">155</text>
+<circle cx="978" cy="293.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,499.5 229.3,499.5 379.1,499.5 528.8,499.5 678.5,499.5 828.3,499.5 978,499.5" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="229.3" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="379.1" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="387.1" y="489.5" font-size="12" fill="#2EA121" font-weight="bold">30</text>
+<circle cx="528.8" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="528.8" y="487.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">30</text>
+<circle cx="678.5" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="678.5" y="487.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">30</text>
+<circle cx="828.3" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="828.3" y="487.5" font-size="12" fill="#2EA121" font-weight="bold" text-anchor="middle">30</text>
+<circle cx="978" cy="499.5" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="990" y="294.2" font-size="13" fill="#D83931" font-weight="bold">带载直接重置基线</text>
+<text x="990" y="310.2" font-size="12" fill="#D83931">305</text>
+<text x="990" y="500.5" font-size="13" fill="#2EA121" font-weight="bold">排空或协方差保护重置</text>
+<text x="990" y="516.5" font-size="12" fill="#2EA121">30</text>
+<text x="970" y="283.2" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">RTT 升至 200 ms</text>
+<text x="40" y="614" font-size="12" fill="#646A73" data-role="source">来源：按 Uber Cinnamon 过载漂移机制 [18] 与 Envoy 梯度公式复算（calc/05.py）</text>
+</svg>

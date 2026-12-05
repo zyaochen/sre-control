@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两个控制器各用增益 0.4，叠加后越过 0.618 的上限</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同一个被控量、时延 2 拍、第 0 拍出现幅度 1 的扰动；纵轴是偏差</text>
+<text x="40" y="140" font-size="12" fill="#646A73">偏差</text>
+<line x1="79.8" y1="452" x2="924.3" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.8" y="456" font-size="12" fill="#646A73" text-anchor="end">-10</text>
+<line x1="79.8" y1="377" x2="924.3" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="381" font-size="12" fill="#646A73" text-anchor="end">-5</text>
+<line x1="79.8" y1="302" x2="924.3" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="306" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.8" y1="227" x2="924.3" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="231" font-size="12" fill="#646A73" text-anchor="end">5</text>
+<line x1="79.8" y1="152" x2="924.3" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.8" y="156" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<text x="79.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="136.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="192.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="248.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="305" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="361.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="417.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="473.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">14</text>
+<text x="530.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="586.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">18</text>
+<text x="642.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="699.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">22</text>
+<text x="755.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="811.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">26</text>
+<text x="868" y="474" font-size="12" fill="#646A73" text-anchor="middle">28</text>
+<text x="924.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="502.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">控制周期（拍）</text>
+<polyline points="79.8,287 136.1,287 192.4,299 248.7,308.6 305,308.6 361.3,302.9 417.6,298.6 473.9,299 530.2,301.9 586.5,303.6 642.8,303.4 699.1,302 755.4,301.1 811.7,301.4 868,302 924.3,302.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.8" cy="287" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="136.1" cy="287" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="192.4" cy="299" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="248.7" cy="308.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="305" cy="308.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="361.3" cy="302.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="417.6" cy="298.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="473.9" cy="299" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="530.2" cy="301.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="586.5" cy="303.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="642.8" cy="303.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="699.1" cy="302" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="755.4" cy="301.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="811.7" cy="301.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="868" cy="302" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="924.3" cy="302.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.8,287 136.1,287 192.4,311 248.7,325.4 305,301.4 361.3,269.8 417.6,285.6 473.9,336.9 530.2,342.4 586.5,276.1 642.8,233.8 699.1,301.1 755.4,393.6 811.7,351.5 868,204.2 924.3,183.8" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.8" cy="287" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="136.1" cy="287" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="192.4" cy="311" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="248.7" cy="325.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="305" cy="301.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="361.3" cy="269.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="417.6" cy="285.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="473.9" cy="336.9" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="530.2" cy="342.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="586.5" cy="276.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="642.8" cy="233.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="699.1" cy="301.1" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="755.4" cy="393.6" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="811.7" cy="351.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="868" cy="204.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="924.3" cy="183.8" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="79.8,287 136.1,287 192.4,299 248.7,308.6 305,308.6 361.3,302.9 417.6,296 473.9,297.4 530.2,302.3 586.5,305 642.8,304.1 699.1,300.4 755.4,299.8 811.7,301.4 868,302.9 924.3,303.1" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.8" cy="287" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="136.1" cy="287" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="192.4" cy="299" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="248.7" cy="308.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="305" cy="308.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="361.3" cy="302.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="417.6" cy="296" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="473.9" cy="297.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="530.2" cy="302.3" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="586.5" cy="305" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="642.8" cy="304.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="699.1" cy="300.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="755.4" cy="299.8" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="811.7" cy="301.4" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="868" cy="302.9" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="924.3" cy="303.1" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="936.3" y="188.3" font-size="13" fill="#D83931" font-weight="bold">两个同频，0.4 + 0.4</text>
+<text x="936.3" y="306.9" font-size="13" fill="#245BDB" font-weight="bold">单个，K = 0.4</text>
+<text x="936.3" y="326.9" font-size="13" fill="#2EA121" font-weight="bold">第二个每 10 拍动一次</text>
+<text x="916.3" y="173.8" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">第 30 拍 7.88</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/04.py（示意参数），稳定界见 CTL-01 第 2.2 节</text>
+</svg>

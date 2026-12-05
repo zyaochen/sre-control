@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">1 分钟一次撤销，第 3 次越过 2,000，第 31 分钟才恢复</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每次撤销加 1,000，半衰期 15 min；超过抑制阈值 2,000 后停用，衰减到重用阈值 750 以下才恢复</text>
+<text x="40" y="140" font-size="12" fill="#646A73">惩罚值</text>
+<line x1="90.6" y1="452" x2="966.9" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="352" x2="966.9" y2="352" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="356" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<line x1="90.6" y1="252" x2="966.9" y2="252" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="256" font-size="12" fill="#646A73" text-anchor="end">2,000</text>
+<line x1="90.6" y1="152" x2="966.9" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">3,000</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<text x="149.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">2</text>
+<text x="207.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">4</text>
+<text x="265.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">6</text>
+<text x="324.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">8</text>
+<text x="382.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="441.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">12</text>
+<text x="499.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">14</text>
+<text x="558" y="474" font-size="12" fill="#646A73" text-anchor="middle">16</text>
+<text x="616.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">18</text>
+<text x="674.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="733.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">22</text>
+<text x="791.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">24</text>
+<text x="850.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">26</text>
+<text x="908.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">28</text>
+<text x="966.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">30</text>
+<text x="528.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">时间 (min)</text>
+<polyline points="90.6,352 149.1,165.3 207.5,190.6 265.9,213.7 324.3,234.8 382.7,253.9 441.2,271.4 499.6,287.4 558,301.9 616.4,315.1 674.8,327.2 733.3,338.2 791.7,348.3 850.1,357.4 908.5,365.8 966.9,373.4" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="352" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="149.1" cy="165.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="207.5" cy="190.6" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="265.9" cy="213.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="324.3" cy="234.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="382.7" cy="253.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="441.2" cy="271.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="499.6" cy="287.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="558" cy="301.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="616.4" cy="315.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="674.8" cy="327.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="733.3" cy="338.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="791.7" cy="348.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="850.1" cy="357.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="908.5" cy="365.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="966.9" cy="373.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,252 149.1,252 207.5,252 265.9,252 324.3,252 382.7,252 441.2,252 499.6,252 558,252 616.4,252 674.8,252 733.3,252 791.7,252 850.1,252 908.5,252 966.9,252" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="149.1" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="207.5" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="265.9" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="324.3" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="382.7" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="441.2" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="499.6" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="558" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="616.4" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="674.8" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="733.3" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="791.7" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="850.1" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="908.5" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="966.9" cy="252" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,377 149.1,377 207.5,377 265.9,377 324.3,377 382.7,377 441.2,377 499.6,377 558,377 616.4,377 674.8,377 733.3,377 791.7,377 850.1,377 908.5,377 966.9,377" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="90.6" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="149.1" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="207.5" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="265.9" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="324.3" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="382.7" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="441.2" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="499.6" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="558" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="616.4" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="674.8" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="733.3" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="791.7" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="850.1" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="908.5" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="966.9" cy="377" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<text x="978.9" y="256.5" font-size="13" fill="#D83931" font-weight="bold">抑制阈值 2,000</text>
+<text x="978.9" y="377.9" font-size="13" fill="#245BDB" font-weight="bold">惩罚值</text>
+<text x="978.9" y="397.9" font-size="13" fill="#2EA121" font-weight="bold">重用阈值 750</text>
+<text x="958.9" y="393.4" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">786，仍在抑制中</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：RFC 2439 算法，参数取 RFC 7196 表 1 所列 Cisco 默认值；本文 calc/04.py</text>
+</svg>

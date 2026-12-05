@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">毒丸只命中 1% 的实例时，20 台金丝雀只有 18.2% 的把握</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">金丝雀里至少一台触发毒丸的概率 1−(1−q)^n；q 是会触发的实例比例，横轴为对数间隔</text>
+<text x="40" y="140" font-size="12" fill="#646A73">至少一台触发的概率（%）</text>
+<line x1="79.6" y1="452" x2="1012.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1012.5" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1012.5" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1012.5" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1012.5" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1012.5" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="235.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="390.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="546" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="701.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="857" y="474" font-size="12" fill="#646A73" text-anchor="middle">1000</text>
+<text x="1012.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">3000</text>
+<text x="546" y="498" font-size="12" fill="#646A73" text-anchor="middle">金丝雀实例数 n</text>
+<polyline points="79.6,422 235.1,329 390.6,188.6 546,152 701.5,152 857,152 1012.5,152" fill="none" stroke="#34C724" stroke-width="2.5"/>
+<circle cx="79.6" cy="422" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="235.1" cy="329" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="390.6" cy="188.6" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="546" cy="152" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="701.5" cy="152" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="152" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<circle cx="1012.5" cy="152" r="4" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,449 235.1,437.3 390.6,397.4 546,261.8 701.5,166.7 857,152 1012.5,152" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="449" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="235.1" cy="437.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="390.6" cy="397.4" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="546" cy="261.8" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="701.5" cy="166.7" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="1012.5" cy="152" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,451.7 235.1,450.5 390.6,446 546,423.5 701.5,374.3 857,262.4 1012.5,167" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="451.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="235.1" cy="450.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="390.6" cy="446" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="546" cy="423.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="701.5" cy="374.3" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="857" cy="262.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="1012.5" cy="167" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1024.5" y="156.5" font-size="13" fill="#2EA121" font-weight="bold">q = 10%</text>
+<text x="1024.5" y="176.5" font-size="13" fill="#245BDB" font-weight="bold">q = 1%</text>
+<text x="1024.5" y="196.5" font-size="13" fill="#D83931" font-weight="bold">q = 0.1%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文第 2 章算例</text>
+</svg>

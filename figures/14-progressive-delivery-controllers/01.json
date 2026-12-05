@@ -1,0 +1,14 @@
+{
+  "type": "cycle",
+  "title": "发布控制器按周期查指标，失败够数就把权重归零",
+  "subtitle": "Argo Rollouts 与 Flagger 是同一条回路：执行器是流量权重，传感器是一条指标查询",
+  "source": "来源：Argo Rollouts 与 Flagger 官方文档；本文第 1 章",
+  "center": "金丝雀权重",
+  "steps": [
+    {"title": "设权重", "sub": "setWeight 或 stepWeight", "tone": "base"},
+    {"title": "等一个周期", "sub": "pause 或 interval", "tone": "base"},
+    {"title": "查指标", "sub": "窗口内成功率与时延", "tone": "base"},
+    {"title": "判定", "sub": "失败计数是否到上限", "tone": "risk", "emph": true},
+    {"title": "推进或中止", "sub": "中止即权重归零", "tone": "base"}
+  ]
+}

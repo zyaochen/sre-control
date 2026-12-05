@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 576" width="1200" height="576">
+<rect x="0" y="0" width="1200" height="576" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">两类触发乘两类放大，组合出亚稳态的四种形态</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">横轴是触发改变了负载还是容量，纵轴是维持效应放大负载还是压低容量；格内是 OSDI 2022 的复现或案例</text>
+<rect x="115.1" y="152" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="135.1" y="192.3" font-size="18" fill="#646A73" font-weight="bold">突增后重试</text>
+<circle cx="139.1" cy="221" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="225.9" font-size="14" fill="#1F2329">流量峰值触发超时</text>
+<circle cx="139.1" cy="243" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="247.9" font-size="14" fill="#1F2329">重试放大负载</text>
+<rect x="643.6" y="152" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="663.6" y="192.3" font-size="18" fill="#646A73" font-weight="bold">降速后重试</text>
+<circle cx="667.6" cy="221" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="225.9" font-size="14" fill="#1F2329">主节点 CPU 减少 80%</text>
+<circle cx="667.6" cy="243" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="247.9" font-size="14" fill="#1F2329">MongoDB 复现</text>
+<rect x="115.1" y="314" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="135.1" y="354.3" font-size="18" fill="#646A73" font-weight="bold">突增后 GC</text>
+<circle cx="139.1" cy="383" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="387.9" font-size="14" fill="#1F2329">峰值压测拉长队列</text>
+<circle cx="139.1" cy="405" r="3" fill="#BBBFC4"/>
+<text x="151.1" y="409.9" font-size="14" fill="#1F2329">GC 吃掉处理能力</text>
+<rect x="643.6" y="314" width="516.4" height="150" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="quadrant"/>
+<text x="663.6" y="354.3" font-size="18" fill="#646A73" font-weight="bold">缓存失效回源</text>
+<circle cx="667.6" cy="383" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="387.9" font-size="14" fill="#1F2329">热点键被删</text>
+<circle cx="667.6" cy="405" r="3" fill="#BBBFC4"/>
+<text x="679.6" y="409.9" font-size="14" fill="#1F2329">回源超时填不回缓存</text>
+<polyline points="93.1,464 93.1,162" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="87.1,162 93.1,152 99.1,162" fill="#8F959E"/>
+<text x="93.1" y="142" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">维持效应</text>
+<text x="83.1" y="176" font-size="13" fill="#646A73" text-anchor="end">放大负载</text>
+<text x="83.1" y="456" font-size="13" fill="#646A73" text-anchor="end">压低容量</text>
+<polyline points="115.1,484 1150,484" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1150,478 1160,484 1150,490" fill="#8F959E"/>
+<text x="115.1" y="506" font-size="13" fill="#646A73">负载突增</text>
+<text x="1160" y="506" font-size="13" fill="#646A73" text-anchor="end">容量下降</text>
+<text x="637.6" y="506" font-size="13" fill="#1F2329" font-weight="bold" text-anchor="middle">触发类型</text>
+<text x="40" y="552" font-size="12" fill="#646A73" data-role="source">来源：Huang 等 OSDI 2022 第 3.4 节与第 4–5 节</text>
+</svg>

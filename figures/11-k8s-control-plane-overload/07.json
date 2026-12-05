@@ -1,0 +1,43 @@
+{
+ "type": "table",
+ "title": "按大小计席后，大 LIST 并发从 24 个降到 6 个",
+ "subtitle": "workload-low 245 席内，一个 400 MiB 的 LIST（51,200 个 8 KiB Pod），每个耗时 2 s（示意）",
+ "source": "来源：list_work_estimator.go、config.go（v1.37.0）与 calc/11.py",
+ "columns": [
+  "估算方式",
+  "走 etcd",
+  "走缓存",
+  "并发上限",
+  "内存上限",
+  "5,000 次重列"
+ ],
+ "rows": [
+  [
+   "按对象数（1.34 前）",
+   "10 席",
+   "10 席",
+   "24",
+   {
+    "text": "46.88 GiB",
+    "tone": "risk"
+   },
+   "416.7 s"
+  ],
+  [
+   "按大小（1.34 起默认）",
+   "37 席",
+   "10 席",
+   "6",
+   {
+    "text": "11.72 GiB",
+    "tone": "good"
+   },
+   {
+    "text": "1666.7 s",
+    "tone": "contrast"
+   }
+  ]
+ ],
+ "highlight_row": 1,
+ "tone": "main"
+}

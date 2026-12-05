@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 430" width="1200" height="430">
+<rect x="0" y="0" width="1200" height="430" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">正文 18 份清单共 214 项，护栏阶段有两篇待写</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">按阶段统计 Runbook 中 - [ ] 开头的检查项；索引卷含本篇与 CTL-22</text>
+<text x="243.8" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">控制论底座 CTL-01–04</text>
+<rect x="257.8" y="128" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="128" width="716.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="982.5" y="146.5" font-size="13" fill="#646A73">48 项</text>
+<text x="243.8" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">过载与准入 CTL-05–08</text>
+<rect x="257.8" y="170" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="170" width="686.9" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="952.6" y="188.5" font-size="13" fill="#646A73">46 项</text>
+<text x="991.9" y="188.5" font-size="13" fill="#646A73">· CTL-06 为 10 项</text>
+<text x="243.8" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">伸缩与编排 CTL-09–12</text>
+<rect x="257.8" y="212" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="212" width="716.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="982.5" y="230.5" font-size="13" fill="#646A73">48 项</text>
+<text x="243.8" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">变更控制 CTL-13–16</text>
+<rect x="257.8" y="254" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="254" width="716.7" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="982.5" y="272.5" font-size="13" fill="#646A73">48 项</text>
+<text x="243.8" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">算力与流量护栏 CTL-17、20</text>
+<rect x="257.8" y="296" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="296" width="358.4" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="624.1" y="314.5" font-size="13" fill="#D46B08" font-weight="bold">24 项</text>
+<text x="670.5" y="314.5" font-size="13" fill="#646A73">· CTL-18/19 待写</text>
+<text x="243.8" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">索引卷 CTL-21、22</text>
+<rect x="257.8" y="338" width="902.2" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="257.8" y="338" width="358.4" height="28" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="624.1" y="356.5" font-size="13" fill="#245BDB" font-weight="bold">24 项</text>
+<text x="40" y="406" font-size="12" fill="#646A73" data-role="source">来源：第 1.1 节计数脚本在仓库内的实测输出</text>
+</svg>

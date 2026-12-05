@@ -1,0 +1,50 @@
+{
+  "type": "milestones",
+  "title": "前端循环调用叠无抖动重连，令授权服务持续过载",
+  "subtitle": "Cloudflare 2025-09-12 控制台与 API 故障时间线（UTC，外部影响历时 75 分钟）",
+  "source": "来源：Cloudflare 官方事故复盘 (Lianza & Madruga, 2025-09)",
+  "items": [
+    {
+      "when": "16:32",
+      "title": "控制台新版本发布",
+      "lines": ["useEffect 依赖缺陷", "重复调 /organizations"],
+      "tone": "base"
+    },
+    {
+      "when": "17:50",
+      "title": "Tenant API 部署",
+      "lines": ["新版后端滚动上线", "7 分钟后容量打满"],
+      "tone": "contrast"
+    },
+    {
+      "when": "17:57",
+      "title": "授权过载影响开始",
+      "lines": ["众多 API 返回 5xx", "重试与新请求混杂难辨"],
+      "tone": "risk"
+    },
+    {
+      "when": "18:17",
+      "title": "扩容仍遭重连惊群",
+      "lines": ["API 回升至 98% 可用", "重启遭无抖动同步重连"],
+      "tone": "contrast"
+    },
+    {
+      "when": "18:58",
+      "title": "错误修补二次冲击",
+      "lines": ["移除报错代码路径失误", "API 可用性再度下滑"],
+      "tone": "risk"
+    },
+    {
+      "when": "19:01",
+      "title": "下发临时限流止血",
+      "lines": ["发布临时限流规则", "减轻 Tenant API 流量"],
+      "tone": "main"
+    },
+    {
+      "when": "19:12",
+      "title": "回滚变更全面恢复",
+      "lines": ["历时 75 分钟恢复稳定", "补随机退避与重试遥测"],
+      "tone": "good"
+    }
+  ]
+}

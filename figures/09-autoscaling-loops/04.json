@@ -1,0 +1,88 @@
+{
+ "type": "sequence",
+ "title": "KEDA 只管 0 与 1 的切换，1 到 N 交给 HPA",
+ "subtitle": "ScaledObject 生成一个 HPA；副本为 0 时由 KEDA 轮询激活，副本不少于 1 时由 HPA 每 15 s 拉取 KEDA 暴露的指标",
+ "source": "来源：KEDA Scaling Deployments 与 ScaledObject 规范文档、本文 calc/09.py 示意参数",
+ "actors": [
+  {
+   "name": "事件源",
+   "sub": "队列积压"
+  },
+  {
+   "name": "KEDA Operator",
+   "sub": "管 0↔1",
+   "tone": "main"
+  },
+  {
+   "name": "KEDA 指标服务",
+   "sub": "External API"
+  },
+  {
+   "name": "HPA",
+   "sub": "管 1↔N",
+   "tone": "main"
+  },
+  {
+   "name": "Deployment",
+   "sub": "消费者"
+  }
+ ],
+ "sections": [
+  {
+   "at": 0,
+   "label": "激活：pollingInterval 默认 30 s"
+  },
+  {
+   "at": 3,
+   "label": "扩缩：HPA 默认 15 s 同步"
+  },
+  {
+   "at": 7,
+   "label": "归零：cooldownPeriod 默认 300 s"
+  }
+ ],
+ "messages": [
+  {
+   "from": "KEDA Operator",
+   "to": "事件源",
+   "text": "每 30 s 轮询是否活跃"
+  },
+  {
+   "from": "事件源",
+   "to": "KEDA Operator",
+   "text": "积压 6,000 条",
+   "reply": true
+  },
+  {
+   "from": "KEDA Operator",
+   "to": "Deployment",
+   "text": "副本 0 → 1"
+  },
+  {
+   "from": "HPA",
+   "to": "KEDA 指标服务",
+   "text": "每 15 s 取外部指标"
+  },
+  {
+   "from": "KEDA 指标服务",
+   "to": "事件源",
+   "text": "读积压，失败计数"
+  },
+  {
+   "from": "KEDA 指标服务",
+   "to": "HPA",
+   "text": "积压或 fallback 值",
+   "reply": true
+  },
+  {
+   "from": "HPA",
+   "to": "Deployment",
+   "text": "5 → 10 → 20 → 40 → 60"
+  },
+  {
+   "from": "KEDA Operator",
+   "to": "Deployment",
+   "text": "不活跃满 300 s 后归零"
+  }
+ ]
+}

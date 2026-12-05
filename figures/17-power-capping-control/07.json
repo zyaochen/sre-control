@@ -1,0 +1,12 @@
+{
+ "type": "bars",
+ "title": "按全局优先级分摊削减，高优先级服务器的吞吐不再下降",
+ "subtitle": "CapMaestro 实机实验中高优先级服务器 SA 相对不封顶时的吞吐损失",
+ "source": "来源：CapMaestro HPCA 2019 图 6a",
+ "unit": "%",
+ "rows": [
+  {"label": "不分优先级", "value": 18, "tone": "risk"},
+  {"label": "本地优先级", "value": 13, "tone": "contrast"},
+  {"label": "全局优先级", "value": 0, "tone": "good"}
+ ]
+}

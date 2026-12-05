@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="25" fill="#1F2329" font-weight="bold" data-role="title">同样 80% 利用率，单线程随机路由的 p99 等待 2,191 ms，全局队列 21.6 ms</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：服务时间 100 ms，每个 worker 利用率 80%；随机路由到单线程实例时每个实例是 M/M/1，每实例 4 个 worker 时是 M/M/4，50 个 worker 共用一个全局队</text>
+<text x="40" y="114" font-size="14" fill="#646A73" data-role="subtitle">列是 M/M/50（对数刻度）</text>
+<rect x="335.7" y="152.8" width="12" height="12" rx="3" fill="#BBBFC4"/>
+<text x="353.7" y="163.8" font-size="13" fill="#646A73">平均等待</text>
+<rect x="438.9" y="152.8" width="12" height="12" rx="3" fill="#3370FF"/>
+<text x="456.9" y="163.8" font-size="13" fill="#646A73">p99 等待</text>
+<text x="321.7" y="209.7" font-size="14" fill="#1F2329" text-anchor="end">随机路由，单线程（M/M/1）</text>
+<rect x="335.7" y="182.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="182.8" width="614.7" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="958.5" y="197.3" font-size="13" fill="#646A73">400 ms</text>
+<rect x="335.7" y="206.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="206.8" width="728.8" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="1072.5" y="221.3" font-size="13" fill="#646A73">2,191 ms</text>
+<text x="321.7" y="273.7" font-size="14" fill="#1F2329" text-anchor="end">随机路由，每实例 4 worker（M/M/4）</text>
+<rect x="335.7" y="246.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="246.8" width="502.1" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="845.8" y="261.3" font-size="13" fill="#646A73">74.6 ms</text>
+<rect x="335.7" y="270.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="270.8" width="631.1" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="974.9" y="285.3" font-size="13" fill="#646A73">511 ms</text>
+<text x="321.7" y="337.7" font-size="14" fill="#1F2329" text-anchor="end">全局队列（M/M/50）</text>
+<rect x="335.7" y="310.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="310.8" width="205.7" height="20" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="549.4" y="325.3" font-size="13" fill="#646A73">0.9 ms</text>
+<rect x="335.7" y="334.8" width="824.3" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="335.7" y="334.8" width="418.9" height="20" rx="4" fill="#3370FF" data-role="bar"/>
+<text x="762.7" y="349.3" font-size="13" fill="#646A73">21.6 ms</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Adan &amp; Resing 讲义 M/M/c 公式，本文 calc/02.py（示意参数）</text>
+</svg>

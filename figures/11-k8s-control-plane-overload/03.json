@@ -1,0 +1,45 @@
+{
+ "type": "bars",
+ "title": "100 路全量重列需要 195.31 GiB 瞬时内存",
+ "subtitle": "400 MiB 集合（51,200 个 8 KiB 对象），按 KEP-3157 的约 5 倍放大估算；对数坐标",
+ "source": "来源：KEP-3157 与本文 calc/11.py（示意参数）",
+ "unit": " GiB",
+ "log": true,
+ "rows": [
+  {
+   "label": "500 路 · 全量 LIST",
+   "value": 976.56,
+   "tone": "risk"
+  },
+  {
+   "label": "100 路 · 全量 LIST",
+   "value": 195.31,
+   "tone": "risk"
+  },
+  {
+   "label": "16 路 · 全量 LIST",
+   "value": 31.25,
+   "tone": "contrast"
+  },
+  {
+   "label": "500 路 · 分页 limit=500",
+   "value": 9.54,
+   "tone": "base"
+  },
+  {
+   "label": "100 路 · 分页 limit=500",
+   "value": 1.91,
+   "tone": "base"
+  },
+  {
+   "label": "500 路 · WatchList 流式",
+   "value": 0.98,
+   "tone": "good"
+  },
+  {
+   "label": "100 路 · WatchList 流式",
+   "value": 0.2,
+   "tone": "good"
+  }
+ ]
+}

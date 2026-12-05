@@ -1,0 +1,29 @@
+{
+ "type": "bars",
+ "title": "控制器重启后排空 10,000 个键，瓶颈在客户端令牌桶",
+ "subtitle": "每键 2 次 API 调用、5 个 worker、每次协调 50 ms（示意参数）",
+ "source": "来源：client-go rest/config.go、kube-controller-manager 参数与 calc/11.py",
+ "unit": " s",
+ "rows": [
+  {
+   "label": "client-go 默认 5 QPS · Burst 10",
+   "value": 3998.0,
+   "tone": "risk"
+  },
+  {
+   "label": "kube-controller-manager 20 QPS · Burst 30",
+   "value": 998.5,
+   "tone": "contrast"
+  },
+  {
+   "label": "关闭客户端限速，只剩 worker",
+   "value": 100.0,
+   "tone": "good"
+  },
+  {
+   "label": "5,000 个键同时失败，重试桶摊开",
+   "value": 490.0,
+   "tone": "base"
+  }
+ ]
+}

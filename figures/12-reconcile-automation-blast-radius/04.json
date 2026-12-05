@@ -1,0 +1,22 @@
+{
+ "type": "timeline",
+ "title": "默认参数最坏只有 3 秒余量，停顿 5 秒的写入落进新任期",
+ "subtitle": "LeaseDuration 15 s、RenewDeadline 10 s、RetryPeriod 2 s；t=0 为最后一次成功续约",
+ "source": "来源：client-go leaderelection 源码；停顿时长为示意",
+ "axis": {"min": 0, "max": 25, "ticks": [0, 5, 10, 12, 15, 17, 20, 25], "unit": "s"},
+ "lanes": [
+  {"label": "旧主 A", "spans": [
+    {"start": 0, "end": 12, "text": "续约重试", "tone": "good"},
+    {"start": 12, "end": 17, "text": "停顿 5 s", "tone": "risk", "emph": true}
+  ]},
+  {"label": "候选 B", "spans": [
+    {"start": 0, "end": 15, "text": "等满 15 s", "dashed": true},
+    {"start": 15, "end": 25, "text": "新任期", "tone": "main"}
+  ]}
+ ],
+ "markers": [
+  {"at": 12, "label": "A 最晚放弃"},
+  {"at": 15, "label": "B 接管"},
+  {"at": 17, "label": "旧写入落地", "tone": "risk"}
+ ]
+}

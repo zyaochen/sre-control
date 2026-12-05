@@ -1,0 +1,14 @@
+{
+ "type": "bars",
+ "title": "每周新增 20 个开关，平均活 180 天就会存下 514 个",
+ "subtitle": "利特尔定律 L = λW，λ 取每周 20 个（示意），W 为开关从创建到删除的平均寿命",
+ "source": "来源：本文 calc/16.py；寿命档位参考 Unleash 预期寿命 7 天与 40 天",
+ "unit": " 个",
+ "rows": [
+  {"label": "7 天", "value": 20, "tone": "good"},
+  {"label": "40 天", "value": 114},
+  {"label": "90 天", "value": 257},
+  {"label": "180 天", "value": 514, "tone": "contrast"},
+  {"label": "365 天", "value": 1043, "tone": "risk"}
+ ]
+}

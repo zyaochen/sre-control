@@ -1,0 +1,13 @@
+{
+  "type": "cycle",
+  "title": "维持效应把过载喂回自己，诱因消失也停不下来",
+  "subtitle": "触发只负责把系统推进来；四个环节首尾相接后，回路自己维持过载",
+  "source": "来源：Bronson 等 HotOS 2021、Huang 等 OSDI 2022；示意模型见本文第 2 章",
+  "center": "好吞吐趋近 0",
+  "steps": [
+    {"title": "排队变长", "sub": "排队时延超过客户端超时", "tone": "base"},
+    {"title": "超时作废", "sub": "服务端做完的工作没人要", "tone": "risk", "emph": true},
+    {"title": "客户端重试", "sub": "重试 3 次即每请求 4 次尝试", "tone": "base"},
+    {"title": "到达率放大", "sub": "服务端看到的负载升到 4 倍", "tone": "base"}
+  ]
+}

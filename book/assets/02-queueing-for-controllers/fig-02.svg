@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">请求时延翻 4 倍，忙线程需求从 10 涨到 40，越过 32 的线程池</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意：每实例 200 req/s，每请求 5 ms CPU，其余时间等后端；线程池 32。越过上限后吞吐被压到 160 req/s，CPU 从 1.00 核降到 0.80 核</text>
+<text x="40" y="140" font-size="12" fill="#646A73">线程数</text>
+<line x1="72.4" y1="452" x2="995.7" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="62.4" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="72.4" y1="392" x2="995.7" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="396" font-size="12" fill="#646A73" text-anchor="end">10</text>
+<line x1="72.4" y1="332" x2="995.7" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="336" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="72.4" y1="272" x2="995.7" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="276" font-size="12" fill="#646A73" text-anchor="end">30</text>
+<line x1="72.4" y1="212" x2="995.7" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="216" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="72.4" y1="152" x2="995.7" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="62.4" y="156" font-size="12" fill="#646A73" text-anchor="end">50</text>
+<text x="72.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">50</text>
+<text x="380.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="688" y="474" font-size="12" fill="#646A73" text-anchor="middle">150</text>
+<text x="995.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<text x="534.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">单请求时延 W (ms)</text>
+<polyline points="72.4,392 380.2,332 688,272 995.7,212" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="72.4" cy="392" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="380.2" cy="332" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="688" cy="272" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="995.7" cy="212" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<polyline points="72.4,260 380.2,260 688,260 995.7,260" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="72.4" cy="260" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="380.2" cy="260" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="688" cy="260" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="995.7" cy="260" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="1007.7" y="216.5" font-size="13" fill="#D83931" font-weight="bold">忙线程需求 λW</text>
+<text x="1007.7" y="264.5" font-size="13" fill="#646A73" font-weight="bold">线程池上限</text>
+<text x="987.7" y="202" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">CPU 反降 20%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：Little 定律与本文 calc/02.py（示意参数）</text>
+</svg>

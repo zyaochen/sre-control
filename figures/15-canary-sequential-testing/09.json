@@ -1,0 +1,17 @@
+{
+  "type": "tree",
+  "title": "金丝雀判失败，先排除四个统计原因再定性",
+  "subtitle": "前四个分支都是判定本身的问题，处置是重跑或改判定；只有排除它们后效应仍超出容忍带，才按真回归回滚",
+  "source": "来源：本文第 1–4 章与第 6 章 Runbook",
+  "root": {
+    "label": "金丝雀判失败",
+    "tone": "main",
+    "children": [
+      {"label": "样本够不够", "sub": "n 低于功效所需", "tone": "base"},
+      {"label": "看了几次", "sub": "累积数据反复判定", "tone": "base"},
+      {"label": "有几个指标", "sub": "单指标失败且未校正", "tone": "base"},
+      {"label": "点是否独立", "sub": "时间点相关", "tone": "base"},
+      {"label": "效应超出容忍带", "sub": "按真回归回滚", "tone": "risk", "emph": true}
+    ]
+  }
+}

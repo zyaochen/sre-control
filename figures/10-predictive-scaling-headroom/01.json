@@ -1,0 +1,44 @@
+{
+  "type": "graph",
+  "title": "预测器提前下单、反应式兜底，两路取大后交给分层缓冲执行",
+  "subtitle": "前馈支路提前 T_lead 按预测分位数扩容，反馈支路按实测负载补齐预测漏掉的部分；合成器只取较大值，缩容只听反应式",
+  "source": "来源：AWS EC2 Auto Scaling 预测扩缩文档、Netflix Scryer、Kubernetes HPA 文档；结构为本文归纳",
+  "stages": [
+    {
+      "name": "信号",
+      "nodes": [
+        {"id": "hist", "title": "历史到达率", "sub": "入口 req/s，14 天到 3 周", "tone": "base"},
+        {"id": "rt", "title": "实时负载", "sub": "每 15 s 采样一次", "tone": "base"}
+      ]
+    },
+    {
+      "name": "两个控制器",
+      "nodes": [
+        {"id": "pred", "title": "预测器", "sub": "前馈：算 T_lead 后的分位数", "tone": "main"},
+        {"id": "react", "title": "反应式控制器", "sub": "反馈：按目标利用率补齐", "tone": "contrast"}
+      ]
+    },
+    {
+      "name": "合成与护栏",
+      "nodes": [
+        {"id": "comp", "title": "取较大值", "sub": "上限 N_max，缩容走稳定窗口", "tone": "main", "emph": true},
+        {"id": "guard", "title": "残差监控", "sub": "越限多次即退回只预测不执行", "tone": "risk"}
+      ]
+    },
+    {
+      "name": "执行",
+      "nodes": [
+        {"id": "pool", "title": "分层缓冲", "sub": "运行余量、占位 Pod、温池、冷节点", "tone": "good"}
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "hist", "to": "pred"},
+    {"from": "rt", "to": "react"},
+    {"from": "pred", "to": "comp"},
+    {"from": "react", "to": "comp"},
+    {"from": "rt", "to": "guard", "dashed": true},
+    {"from": "guard", "to": "pred", "label": "降级", "dashed": true},
+    {"from": "comp", "to": "pool", "label": "目标副本"}
+  ]
+}

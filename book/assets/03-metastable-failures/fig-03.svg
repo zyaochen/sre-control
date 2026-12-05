@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">负载升到 903 才崩溃，却要降到 250 以下才恢复</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意模型：容量 1,000 req/s、超时 50 ms、每请求最多重试 3 次；同一负载下好吞吐取决于系统从哪一侧来</text>
+<text x="40" y="140" font-size="12" fill="#646A73">好吞吐（req/s）</text>
+<line x1="90.6" y1="452" x2="926.6" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="80.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="90.6" y1="392" x2="926.6" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="396" font-size="12" fill="#646A73" text-anchor="end">200</text>
+<line x1="90.6" y1="332" x2="926.6" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="336" font-size="12" fill="#646A73" text-anchor="end">400</text>
+<line x1="90.6" y1="272" x2="926.6" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="276" font-size="12" fill="#646A73" text-anchor="end">600</text>
+<line x1="90.6" y1="212" x2="926.6" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="216" font-size="12" fill="#646A73" text-anchor="end">800</text>
+<line x1="90.6" y1="152" x2="926.6" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="80.6" y="156" font-size="12" fill="#646A73" text-anchor="end">1,000</text>
+<text x="90.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<text x="183.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">200</text>
+<text x="276.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">300</text>
+<text x="369.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">400</text>
+<text x="462.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">500</text>
+<text x="555" y="474" font-size="12" fill="#646A73" text-anchor="middle">600</text>
+<text x="647.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">700</text>
+<text x="740.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">800</text>
+<text x="833.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">900</text>
+<text x="926.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1000</text>
+<text x="508.6" y="498" font-size="12" fill="#646A73" text-anchor="middle">外部到达率 (req/s)</text>
+<polyline points="90.6,422 183.5,392 276.4,362 369.3,332 462.2,302 555,272 647.9,242 740.8,212 833.7,182 926.6,452" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="90.6" cy="422" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="183.5" cy="392" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="276.4" cy="362" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="369.3" cy="332" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="462.2" cy="302" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="555" cy="272" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="647.9" cy="242" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="740.8" cy="212" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="833.7" cy="182" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="926.6" cy="452" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="90.6,422 183.5,392 276.4,452 369.3,452 462.2,452 555,452 647.9,452 740.8,452 833.7,452 926.6,452" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="90.6" cy="422" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="183.5" cy="392" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="276.4" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="369.3" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="462.2" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="555" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="647.9" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="740.8" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="833.7" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="926.6" cy="452" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="938.6" y="456.5" font-size="13" fill="#245BDB" font-weight="bold">上行：从健康态加压</text>
+<text x="938.6" y="476.5" font-size="13" fill="#D83931" font-weight="bold">下行：从亚稳态减压</text>
+<text x="833.7" y="170" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="middle">903 处健康解消失</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/03.py 不动点模型（示意参数）</text>
+</svg>

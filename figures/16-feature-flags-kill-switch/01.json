@@ -1,0 +1,37 @@
+{
+ "type": "graph",
+ "title": "开关是每个进程里的控制器，缓存决定它看到多旧的设定",
+ "subtitle": "一次开关翻转从控制台到开关点的路径；虚线是指标回到操作者的反馈",
+ "source": "来源：OpenFeature 规范、Unleash 与 LaunchDarkly 文档，本文第 1–3 章",
+ "stages": [
+  {"name": "设定", "nodes": [
+    {"id": "op", "title": "值班或自动化", "sub": "翻转 · 调百分比", "tone": "base"},
+    {"id": "svc", "title": "开关服务", "sub": "规则 · 版本 · 审计", "tone": "main", "emph": true}
+  ]},
+  {"name": "分发", "nodes": [
+    {"id": "stream", "title": "流式推送", "sub": "秒级 · 长连接"},
+    {"id": "poll", "title": "轮询", "sub": "后端默认 15 s"}
+  ]},
+  {"name": "进程内", "nodes": [
+    {"id": "cache", "title": "SDK 缓存", "sub": "最后已知值 · 无 TTL"},
+    {"id": "eval", "title": "评估函数", "sub": "规则 + 上下文 + 哈希"}
+  ]},
+  {"name": "开关点", "nodes": [
+    {"id": "path", "title": "新路径或旧路径", "sub": "失败时返回代码默认值", "tone": "contrast"}
+  ]},
+  {"name": "信号", "nodes": [
+    {"id": "metric", "title": "指标与告警", "sub": "错误率 · 评估原因"}
+  ]}
+ ],
+ "edges": [
+  {"from": "op", "to": "svc"},
+  {"from": "svc", "to": "stream"},
+  {"from": "svc", "to": "poll"},
+  {"from": "stream", "to": "cache"},
+  {"from": "poll", "to": "cache"},
+  {"from": "cache", "to": "eval"},
+  {"from": "eval", "to": "path"},
+  {"from": "path", "to": "metric"},
+  {"from": "metric", "to": "op", "label": "继续 / 关闭"}
+ ]
+}

@@ -1,0 +1,42 @@
+{
+  "type": "bars",
+  "title": "从亚稳态出来，要砍掉 46% 到 91% 的负载",
+  "subtitle": "降载深度 = 1 − 恢复负载 / 当前负载；恢复负载按当前可用容量除以放大系数计算",
+  "source": "来源：Bronson 等 HotOS 2021、Google SRE Book 与本文 calc/03.py（示意参数）",
+  "rows": [
+    {
+      "label": "HotOS 重试例：280 → 150 req/s",
+      "value": 46.4,
+      "note": "重试 1 次"
+    },
+    {
+      "label": "示意模型：900 → 250 req/s",
+      "value": 72.2,
+      "note": "重试 3 次"
+    },
+    {
+      "label": "同上，再留 20% 余量",
+      "value": 77.8
+    },
+    {
+      "label": "同上，但半数实例已失效",
+      "value": 86.1,
+      "tone": "contrast"
+    },
+    {
+      "label": "冷缓存：2,800 → 300 req/s",
+      "value": 89.3
+    },
+    {
+      "label": "SRE Book：11,000 → 1,000 req/s",
+      "value": 90.9,
+      "note": "只剩 10% 实例健康",
+      "tone": "risk"
+    }
+  ],
+  "unit": "%",
+  "ref": {
+    "value": 18.2,
+    "label": "降到 9,000 req/s 只砍了 18.2%"
+  }
+}

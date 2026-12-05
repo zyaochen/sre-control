@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">振荡有四个来源，各有一组对应的抑制手段</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每一行是一类失稳；中间两列是它在线上的样子和成因，最后一列是第 1–4 章对应的手段</text>
+<rect x="40" y="134.4" width="1120" height="212" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="41" y="135.4" width="1118" height="43" rx="11" fill="#F5F6F7"/>
+<rect x="41" y="166.4" width="1118" height="12" fill="#F5F6F7"/>
+<line x1="40" y1="178.4" x2="1160" y2="178.4" stroke="#DEE0E3" stroke-width="1"/>
+<line x1="41" y1="220.4" x2="1159" y2="220.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="262.4" x2="1159" y2="262.4" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="304.4" x2="1159" y2="304.4" stroke="#EFF0F1" stroke-width="1"/>
+<text x="58" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">来源</text>
+<text x="228.2" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">线上的样子</text>
+<text x="568.7" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">成因</text>
+<text x="873.4" y="161.4" font-size="14" fill="#1F2329" font-weight="bold">抑制手段</text>
+<text x="58" y="204.3" font-size="14" fill="#1F2329">时延配大增益</text>
+<text x="228.2" y="204.3" font-size="14" fill="#1F2329">副本数、限流值来回摆</text>
+<text x="568.7" y="204.3" font-size="14" fill="#1F2329">纠正动作落在过时的信号上</text>
+<text x="873.4" y="204.3" font-size="14" fill="#1F2329">降增益，扣除在途动作</text>
+<text x="58" y="246.3" font-size="14" fill="#1F2329">积分饱和</text>
+<text x="228.2" y="246.3" font-size="14" fill="#1F2329">依赖恢复后限流器在下限多停 160 s</text>
+<text x="568.7" y="246.3" font-size="14" fill="#1F2329">执行器卡在限幅，积分照样累加</text>
+<text x="873.4" y="246.3" font-size="14" fill="#1F2329">条件积分、反算跟踪</text>
+<text x="58" y="288.3" font-size="14" fill="#1F2329">开关抖动</text>
+<text x="228.2" y="288.3" font-size="14" fill="#1F2329">固定间隔接回，每小时摘除 360 次</text>
+<text x="568.7" y="288.3" font-size="14" fill="#1F2329">开关控制器加时延形成极限环</text>
+<text x="873.4" y="288.3" font-size="14" fill="#1F2329">迟滞、冷却、退避、惩罚衰减</text>
+<text x="58" y="330.3" font-size="14" fill="#1F2329">控制器互扰</text>
+<text x="228.2" y="330.3" font-size="14" fill="#1F2329">两个各自稳定的控制器叠加后发散</text>
+<text x="568.7" y="330.3" font-size="14" fill="#1F2329">增益相加，或设定值冲突</text>
+<text x="873.4" y="330.3" font-size="14" fill="#1F2329">时间尺度分离、单一属主、互斥</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：Åström &amp; Murray《Feedback Systems》第 10 章、Kubernetes 与 Envoy 文档、本文 calc/04.py 算例</text>
+</svg>

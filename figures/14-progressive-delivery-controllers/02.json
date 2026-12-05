@@ -1,0 +1,26 @@
+{
+  "type": "sequence",
+  "title": "分析失败或出错都会中止，结论不明只会暂停",
+  "subtitle": "Argo Rollouts 一个带后台分析的金丝雀步骤；虚线为返回",
+  "source": "来源：Argo Rollouts 文档 Analysis、Canary 与 v1.10.2 源码 rollout/analysis.go",
+  "actors": [
+    {"name": "Rollout 控制器", "tone": "main"},
+    {"name": "流量路由"},
+    {"name": "AnalysisRun"},
+    {"name": "Prometheus"}
+  ],
+  "sections": [
+    {"at": 0, "label": "推进"},
+    {"at": 5, "label": "中止"}
+  ],
+  "messages": [
+    {"from": "Rollout 控制器", "to": "流量路由", "text": "setWeight 20"},
+    {"from": "Rollout 控制器", "to": "AnalysisRun", "text": "创建后台分析"},
+    {"from": "AnalysisRun", "to": "Prometheus", "text": "立即做第 1 次测量"},
+    {"from": "Prometheus", "to": "AnalysisRun", "text": "返回成功率", "reply": true},
+    {"from": "AnalysisRun", "to": "AnalysisRun", "text": "每个 interval 再测一次"},
+    {"from": "AnalysisRun", "to": "Rollout 控制器", "text": "Failed 或 Error", "reply": true},
+    {"from": "Rollout 控制器", "to": "流量路由", "text": "金丝雀权重归零"},
+    {"from": "Rollout 控制器", "to": "Rollout 控制器", "text": "30 秒后缩容新版本"}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "type": "line",
+  "title": "应用层拒单占两成成本时，5 倍入站就把好吞吐归零",
+  "subtitle": "基准容量 1,000 req/s（处理耗时 2.0 ms）；曲线为不同相对拒绝成本 α 下的理论好吞吐上限",
+  "source": "来源：本文 calc/06.py 算例（机制据 AWS Builders' Library、Google SRE Book 第 21 章、Breakwater OSDI 2020）",
+  "x": {
+    "labels": ["1x", "2x", "3x", "5x", "10x", "20x", "40x"],
+    "title": "入站负载相对基准容量的倍数 M"
+  },
+  "y": {
+    "title": "好吞吐",
+    "unit": " req/s",
+    "min": 0,
+    "max": 1050
+  },
+  "series": [
+    {
+      "name": "内核/TCP 层丢弃 (α=0.0025)",
+      "values": [1000, 997, 995, 990, 977, 952, 902],
+      "tone": "good"
+    },
+    {
+      "name": "代理编解码层拒绝 (α=0.025)",
+      "values": [1000, 974, 949, 897, 769, 513, 0],
+      "tone": "main"
+    },
+    {
+      "name": "应用中间件拒绝 (α=0.20)",
+      "values": [1000, 750, 500, 0, 0, 0, 0],
+      "tone": "contrast"
+    },
+    {
+      "name": "微秒级内存 RPC (α=0.50)",
+      "values": [1000, 0, 0, 0, 0, 0, 0],
+      "tone": "risk"
+    }
+  ],
+  "notes": [
+    {"series": 3, "index": 1, "text": "2x 即耗尽 CPU"},
+    {"series": 2, "index": 3, "text": "5x 处好吞吐归零"},
+    {"series": 1, "index": 6, "text": "40x 处归零"}
+  ]
+}

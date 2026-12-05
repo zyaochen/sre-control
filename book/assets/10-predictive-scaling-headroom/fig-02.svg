@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 420" width="1200" height="420">
+<rect x="0" y="0" width="1200" height="420" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按 70% 目标利用率留的余量在第 171 秒用完，新副本第 280 秒才到</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">示意算例：基线 4,000 req/s，每分钟爬升 600 req/s，HPA 容忍度 10%，冷启动 240 s；红色是新容量到位前 109 s 的过载段（首批副本只够 6,286 req/s，爬坡若持</text>
+<text x="40" y="114" font-size="14" fill="#646A73" data-role="subtitle">续，过载还会延续）</text>
+<line x1="256.7" y1="190.8" x2="256.7" y2="282.8" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="256.7" y="184.8" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">负载 4,400 触发扩容</text>
+<line x1="680.4" y1="190.8" x2="680.4" y2="282.8" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="680.4" y="184.8" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">负载达 5,714 饱和</text>
+<line x1="1033" y1="190.8" x2="1033" y2="282.8" stroke="#3370FF" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="1033" y="184.8" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">新副本就绪，负载 6,800</text>
+<text x="113.4" y="218.8" font-size="14" fill="#1F2329" text-anchor="end">现有容量</text>
+<rect x="128.4" y="196.8" width="551.1" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="403.9" y="218.3" font-size="13" fill="#2EA121" text-anchor="middle">余量 1,714 req/s 被吃掉</text>
+<rect x="681.4" y="196.8" width="350.5" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="856.7" y="218.3" font-size="13" fill="#D83931" text-anchor="middle">过载 109 s</text>
+<text x="113.4" y="262.8" font-size="14" fill="#1F2329" text-anchor="end">控制器</text>
+<rect x="128.4" y="240.8" width="127.4" height="34" rx="6" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="192" y="262.3" font-size="13" fill="#646A73" text-anchor="middle">死区内不动作</text>
+<rect x="257.7" y="240.8" width="774.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="644.9" y="262.3" font-size="13" fill="#D46B08" text-anchor="middle">已下单，等待冷启动 240 s</text>
+<polyline points="127.4,292.8 1115.7,292.8" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1115.7,286.8 1125.7,292.8 1115.7,298.8" fill="#8F959E"/>
+<line x1="127.4" y1="288.8" x2="127.4" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="127.4" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="256.7" y1="288.8" x2="256.7" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="256.7" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<line x1="450.8" y1="288.8" x2="450.8" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="450.8" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">100</text>
+<line x1="680.4" y1="288.8" x2="680.4" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="680.4" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">171</text>
+<line x1="838.9" y1="288.8" x2="838.9" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="838.9" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">220</text>
+<line x1="1033" y1="288.8" x2="1033" y2="292.8" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1033" y="312.8" font-size="12" fill="#646A73" text-anchor="middle">280</text>
+<text x="1133.7" y="297.3" font-size="12" fill="#646A73"> s</text>
+<text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/10.py 第 1 章算例（示意参数）</text>
+</svg>

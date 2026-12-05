@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">20 个指标各按 5% 判定，好版本被误回滚的概率是 64.2%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">指标相互独立、版本没有差异时，至少一个指标判坏的概率</text>
+<text x="40" y="140" font-size="12" fill="#646A73">误回滚率（%）</text>
+<line x1="79.6" y1="452" x2="1087.2" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="1087.2" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="1087.2" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="1087.2" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="1087.2" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="1087.2" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<text x="331.5" y="474" font-size="12" fill="#646A73" text-anchor="middle">5</text>
+<text x="583.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">10</text>
+<text x="835.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">20</text>
+<text x="1087.2" y="474" font-size="12" fill="#646A73" text-anchor="middle">40</text>
+<text x="583.4" y="498" font-size="12" fill="#646A73" text-anchor="middle">指标数 m</text>
+<polyline points="79.6,437 331.5,384.2 583.4,331.7 835.3,259.4 1087.2,190.7" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="437" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="331.5" cy="384.2" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="331.5" y="372.2" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">22.6%</text>
+<circle cx="583.4" cy="331.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="583.4" y="353.7" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">40.1%</text>
+<circle cx="835.3" cy="259.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="835.3" y="281.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">64.2%</text>
+<circle cx="1087.2" cy="190.7" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="1099.2" y="191.7" font-size="13" fill="#D83931" font-weight="bold">不校正</text>
+<text x="1099.2" y="207.7" font-size="12" fill="#D83931">87.1%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py fwer；Bonferroni 校正见 NIST 手册</text>
+</svg>
