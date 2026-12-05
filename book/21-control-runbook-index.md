@@ -1,35 +1,35 @@
 # CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库
 
-> **一句话**：这一卷把已写成的 18 篇正文收成两样东西：一张 214 项检查的清单总表，按阶段、维度和使用时机重排，并摘出每份清单第一条能直接敲的命令；一个 45 起公开事故加 20 个示意场景的案例库，按失效模式归类，标明回路坏在哪一段。最后归纳六种共同放大器和把事故改成演练题的步骤。
+> **一句话**：这一卷把 20 篇正文收成两样东西：一张 238 项检查的清单总表，按阶段、维度和使用时机重排，并摘出每份清单第一条能直接敲的命令；一个 51 起公开案例（50 起公开事故与 1 则厂商公告）加 22 个示意场景的案例库，按失效模式归类，标明回路坏在哪一段。最后归纳六种共同放大器和把事故改成演练题的步骤。
 >
-> 🎯 **这篇文档解决什么问题**：值班时有四个反直觉现象。18 份清单里有 7 份的第 1 条是判断动作或要读的计数器，第一条完整命令在第 2 或第 3 条；触发往往只有几十秒到几分钟，影响却按小时计，GitHub 2018 年 43 秒的断连换来 24 小时 11 分钟的降级；修复动作要经过出故障的对象，OpenAI 2024 年删除肇事服务要访问已被它压垮的 API Server；恢复比故障更危险，Spotify 2026 年恢复时登录流量是事故前的 200 倍。
+> 🎯 **这篇文档解决什么问题**：值班时有四个反直觉现象。20 份正文清单里有 8 份的第 1 条是判断动作或要读的计数器，第一条完整命令在后续条目；触发往往只有几十秒到几分钟，影响却按小时计，GitHub 2018 年 43 秒的断连换来 24 小时 11 分钟的降级；修复动作要经过出故障的对象，OpenAI 2024 年删除肇事服务要访问已被它压垮的 API Server；恢复比故障更危险，Spotify 2026 年恢复时登录流量是事故前的 200 倍。
 >
-> 使用方式：第 1 章用脚本数清全书清单并按维度和时机索引；第 2 章是每份清单的第一条命令与判据；第 3–5 章是案例库；第 6 章是共同放大器与演练题。值班与评审时直接翻到第 7 章。CTL-18（待写）与 CTL-19（待写）还没有清单，不在统计内。文中公开资料核对于 2026 年 12 月。
+> 使用方式：第 1 章用脚本数清全书清单并按维度和时机索引；第 2 章是每份清单的第一条命令与判据；第 3–5 章是案例库；第 6 章是共同放大器与演练题。值班与评审时直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **18 份正文清单共 214 项**：控制论底座、伸缩与编排、变更控制各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项），算力与流量护栏有两篇待写，只有 24 项。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 238 项。
+- **20 份正文清单共 238 项**：控制论底座、伸缩与编排、变更控制、算力与流量护栏各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 262 项。
 - **维持效应把短触发拖成长故障**：DynamoDB 2015 年一次短暂网络中断后，重试让元数据服务停在高负载，恢复用了 4 小时 51 分钟[[1]](https://aws.amazon.com/message/5467D2/)；Cloudflare 2020 年交换机 6 分钟后自愈，自动切主却让 API 与控制台受影响 6 小时 33 分钟[[2]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。
 - **全局一次性推送让故障没有阶段可停**：Cloudflare 2025-12-05 的熔断开关 1 分钟传遍全网[[3]](https://blog.cloudflare.com/5-december-2025-outage/)；Google Cloud 2025-06-12 一条策略几秒复制到全球[[4]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；CrowdStrike 2024-07-19 的内容更新推了 78 分钟[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。
 - **恢复期是第二个事故窗口**：Facebook 2021-10-04 担心流量激增和功耗反转，没有一次打开全部服务[[6]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；Azure Front Door 2025-10-29 先手工放少数站点，1 小时 50 分钟后才交回自动调度[[7]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
 
 本篇在四个维度上的位置：第 1 章按维度给清单归类；第 3–5 章的失效环节里，传感器失真属于信号与时延，正反馈与互锁属于增益与稳定，推送范围属于执行与爆炸半径，退路缺失与恢复放量属于护栏与回退；第 6 章的放大器是这些维度的交叉点。
 
-![正文 18 份清单共 214 项，护栏阶段有两篇待写](assets/21-control-runbook-index/fig-01.svg)
+![正文 20 份清单共 238 项，五个阶段各约 48 项](assets/21-control-runbook-index/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心内容 | 首选工具 |
 |---|---|---|---|
 | 第 1 章 · 清单索引 | 全书有多少项检查，按维度和时机翻哪份 | 脚本实数、维度表、时机表 | 计数脚本 |
-| 第 2 章 · 第一条命令 | 每份清单先敲什么，判据是什么 | 19 份清单的首条命令 | 各篇 Runbook |
+| 第 2 章 · 第一条命令 | 每份清单先敲什么，判据是什么 | 21 份清单的首条命令 | 各篇 Runbook |
 | 第 3 章 · 信号、重试与互锁 | 小触发怎样被回路放大 | 17 起公开事故 | 官方复盘 |
 | 第 4 章 · 全局推送 | 配置、开关和发布怎样一次伤到全网 | 11 起公开事故 | 官方复盘 |
-| 第 5 章 · 自动化与流量层 | 自动化、控制面、功率与切流怎样坏 | 17 起公开事故、20 个示意 | 官方复盘 |
+| 第 5 章 · 自动化、算力与流量层 | 自动化、控制面、功率、算力与切流怎样坏 | 23 起公开案例、22 个示意 | 官方复盘 |
 | 第 6 章 · 放大器与演练 | 共同结构是什么，怎样改成演练题 | 六种放大器、五步改题 | `tools/arith.py` |
 | 第 7 章 · Runbook | 值班和评审时怎样用这些清单 | 12 条检查项 | 命令与判据 |
 
-## 第 1 章 · 18 份正文清单、214 项检查：按阶段、维度与使用时机索引
+## 第 1 章 · 20 份正文清单、238 项检查：按阶段、维度与使用时机索引
 
-清单项数用脚本数。全书 20 篇正文里 18 篇已写成，每篇末章是一份 Runbook。
+清单项数用脚本数。全书 20 篇正文每篇末章是一份 Runbook。
 
 ### 1.1 用脚本数清每份清单
 
@@ -39,14 +39,14 @@
 python3 - <<'EOF'
 import collections, pathlib, re
 DIM = {"信号与时延": "01 02 09 10 11 15", "增益与稳定": "03 04 05 08",
-       "执行与爆炸半径": "06 12 13 20", "护栏与回退": "07 14 16 17"}
+       "执行与爆炸半径": "06 12 13 18 20", "护栏与回退": "07 14 16 17 19"}
 stage, dim, row = collections.Counter(), collections.Counter(), collections.defaultdict(list)
 for p in sorted(pathlib.Path("book").glob("[0-9][0-9]-*.md")):
     nn, t = p.name[:2], p.read_text(encoding="utf-8")
     name, heads = t.split("｜")[1], list(re.finditer(r"^## .*Runbook.*$", t, re.M))
     sec = re.split(r"^## ", t[heads[-1].end():], maxsplit=1, flags=re.M)[0] if heads else ""
     n = len(re.findall(r"^\s*- \[ \] ", sec, re.M))
-    row[name].append(f"{nn}:{n if heads else '待写'}")
+    row[name].append(f"{nn}:{n}")
     stage[name] += n
     dim.update({d: n for d, ids in DIM.items() if nn in ids.split()})
 for name, parts in row.items():
@@ -61,17 +61,17 @@ EOF
 过载与准入 05:12 06:10 07:12 08:12 小计 46
 伸缩与编排 09:12 10:12 11:12 12:12 小计 48
 变更控制 13:12 14:12 15:12 16:12 小计 48
-算力与流量护栏 17:12 18:待写 19:待写 20:12 小计 24
+算力与流量护栏 17:12 18:12 19:12 20:12 小计 48
 索引 21:12 22:12 小计 24
-正文 214 索引卷 24 全书 238
-按维度: 信号与时延 72，增益与稳定 48，执行与爆炸半径 46，护栏与回退 48
+正文 238 索引卷 24 全书 262
+按维度: 信号与时延 72，增益与稳定 48，执行与爆炸半径 58，护栏与回退 60
 ```
 
-正文清单只有 CTL-06 是 10 项，其余 12 项；算力与流量护栏只有 [CTL-17](./17-power-capping-control.md) 和 [CTL-20](./20-global-traffic-shift-control.md) 两份。索引卷的 24 项是本篇第 7 章与 CTL-22 第 9 章的参数评审核对。
+正文清单只有 CTL-06 是 10 项，其余 19 篇均为 12 项。索引卷的 24 项是本篇第 7 章与 CTL-22 第 9 章的参数评审核对。
 
 ### 1.2 按四个维度归类
 
-每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 是本篇的归法，两者核对的预测输入和判定样本都属于信号是否可信。
+每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，其余 4 份按主线归入——[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 核对的预测输入和判定样本属于信号是否可信，[CTL-18](./18-gpu-power-thermal-throttling.md) 聚焦单卡降频在同步屏障下的爆炸半径，[CTL-19](./19-training-job-control.md) 聚焦检查点回退、坏机隔离与重启预算护栏。
 
 ![四个维度里信号与时延的清单最多，6 份 72 项](assets/21-control-runbook-index/fig-02.svg)
 
@@ -79,8 +79,8 @@ EOF
 |---|---|---|---|
 | 信号与时延 | CTL-01、CTL-02、CTL-09、CTL-10、CTL-11、CTL-15（6 份，72 项） | 控制器读的是哪个量、多旧、方向对不对 | CTL-01 第 2 条量感知时延；CTL-02 第 3 条 |
 | 增益与稳定 | CTL-03、CTL-04、CTL-05、CTL-08（4 份，48 项） | 是否进入亚稳态、振荡或互锁 | CTL-03 第 1 条判定亚稳态；CTL-04 第 1 条量振荡周期 |
-| 执行与爆炸半径 | CTL-06、CTL-12、CTL-13、CTL-20（4 份，46 项） | 一次动作影响多大、多快生效 | CTL-12 第 10 条先停执行器；CTL-20 第 3 条定步长 |
-| 护栏与回退 | CTL-07、CTL-14、CTL-16、CTL-17（4 份，48 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条 |
+| 执行与爆炸半径 | CTL-06、CTL-12、CTL-13、CTL-18、CTL-20（5 份，58 项） | 一次动作影响多大、多快生效 | CTL-12 第 10 条先停执行器；CTL-18 第 3 条看异常位图；CTL-20 第 3 条定步长 |
+| 护栏与回退 | CTL-07、CTL-14、CTL-16、CTL-17、CTL-19（5 份，60 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条；CTL-19 第 10–12 条先隔离再补位 |
 
 ### 1.3 按五个使用时机调取
 
@@ -90,11 +90,11 @@ EOF
 
 | 时机 | 先翻的条目 | 判据示例 |
 |---|---|---|
-| 上线前评审 | CTL-22 第 9 章；CTL-10 第 1–5 条；CTL-13 第 8–10 条；CTL-15 第 3 条 | 扩容批次就绪时延 p95 超过 120 s 才值得上预测器 |
-| 参数变更 | CTL-01 第 6–7 条；CTL-02 第 7–8 条；CTL-04 第 9–11 条；CTL-08 第 3 条；CTL-20 第 3–4 条 | 同一字段有两个以上写入者，按单一属主处理 |
-| 告警响应 | CTL-13 与 CTL-16 第 1 条；CTL-03 第 1–2 条；CTL-06、CTL-07、CTL-09、CTL-11 第 1 条 | 告警起点落在某次变更后的检测时延内，先按变更处理 |
-| 事故中止血 | CTL-13 第 2、5、6 条；CTL-03 第 7–9 条；CTL-07 第 5 条；CTL-09 第 4 条；CTL-12 第 10 条 | 先停推送器，再回到最后已知良好版本 |
-| 复盘后整改 | CTL-03、CTL-13、CTL-14、CTL-16、CTL-20 第 12 条 | 记下检测、决策、下发、生效四段各用了多久 |
+| 上线前评审 | CTL-22 第 9 章；CTL-10 第 1–5 条；CTL-13 第 8–10 条；CTL-15 第 3 条；CTL-18 第 1–2 条；CTL-19 第 2–4、11 条 | 扩容批次就绪时延 p95 超过 120 s 才值得上预测器 |
+| 参数变更 | CTL-01 第 6–7 条；CTL-02 第 7–8 条；CTL-04 第 9–11 条；CTL-08 第 3 条；CTL-19 第 2、9 条；CTL-20 第 3–4 条 | 同一字段有两个以上写入者，按单一属主处理 |
+| 告警响应 | CTL-13 与 CTL-16 第 1 条；CTL-03 第 1–2 条；CTL-06、CTL-07、CTL-09、CTL-11 第 1 条；CTL-18 第 3–5 条 | 告警起点落在某次变更后的检测时延内，先按变更处理 |
+| 事故中止血 | CTL-13 第 2、5、6 条；CTL-03 第 7–9 条；CTL-07 第 5 条；CTL-09 第 4 条；CTL-12 第 10 条；CTL-19 第 10、12 条 | 先停推送器，再回到最后已知良好版本 |
+| 复盘后整改 | CTL-03、CTL-13、CTL-14、CTL-16、CTL-20 第 12 条；CTL-18 第 11–12 条 | 记下检测、决策、下发、生效四段各用了多久 |
 
 止血一行的共同点是先停执行器：推送器、清理任务、节点扩缩器在故障中仍按原规则动作。Cloudflare 2026-02-20 的清理子任务撤回 1,100 个前缀后才被工程师手工终止[[8]](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)。
 
@@ -132,16 +132,18 @@ EOF
 - **CTL-15（12 项，第 2 条）**：第 1 条确认判定的每条序列都按金丝雀和基线分开。第 2 条：`sum by (version) (increase(http_requests_total{service="svc"}[30m]))`。判据：两臂合计错误数少于 20 个，按样本不足处理，延长而不判定。
 - **CTL-16（12 项，第 2 条）**：第 1 条导出开关平台告警前 60 分钟的审计日志。第 2 条：`sum by (service, reason) (rate(feature_flag_evaluations_total[5m]))`。判据：`ERROR` 加 `DEFAULT` 超过评估总量的 1%，或出现 `STALE`，说明有进程没用上开关服务的规则。
 
-### 2.5 算力与流量护栏与索引卷（CTL-17、CTL-20、CTL-22：3 份，36 项）
+### 2.5 算力与流量护栏与索引卷（CTL-17–20、CTL-22：5 份，60 项）
 
 - **CTL-17（12 项，第 3 条）**：第 1 条确认保护对象的过载耐受，回路时延超过耐受时间的 50% 时下调阈值。第 3 条：`grep -H . /sys/class/powercap/intel-rapl:*/{name,enabled,constraint_*_name,constraint_*_power_limit_uw,constraint_*_time_window_us}`。判据：`long_term` 上限低于该机型日常峰值，说明有人或某个控制器留下了上限。
+- **CTL-18（12 项，第 1 条）**：`nvidia-smi --query-gpu=index,persistence_mode --format=csv,noheader`（配合第 2 条查 `pstate,power.limit,enforced.power.limit`）。判据：非 `Enabled` 时容器退出会让 `-pl` 与 `-lgc` 退回默认值；`enforced < power.limit` 说明存在带外残留封顶，先 `DRAIN` 节点。
+- **CTL-19（12 项，第 6 条）**：第 1 条统计近 14 天意外中断求作业级 $`M`$ 与 $`\text{ETTR}`$（万卡低于 90% 先拆四项损耗）。第 6 条：`srun --wait=60 --kill-on-bad-exit=1`（同时配第 4 条通信超时 60–120 s 与第 10 条 `kubectl cordon <node>`）。判据：阻断单进程坏退后其余节点无限空等，以及未隔离坏机重回调度池。
 - **CTL-20（12 项，第 3 条）**：第 1 条按 $`u \cdot N/(N-1)`$ 算疏散后利用率，超过 0.8 先扩容或降级再切。第 3 条：`python3 -c 'cap=12000; own=5000; h=0.0; print(round((0.9*cap-own)/(1-h)))'`。判据：输出是第一步最多能放的 req/s，超过就拆成更多步。
 - **CTL-22（12 项，第 1 条）**：`python3 tools/arith.py mmc <c> <ρ> <S>`。判据：输出的 $`E[W]`$ 超过 $`S/2`$ 时下调目标利用率。
 
 
 ## 第 3 章 · 控制器失效案例库（一）：信号失真、重试放大与控制器互锁
 
-第 3–5 章只收各篇第 5 章的 45 起公开事故，标签照抄原篇，每起给日期、原篇写了的时长、一句机制、失效环节和出处篇；数字以原篇为准，两篇都写过的链接到完整展开的那一篇。
+第 3–5 章只收各篇第 5 章的 51 起公开案例（50 起公开事故与 1 则厂商公告），标签照抄原篇，每起给日期、原篇写了的时长、一句机制、失效环节和出处篇；数字以原篇为准，两篇都写过的链接到完整展开的那一篇。
 
 本章 17 起的触发都很小，回路里的某一段把它放大或锁住：传感器读反方向，重试和回源把过载喂回系统，或两个各自正确的控制器作用在同一个对象上。
 
@@ -265,9 +267,9 @@ ORM 仍引用被删的列，峰值约 4% 的网页和 REST API 流量出错，�
 
 两项变更叠加，副本数字段进了 diff，每次同步都被设成最小副本数，历时 5 小时 49 分钟；恢复时登录流量是事故前的 200 倍[[33]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)。失效环节：发布系统与 HPA 抢写同一字段（[CTL-09](./09-autoscaling-loops.md) 第 5.1 节）。
 
-## 第 5 章 · 控制器失效案例库（三）：自动化与控制面自身失效、物理与流量层的控制器
+## 第 5 章 · 控制器失效案例库（三）：自动化与控制面自身失效、算力功率与流量层的控制器
 
-第 5.1–5.12 节是自动化和控制面：切主太快、执行器撞上隐性上限、修复路径经过故障对象、空输入被读成全部。第 5.13–5.17 节是功率与切流这类物理和流量层的控制器。最后一节单独列出示意场景。
+第 5.1–5.12 节是自动化和控制面：切主太快、执行器撞上隐性上限、修复路径经过故障对象、空输入被读成全部。第 5.13–5.23 节是功率、GPU 算力与切流这类物理、训练作业和流量层的控制器。最后一节单独列出示意场景。
 
 ![控制面与自动化的失效集中在五处](assets/21-control-runbook-index/fig-07.svg)
 
@@ -339,9 +341,33 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 最后已知良好快照也被坏配置污染；修正后 18:30 手工把流量放到少数健康站点，20:20 交回自动调度，全程 8 小时 24 分钟[[7]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。失效环节：站点状态不明时自动调度的前提不成立（[CTL-20](./20-global-traffic-shift-control.md) 第 5.3 节）。
 
-### 5.18 【示意】各篇的示意场景
+### 5.18 【厂商公告】Dell PowerEdge XE8640（2025-04，KB 000220508）：边角条件激活外部电源刹车
 
-以下 20 个场景按机制构造，数字是算例，不对应具名组织；CTL-01 第 5.3 节取自 SRE Workbook 的虚构公司算例。
+4 卡 H100 SXM5 满载压测温度仅 45–47 °C、功耗 197–386 W，却同时亮起 `HW Slowdown` 与 `HW Power Brake Slowdown`（`0x88`），算力跌至约 54k–58k Gflops；同步升级 BIOS、CPLD 1.2.2 与 iDRAC 7.10.30 后恢复约 300k Gflops[[46]](https://www.dell.com/support/kbdoc/en-us/000220508/poweredge-xe8640)。失效环节：硬件级否决权绕过带内上限设置（[CTL-18](./18-gpu-power-thermal-throttling.md) 第 5.1 节）。
+
+### 5.19 【公开事故】LUMI 超算 2025-07-23 至 08-03：热浪下预留超 1,000 个节点并停日间 GPU
+
+数据中心遭遇热浪，运维预留超 1,000 个节点并在 7 月 31 日与 8 月 1 日高温时段将 GPU 节点置为不可用，至 8 月 3 日早间解除[[47]](https://lumi-supercomputer.eu/lumi-service-status/lumi-service-notice-increased-queue-times/)。失效环节：排热封顶时用上层准入减载避免在役节点落入热降频慢卡放大（[CTL-18](./18-gpu-power-thermal-throttling.md) 第 5.2 节）。
+
+### 5.20 【公开事故】BigScience BLOOM-176B 2022-04-28：单卡慢 2.39% 拖低 384 卡吞吐 5.37%
+
+384 张 A100 训练无报错下步时从 105.16 s 升至 111.14 s（吞吐从 149.10 跌至 141.09 TFLOPs）；周末仅 3 台备机，轮换 `sbatch --exclude` 二分查出单机基准仅慢 2.39% 的慢卡[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：缺分段算力探针，流水线通信重叠被慢卡打穿（[CTL-18](./18-gpu-power-thermal-throttling.md) 第 5.3 节）。
+
+### 5.21 【公开事故】Meta OPT-175B 2021–2022：坏机未硬隔离叠加小缓冲池反复抽回原坏机
+
+992 张 A100 早期仅配 4 台缓冲主机，换机常再次拿回同一台坏机器（`124/128 = 96.88%`），12 月 6 日 5 台同坏击穿缓冲，12 月 21 日扩池时又误删整个集群[[49]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[50]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)[[51]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)。失效环节：重排前未隔离坏节点，人工扩池缺爆炸半径护栏（[CTL-19](./19-training-job-control.md) 第 5.1 节）。
+
+### 5.22 【公开事故】BigScience BLOOM-176B 2022-03/04/05：存盘前两步崩溃丢 7.3 h 与评估死锁空转
+
+2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作（40 s 存盘的 Daly 最优间隔远短于 7.29 h）；04-30 与 05-18 因验证集 `DataLoader` 锁竞态死锁，384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时，累计损失约 18 小时[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
+
+### 5.23 【公开事故】Meta AI 研究集群（HPCA 2025 披露）：1,024 卡作业循环重排 35 次触发 548 次抢占
+
+一个 1,024 卡作业遇 `NODE_FAIL` 后无上限重入队 35 次，累计触发 548 次低优任务抢占、波及超 7,000 张 GPU；5 分钟短自检还漏掉 40 台柠檬节点[[52]](https://arxiv.org/abs/2410.21680)。失效环节：重入队无进度门禁与速率上限，短自检漏检间歇故障（[CTL-19](./19-training-job-control.md) 第 5.3 节）。
+
+### 5.24 【示意】各篇的示意场景
+
+以下 22 个场景按机制构造，数字是算例，不对应具名组织；CTL-01 第 5.3 节取自 SRE Workbook 的虚构公司算例。
 
 | 篇·节 | 场景 |
 |---|---|
@@ -364,19 +390,21 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 | CTL-15 5.4 | 从 19 个指标加到 20 个 |
 | CTL-16 5.3 | 前后端分桶键不同 |
 | CTL-17 5.3 | 表计冻结叠加一次性解封 |
+| CTL-18 5.4 | 机柜无死区封顶切入 512 卡训练 |
+| CTL-19 5.4 | 双层默认重启叠加未隔离坏卡空烧 5,913.6 卡时 |
 | CTL-20 5.4 | 灰色故障下自动切回反复翻转 |
 
 ## 第 6 章 · 六种共同放大器，以及把公开事故改成演练题
 
-45 起事故里把小扰动放大的是下面六种结构，同一起事故常带两三种。
+51 起公开案例里把小扰动放大的是下面六种结构，同一起案例常带两三种。
 
 ### 6.1 六种放大器
 
-- **传感器共模失真或口径错位**：读到的量方向反了、被截断，或所有节点同时得出同一个错误结论。见第 3.1、3.2、3.8、3.15、4.1、5.3、5.4、5.15、5.16 节；对冲：[CTL-02](./02-queueing-for-controllers.md) 第 1、3 条，[CTL-01](./01-feedback-loop-anatomy.md) 第 5 条，[CTL-20](./20-global-traffic-shift-control.md) 第 7 条。
-- **没有迟滞和速率上限的执行**：难撤销的动作一分钟内触发，或一次作用到全部对象。见第 3.16、5.1、5.2、5.10、5.11、5.16 节；对冲：[CTL-04](./04-oscillation-stability.md) 第 12 条、[CTL-08](./08-circuit-breaker-outlier.md) 第 3 条、[CTL-12](./12-reconcile-automation-blast-radius.md) 第 10–11 条、CTL-20 第 11 条。
+- **传感器共模失真或口径错位**：读到的量方向反了、被截断，或所有节点同时得出同一个错误结论。见第 3.1、3.2、3.8、3.15、4.1、5.3、5.4、5.15、5.16、5.22 节；对冲：[CTL-02](./02-queueing-for-controllers.md) 第 1、3 条，[CTL-01](./01-feedback-loop-anatomy.md) 第 5 条，[CTL-19](./19-training-job-control.md) 第 4–5 条，[CTL-20](./20-global-traffic-shift-control.md) 第 7 条。
+- **没有迟滞和速率上限的执行**：难撤销的动作一分钟内触发，或一次作用到全部对象。见第 3.16、5.1、5.2、5.10、5.11、5.16、5.23 节；对冲：[CTL-04](./04-oscillation-stability.md) 第 12 条、[CTL-08](./08-circuit-breaker-outlier.md) 第 3 条、[CTL-12](./12-reconcile-automation-blast-radius.md) 第 10–11 条、[CTL-18](./18-gpu-power-thermal-throttling.md) 第 11 条、CTL-19 第 11–12 条、CTL-20 第 11 条。
 - **全局一次性推送**：配置、数据或开关没有阶段，几秒到几分钟传遍全网。见第 3.3、4.1–4.5、4.11、5.17 节；对冲：[CTL-13](./13-config-push-poison-pill.md) 第 2、8–10 条与 [CTL-16](./16-feature-flags-kill-switch.md) 第 6 条。
 - **控制器依赖被它控制的对象**：扩容、删除、监控、心跳与故障对象同路径。见第 3.1、3.4、3.5、3.9、5.3、5.7 节；对冲：[CTL-11](./11-k8s-control-plane-overload.md) 第 12 条、CTL-20 第 2 条、[CTL-06](./06-load-shedding.md) 第 3 条。
-- **重试与回源的维持效应**：重试和回源把系统锁在坏状态。见第 3.3、3.4、3.5、3.12、3.13、3.14、5.8 节；对冲：[CTL-07](./07-retry-budget-deadline.md) 第 1、5、12 条与 [CTL-03](./03-metastable-failures.md) 第 2–3、7–9 条。
+- **重试与回源的维持效应**：重试、未隔离重抽和无上限重排把系统锁在坏状态。见第 3.3、3.4、3.5、3.12、3.13、3.14、5.8、5.21、5.23 节；对冲：[CTL-07](./07-retry-budget-deadline.md) 第 1、5、12 条、[CTL-03](./03-metastable-failures.md) 第 2–3、7–9 条与 CTL-19 第 10–12 条。
 - **恢复期放量**：重启、回灌和重新认证同时到来。见第 3.12、3.14、4.3、4.11、5.13、5.15、5.17 节；对冲：CTL-03 第 11 条（每档不超过上一档的 2 倍）、CTL-13 第 7 条、CTL-20 第 3–4 条。
 
 ![六种放大器反复出现，每种都有对应的清单条目](assets/21-control-runbook-index/fig-08.svg)
@@ -524,6 +552,20 @@ python3 tools/arith.py flaps 0.5 3 6 10
 [44] Wikimedia Foundation. T162850: CPU throttling on DELL PowerEdge R320. Phabricator (2017) [https://phabricator.wikimedia.org/T162850](https://phabricator.wikimedia.org/T162850)
 
 [45] AWS. Summary of the Amazon DynamoDB Service Disruption in the Northern Virginia (US-EAST-1) Region (2025) [https://aws.amazon.com/message/101925/](https://aws.amazon.com/message/101925/)
+
+[46] Dell Technologies. PowerEdge: XE8640 with H100 - GPU Performance Issue (KB 000220508) (2025) [https://www.dell.com/support/kbdoc/en-us/000220508/poweredge-xe8640](https://www.dell.com/support/kbdoc/en-us/000220508/poweredge-xe8640)
+
+[47] LUMI Supercomputer Operations. LUMI Service Notice: Increased Queue Times (23 July – 3 August 2025 Heat Wave) (2025) [https://lumi-supercomputer.eu/lumi-service-status/lumi-service-notice-increased-queue-times/](https://lumi-supercomputer.eu/lumi-service-status/lumi-service-notice-increased-queue-times/)
+
+[48] BigScience Workshop (Stas Bekman et al.). BLOOM-176B Training Chronicles (`tr11-176B-ml/chronicles.md`) (2022) [https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)
+
+[49] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Chronicles of OPT Development: 27% Update (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
+
+[50] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
+
+[51] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer. What Happened (~78% through -> 100%) (`metaseq`) (2022) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)
+
+[52] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. IEEE HPCA / arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
 
 ---
 

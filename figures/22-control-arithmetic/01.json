@@ -1,6 +1,6 @@
 {
   "type": "table",
-  "title": "七组 26 个子命令，每组回答一类控制器参数问题",
+  "title": "七组 29 个子命令，每组回答一类控制器参数问题",
   "subtitle": "每行一组：tools/arith.py 子命令、它回答的评审问题、一个代表算例",
   "source": "来源：tools/arith.py 实测输出；对应正文篇见各章",
   "columns": ["组", "子命令", "回答的问题", "代表算例"],
@@ -9,7 +9,7 @@
     ["2 增益与稳定", "kmax ewma hpa", "每步能动多大", "时延 2 拍增益上限 0.618"],
     ["3 重试与弃载", "retry tokens throttle codel", "故障时负载放大几倍", "三层重试最坏 64 倍"],
     ["4 熔断与摘除", "falsetrip eject ejecttime flaps", "误动作多频繁", "100 个小窗口误跳闸 96.4%"],
-    ["5 缓冲与功率", "headroom forecast powercap", "常驻余量留多少", "就绪 240 s 要留 70.0%"],
+    ["5 缓冲、功率与算力", "headroom forecast powercap straggler daly quarantine", "余量、慢卡与检查点怎么算", "M=180m 写 3m 最优 30.89m"],
     ["6 控制面", "backoff bucket lease", "恢复要等多久", "选主最坏余量 3 s"],
     ["7 变更判定", "catch samplesize sprt fwer flagger", "多少样本才能下结论", "每臂 23,511 个请求"]
   ]

@@ -80,6 +80,22 @@ class ArithTest(unittest.TestCase):
         self.assertAlmostEqual(arith.runs_needed(0.5, 1), 2)
         self.assertAlmostEqual(arith.flaps_per_hour(0.1, 3, 2, 10), 0.647, places=3)
 
+    def test_gpu_and_training_control(self):
+        # CTL-18 §3.1: 1 GPU at 1320/1980 MHz, 80% compute, 512 GPUs -> x1.400, 71.4%, 146.3 wasted
+        mult, tput, wasted = arith.bsp_straggler(1320, 1980, 0.8, 512)
+        self.assertAlmostEqual(mult, 1.400, places=3)
+        self.assertAlmostEqual(tput, 0.7143, places=4)
+        self.assertAlmostEqual(wasted, 146.286, places=2)
+        # CTL-19 §2.2: delta=3 min, M=180 min, R=6 min -> Young 32.86, Daly 30.89, ETTR 80.12%
+        ty, td, ettr = arith.daly_checkpoint(3.0, 180.0, 6.0)
+        self.assertAlmostEqual(ty, 32.86, places=2)
+        self.assertAlmostEqual(td, 30.89, places=2)
+        self.assertAlmostEqual(ettr, 0.8012, places=4)
+        # CTL-19 §4.2: OPT-175B N=124 hosts, S=4 buffer hosts -> 96.875%, 31.0 wasted draws
+        p_hit, wasted_draws = arith.unquarantined_rehit(124, 4)
+        self.assertAlmostEqual(p_hit, 124 / 128)
+        self.assertAlmostEqual(wasted_draws, 31.0)
+
     def test_cli(self):
         out = io.StringIO()
         with contextlib.redirect_stdout(out):

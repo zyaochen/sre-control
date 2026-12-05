@@ -1,10 +1,10 @@
 # CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本
 
-> **一句话**：前 20 篇正文里用到的控制工程算式收成七组、26 个子命令，全部在 `tools/arith.py` 里；每条公式写明出处、成立的前提、正文里哪个案例让它失效，以及一行可以复跑的命令。
+> **一句话**：前 20 篇正文里用到的控制工程算式收成七组、29 个子命令，全部在 `tools/arith.py` 里；每条公式写明出处、成立的前提、正文里哪个案例让它失效，以及一行可以复跑的命令。
 >
 > 🎯 **这篇文档解决什么问题**：评审控制器参数时常见四个反直觉现象。同样是 80% 利用率，单线程实例平均等待 400 ms，50 个 worker 共用一个队列只等 0.87 ms；回路时延 2 拍时，比例增益超过 0.618 就会越摆越大；三层各重试 3 次，底层失败率 50% 时期望负载只放大 2.000 倍，失败率到 100% 时是 64 倍；20 个指标各按 5% 判定，好版本被误回滚的概率是 64.2%。
 >
-> 使用方式：第 1–7 章按组列公式、适用条件、真实终端输出和对应正文篇；第 8 章是脚本约定与常见误用；参数评审时直接翻到第 9 章的核对清单。CTL-18（待写）和 CTL-19（待写）的公式不在本篇。文中公开资料核对于 2026 年 12 月。
+> 使用方式：第 1–7 章按组列公式、适用条件、真实终端输出和对应正文篇；第 8 章是脚本约定与常见误用；参数评审时直接翻到第 9 章的核对清单。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
@@ -14,9 +14,9 @@
 - **二元动作的误动作率取决于每次判定看到的样本**：同样 20% 的真实错误率，100 个窗口为 10 的客户端每轮有 96.4% 的概率至少误跳闸一台；健康检查一半失败时，1/1 门槛每小时翻转 180 次，ALB 默认的 2/5 门槛加 30 s 间隔是 3.53 次[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
 - **发布判定先算样本**：错误率从 0.1% 翻倍到 0.2%，双侧 α = 0.05、功效 0.8 时每臂 23,511 个请求[[7]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)；毒丸只命中 1% 的实例时，299 台金丝雀才有 95% 的把握看到它。
 
-对应全书四个维度：信号与时延是利特尔定律、扇出、EWMA 和预测误差；增益与稳定是增益上限、HPA 比值和 CoDel；执行与爆炸半径是重试放大、摘除负载与金丝雀覆盖；护栏与回退是重试预算、限流、退避和选主余量。
+对应全书四个维度：信号与时延是利特尔定律、扇出、EWMA 和预测误差；增益与稳定是增益上限、HPA 比值和 CoDel；执行与爆炸半径是重试放大、摘除负载、同步训练慢卡放大与金丝雀覆盖；护栏与回退是重试预算、限流、Daly 检查点周期、坏节点隔离重抽率、退避和选主余量。
 
-![七组 26 个子命令，每组回答一类控制器参数问题](assets/22-control-arithmetic/fig-01.svg)
+![七组 29 个子命令，每组回答一类控制器参数问题](assets/22-control-arithmetic/fig-01.svg)
 
 | 章 | 公式组 | 子命令 | 回答的线上问题 | 对应正文篇 |
 |---|---|---|---|---|
@@ -24,7 +24,7 @@
 | 2 | 回路增益与稳定 | `kmax` `ewma` `hpa` | 每步能动多大、信号多旧 | [CTL-01](./01-feedback-loop-anatomy.md)、[CTL-04](./04-oscillation-stability.md)、[CTL-09](./09-autoscaling-loops.md) |
 | 3 | 过载、重试与弃载 | `retry` `tokens` `throttle` `codel` | 故障时负载放大几倍、何时停手 | [CTL-03](./03-metastable-failures.md)、[CTL-06](./06-load-shedding.md)、[CTL-07](./07-retry-budget-deadline.md) |
 | 4 | 熔断、摘除与健康检查 | `falsetrip` `eject` `ejecttime` `flaps` | 误动作多频繁、摘除压给谁 | [CTL-01](./01-feedback-loop-anatomy.md)、[CTL-08](./08-circuit-breaker-outlier.md)、[CTL-20](./20-global-traffic-shift-control.md) |
-| 5 | 容量缓冲与功率 | `headroom` `forecast` `powercap` | 常驻余量留多少、降频代价多大 | [CTL-10](./10-predictive-scaling-headroom.md)、[CTL-17](./17-power-capping-control.md) |
+| 5 | 容量缓冲、功率与算力 | `headroom` `forecast` `powercap` `straggler` `daly` `quarantine` | 常驻余量留多少、慢卡与检查点怎么算 | [CTL-10](./10-predictive-scaling-headroom.md)、[CTL-17](./17-power-capping-control.md)、[CTL-18](./18-gpu-power-thermal-throttling.md)、[CTL-19](./19-training-job-control.md) |
 | 6 | 控制面与自动化 | `backoff` `bucket` `lease` | 恢复要等多久、旧主写入会不会越界 | [CTL-11](./11-k8s-control-plane-overload.md)、[CTL-12](./12-reconcile-automation-blast-radius.md) |
 | 7 | 变更判定 | `catch` `samplesize` `sprt` `fwer` `flagger` | 多少样本才能下结论、误回滚多常见 | [CTL-13](./13-config-push-poison-pill.md)、[CTL-14](./14-progressive-delivery-controllers.md)、[CTL-15](./15-canary-sequential-testing.md) |
 
@@ -361,9 +361,9 @@ $ python3 tools/arith.py flaps 0.5 2 5 30
 
 ![连续次数门槛把噪声引起的状态翻转压低两个数量级](assets/22-control-arithmetic/fig-05.svg)
 
-## 第 5 章 · 容量缓冲与功率：缓冲只盖住它算进去的那部分
+## 第 5 章 · 容量缓冲、功率与算力作业：缓冲盖时延，慢卡与回退按短板算
 
-缓冲覆盖执行器来不及的那段时间和预测器看不准的那部分误差，算式之外的容量损失和系统性偏差盖不住。
+缓冲覆盖执行器来不及的那段时间和预测器看不准的那部分误差；在同步训练作业里，单卡降频、检查点间隔和未隔离坏机都由最慢或最脆的一环决定全局效率。
 
 ### 5.1 反应式缓冲下限（`headroom`）
 
@@ -431,6 +431,67 @@ cannot shed that much power by DVFS alone
 ```
 
 整机降 10% 功率，频率到 92.8%，CPU 密集负载慢 7.2%，一半时间等内存的负载慢 3.7%。轻度封顶便宜、深度封顶贵，这是优先级降频的依据。
+
+### 5.4 同步训练单慢卡的步时放大（`straggler`）
+
+$$\frac{T_{\text{step}}}{T_0} = c\cdot\frac{f_{\text{nom}}}{f_{\text{slow}}} + (1-c), \qquad \text{吞吐保留率} = \frac{T_0}{T_{\text{step}}}, \qquad N_{\text{wasted}} = N\left(1 - \frac{T_0}{T_{\text{step}}}\right)$$
+
+出处：Perseus 给出了同步流水线/数据并行屏障下慢节点拖长全局迭代并制造外源能耗膨胀的模型[[27]](https://arxiv.org/abs/2312.06902)；正文见 [CTL-18](./18-gpu-power-thermal-throttling.md) 第 3.1 节。$`c`$ 是单步中受核心频率支配的计算占比，$`1-c`$ 是通信与显存占比。
+
+适用条件：纯计算与集合通信串行分段（BSP 屏障）。当流水线将通信重叠隐藏在计算背后时，慢卡延误微批次传递会把隐藏通信暴露到关键路径，实际放大甚至超过线性比例：BigScience BLOOM-176B 在 384 张 A100 上遇到一张单机基准仅慢 2.39% 的慢卡，全局吞吐下跌了 5.37%[[28]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)（CTL-18 第 5.3 节）。
+
+```text
+$ python3 tools/arith.py straggler 1620 1980 0.8 512
+step x1.178 (+17.8%), throughput 84.9%, wasted 77.3 of 512 GPUs
+$ python3 tools/arith.py straggler 1320 1980 0.8 512
+step x1.400 (+40.0%), throughput 71.4%, wasted 146.3 of 512 GPUs
+$ python3 tools/arith.py straggler 900 1980 0.8 512
+step x1.960 (+96.0%), throughput 51.0%, wasted 250.8 of 512 GPUs
+$ python3 tools/arith.py straggler 300 1980 0.8 512
+step x5.480 (+448.0%), throughput 18.2%, wasted 418.6 of 512 GPUs
+```
+
+四行对应 CTL-18 第 3.1 节的 512 卡 H100 算例（满频 1980 MHz，计算占比 80%）：仅 1 张卡触发冷板微堵级软件热降频（1320 MHz）就浪费 146.3 张卡的等效算力；触发外部电源刹车（300 MHz）时全作业吞吐只剩 18.2%。
+
+### 5.5 检查点间隔的 Young 与 Daly 公式（`daly`）
+
+$$\tau_{\text{Young}} = \sqrt{2\delta M}, \qquad \tau_{\text{Daly}}^* = M\left[1 + W_0\!\left(-e^{-\delta/M - 1}\right)\right], \qquad \text{ETTR} = \frac{\tau^*}{M\,e^{R/M}\!\left(e^{(\tau^*+\delta)/M}-1\right)}$$
+
+出处：Daly 用主支 Lambert $`W_0`$ 导出最小化期望总墙钟时间的精确闭式解，允许泊松故障落在计算段 $`\tau`$、写盘阻塞段 $`\delta`$ 与重启恢复段 $`R`$ 之内[[29]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [CTL-19](./19-training-job-control.md) 第 2.1–2.3 节。输入输出同时间单位。
+
+适用条件：故障间隔服从均值 $`M`$ 的指数分布，$`\delta`$ 是阻塞训练主循环的时间。异步两阶段快照下 $`\delta`$ 取显存拷贝到宿主机锁页内存的秒级停顿，但真实间隔还不能短于后台刷盘耗时（背压下限，见 CTL-19 第 2.3 节）。BLOOM-176B 早期设 250 步（7.29 h）保存一次，在 2022-03-21 距存盘差 2 步崩溃丢掉 7.3 h（CTL-19 第 5.2 节）。
+
+```text
+$ python3 tools/arith.py daly 3 1440 6
+Young = 92.95, Daly = 90.96 (same unit), ETTR = 93.3%
+$ python3 tools/arith.py daly 3 180 6
+Young = 32.86, Daly = 30.89 (same unit), ETTR = 80.1%
+$ python3 tools/arith.py daly 5 15 10
+Young = 12.25, Daly = 9.17 (same unit), ETTR = 20.0%
+$ python3 tools/arith.py daly 0.6667 1440
+Young = 43.82, Daly = 43.38 (same unit), ETTR = 97.0%
+```
+
+第二行对应万卡作业级 $`M = 180\text{ min}`$（3 h）、同步写盘 3 min、恢复 6 min：Daly 最优间隔 30.89 min，Young 一阶近似偏高 6.4%；第三行在 $`\delta/M = 1/3`$ 时 Young 偏高 33.6%；第四行把 BLOOM 的 40 s 存盘与 24 h MTBF 代入，最优间隔约 43.4 min（约 25 步）。
+
+### 5.6 未隔离坏节点的重抽概率（`quarantine`）
+
+$$p_{\text{hit}} = \frac{N}{N+S}, \qquad \mathbb{E}[\text{脱困前白重排次数}] = \frac{p_{\text{hit}}}{1-p_{\text{hit}}} = \frac{N}{S}$$
+
+出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式；对照案例为 Meta OPT-175B 早期 124 台八卡机加 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
+
+适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离门禁。
+
+```text
+$ python3 tools/arith.py quarantine 124 4
+re-hit probability 96.88%, expected wasted restarts 31.0
+$ python3 tools/arith.py quarantine 124 18
+re-hit probability 87.32%, expected wasted restarts 6.9
+$ python3 tools/arith.py quarantine 124 32
+re-hit probability 79.49%, expected wasted restarts 3.9
+```
+
+第一行复现 OPT-175B 早期“换机多半又拿回同一台坏机器”（CTL-19 第 5.1 节）；即使备机扩到 32 台（25.8% 冗余），不隔离坏机仍有 79.49% 概率重抽中它。
 
 ## 第 6 章 · 控制面与自动化：恢复时间由最慢的一层限速决定
 
@@ -610,7 +671,7 @@ minimum promotion 5, rollback after 5 (interval units)
 | 2 | `kmax <d>`、`ewma <α> [f=0.9]`、`hpa <副本> <当前值> <目标值>` |
 | 3 | `retry <p> <r> <层数> [预算]`、`tokens <ratio>`、`throttle <requests> <accepts> [K=2]`、`codel <次数> [INTERVAL=100]` |
 | 4 | `falsetrip <n> <θ> <p> <客户端数>`、`eject <ρ0> <e>`、`ejecttime <base> <max> <次数>`、`flaps <q> <down> <up> <间隔>` |
-| 5 | `headroom <L0> <r> <T_ready> [δ=0]`、`forecast <均值> <σ1> <h> [q=0.99]`、`powercap <x> <d> [m=0]` |
+| 5 | `headroom <L0> <r> <T_ready> [δ=0]`、`forecast <均值> <σ1> <h> [q=0.99]`、`powercap <x> <d> [m=0]`、`straggler <f_slow> <f_nom> <c> [N]`、`daly <δ> <M> [R=0]`、`quarantine <N> <S>` |
 | 6 | `backoff <base> <cap> <k>`、`bucket <N> <QPS> <B>`、`lease <L> <D> <R>` |
 | 7 | `catch <q> <P>`、`samplesize <p0> <p1> [α=0.05] [功效=0.8]`、`sprt <α> <β>`、`fwer <m> <α>`、`flagger <interval> <maxWeight> <stepWeight> <threshold>` |
 
@@ -618,9 +679,9 @@ minimum promotion 5, rollback after 5 (interval units)
 
 ```text
 $ python3 -m unittest discover -s tools -p 'test_arith.py'
-........
+.........
 ----------------------------------------------------------------------
-Ran 8 tests in 0.000s
+Ran 9 tests in 0.000s
 
 OK
 $ python3 tools/arith.py mm1 1.2 10
@@ -710,6 +771,14 @@ error: utilization must be in [0, 1)
 [25] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.4.7.3 Bonferroni's method (2012) [https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)
 
 [26] Flux Project. Flagger: Deployment Strategies (docs, 2026) [https://docs.flagger.app/usage/deployment-strategies](https://docs.flagger.app/usage/deployment-strategies)
+
+[27] Jae-Won Chung, Yile Gu, Insu Jang, Luoxi Meng, Nikhil Bansal, Mosharaf Chowdhury. Reducing Energy Bloat in Large Model Training (Perseus, ACM SOSP / arXiv:2312.06902, 2024) [https://arxiv.org/abs/2312.06902](https://arxiv.org/abs/2312.06902)
+
+[28] BigScience Workshop (Stas Bekman et al.). BLOOM-176B Training Chronicles (`tr11-176B-ml/chronicles.md`) (2022) [https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)
+
+[29] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3), 303–312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
+
+[30] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
 
 ---
 

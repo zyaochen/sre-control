@@ -7,22 +7,22 @@
 <text x="60" y="190.2" font-size="12" fill="#646A73">21–22 · 2 篇</text>
 <rect x="196" y="144" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="381.6" y="167" font-size="14" fill="#1F2329" text-anchor="middle">清单与案例库</text>
-<text x="381.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">238 项 / 45 起公开事故</text>
+<text x="381.6" y="187" font-size="12" fill="#646A73" text-anchor="middle">262 项 / 51 起公开案例</text>
 <rect x="579.2" y="144" width="371.2" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="764.8" y="167" font-size="14" fill="#1F2329" text-anchor="middle">控制算术速查</text>
 <text x="764.8" y="187" font-size="12" fill="#646A73" text-anchor="middle">七组公式 / arith.py</text>
 <rect x="40" y="228" width="926.4" height="88" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>
 <text x="60" y="268.8" font-size="18" fill="#646A73" font-weight="bold">算力与流量</text>
-<text x="60" y="290.2" font-size="12" fill="#646A73">17–20 · 2 篇待写</text>
+<text x="60" y="290.2" font-size="12" fill="#646A73">17–20 · 4 篇</text>
 <rect x="196" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="285.8" y="267" font-size="14" fill="#1F2329" text-anchor="middle">功率封顶</text>
 <text x="285.8" y="287" font-size="12" fill="#646A73" text-anchor="middle">超额订阅 / 封顶时延</text>
 <rect x="387.6" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="477.4" y="267" font-size="14" fill="#1F2329" text-anchor="middle">GPU 降频</text>
-<text x="477.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">待写</text>
+<text x="477.4" y="287" font-size="12" fill="#646A73" text-anchor="middle">功耗墙 / 慢卡放大</text>
 <rect x="579.2" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="669" y="267" font-size="14" fill="#1F2329" text-anchor="middle">训练作业控制</text>
-<text x="669" y="287" font-size="12" fill="#646A73" text-anchor="middle">待写</text>
+<text x="669" y="287" font-size="12" fill="#646A73" text-anchor="middle">Daly 周期 / 重启预算</text>
 <rect x="770.8" y="244" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="860.6" y="267" font-size="14" fill="#1F2329" text-anchor="middle">全局切流</text>
 <text x="860.6" y="287" font-size="12" fill="#646A73" text-anchor="middle">步长 / 冷启动 / 切回</text>
