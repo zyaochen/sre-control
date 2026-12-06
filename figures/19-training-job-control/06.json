@@ -1,0 +1,13 @@
+{
+  "type": "bars",
+  "title": "连续 3 个窗口迟滞把 24 小时误摘除压至 0.15%",
+  "subtitle": "2,048 节点集群（单节点每 2 min 窗口偶发毛刺率 0.1%）在 720 个窗口内的至少 1 次误摘除概率",
+  "source": "来源：马尔可夫链吸收态精确计算（calc/19.py）",
+  "unit": "%",
+  "rows": [
+    {"label": "W=1（检出时延 2.0 min）", "value": 100.0, "tone": "risk", "note": "单轮并发误报 87.11%"},
+    {"label": "W=2（检出时延 4.0 min）", "value": 77.03, "tone": "contrast", "note": "单轮并发误报 0.20%"},
+    {"label": "W=3（检出时延 6.0 min）", "value": 0.15, "tone": "good", "note": "较 W=2 压降逾 500 倍"},
+    {"label": "W=4（检出时延 8.0 min）", "value": 0.0001, "tone": "main", "note": "几乎消除瞬态误杀"}
+  ]
+}

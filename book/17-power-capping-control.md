@@ -14,7 +14,7 @@
 - **执行器决定副作用**：RAPL 能把 CPU 功率压到不限制时的 0.22，但压到最低时系统管理任务反应迟钝；SIGSTOP 2 分钟让受影响任务的失败比例到 0.06，乘数 0.01 的持续节流是 0.003，基线是 0.0007[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Google 用 SIGSTOP 暂停非生产任务，恢复后通常约三分之一任务会死掉重调度[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
 - **控制器最常见的坏法是看不见**：Thunderbolt 的表计和设施网络平均可用性约 99.9%，所以另做了不依赖功率读数的开环兜底[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Flex 在生产中发现反复轮询 UPS 表计常常在长达 5 s 内拿到同一个值[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)；Dynamo 在超过 20% 的服务器读不到功率时宣布聚合值无效、不动作、叫人[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 
-本篇在全书四个维度里的位置：护栏与回退是主线，封顶就是超额订阅的护栏，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。断路器、配电层级和机柜功率预算的物理面见 SRE-Facility 的 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)，本篇只讲控制器；加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)（待写）。
+本篇在全书四个维度里的位置：护栏与回退是主线，封顶就是超额订阅的护栏，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。断路器、配电层级和机柜功率预算的物理面见 SRE-Facility 的 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)，本篇只讲控制器；加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)。
 
 控制器跟着配电层级分层。Dynamo 论文里的典型数据中心，每台 MSB 额定 2.5 MW，向下接 1.25 MW 的 SB、每行末端 190 kW 的 RPP，机柜电源架 12.6 kW[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Dynamo 在 RPP 或 PDU 断路器上放叶子控制器、每 3 s 拉一次服务器功率，上层控制器每 9 s 拉一次，三段阈值的封顶阈值取限值的 99%；CapMaestro 在机柜一级按 A、B 两路分别封顶，控制周期 8 s[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)；最底层的执行器都在服务器上，RAPL 约 2 s 稳定。遥测一侧，卡脖子点的表计每 1 s 上报一次[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)，Dynamo 在服务器读数缺失超过 20% 时告警。
 
@@ -300,7 +300,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 - 📎 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：优先级降频和按优先级弃载是同一种思路，作用在功率而不是请求上。
 - 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：封顶触发健康检查失败与重调度的级联。
 - 📎 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：很少动作的保护路径怎样靠演练证明可用。
-- 📎 [CTL-18｜算力与流量护栏｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](./18-gpu-power-thermal-throttling.md)（待写）：加速卡自身的功率上限与时钟调节。
+- 📎 [CTL-18｜算力与流量护栏｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](./18-gpu-power-thermal-throttling.md)：加速卡自身的功率上限与时钟调节。
 - 📎 [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md)：封顶削不动时把负载切走。
 - 📎 [FAC-03｜供电｜机柜配电与功率预算：三相平衡、断路器跳闸曲线、铭牌功率与超额订阅](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)：断路器跳闸曲线、功率预算与超额订阅的物理面。
 - 📎 [FAC-16｜硬件机群｜固件与 BMC 机群管理：Redfish 与 IPMI、固件分批升级、固件缺陷与带外管理安全](https://zyaochen.github.io/sre-facility/16-firmware-bmc-fleet/)：带外执行器和 BIOS 固件的机群管理，对应第 5.2 节的固件升级。

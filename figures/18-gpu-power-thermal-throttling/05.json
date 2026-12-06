@@ -1,0 +1,24 @@
+{
+  "type": "bars",
+  "title": "公开实测中适度封顶可省能或降峰 12.5% 至 23.9%，过深封顶令减速陡增",
+  "subtitle": "对比四组公开集群实测的能耗/峰值功耗降幅与速度损失（单位：%）",
+  "unit": "%",
+  "series": [
+    {"name": "能耗或峰值功耗降幅", "tone": "good"},
+    {"name": "速度损失或耗时增幅", "tone": "risk"}
+  ],
+  "rows": [
+    {"label": "V100 BERT 预训练 150 W（60% 峰值）", "values": [12.5, 8.5]},
+    {"label": "Perlmutter A100 SCREAM 200 W（50% TDP）", "values": [15.0, 7.0]},
+    {"label": "A100 LLaMA-65B 推理 175 W（512 token）", "values": [23.9, 6.5]},
+    {"label": "A100 LLaMA-65B 推理 150 W（512 token）", "values": [34.7, 21.7]},
+    {"label": "POLCA A100 训练锁频削峰", "values": [22.0, 10.0]},
+    {"label": "POLCA A100 推理锁频削峰", "values": [20.0, 7.0]}
+  ],
+  "callout": {
+    "label": "拐点警示",
+    "text": "Perlmutter A100 从 200 W 再压至 150 W 时，运行时间膨胀从 7% 跃升至 41%，跨入收益恶化区",
+    "tone": "contrast"
+  },
+  "source": "MIT SuperCloud（SoCC 2023，含转引 McDonald et al. 2022 BERT 数据）、NERSC Perlmutter（IPDPS / OSTI 3403162, 2026）与 POLCA（ASPLOS 2024）"
+}

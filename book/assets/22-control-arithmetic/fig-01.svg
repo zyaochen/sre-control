@@ -1,48 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 530" width="1200" height="530">
-<rect x="0" y="0" width="1200" height="530" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">七组 26 个子命令，每组回答一类控制器参数问题</text>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 590" width="1200" height="590">
+<rect x="0" y="0" width="1200" height="590" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">七组 29 个子命令，每组回答一类控制器参数问题</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">每行一组：tools/arith.py 子命令、它回答的评审问题、一个代表算例</text>
-<rect x="40" y="128" width="1120" height="338" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
+<rect x="40" y="128" width="1120" height="398" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="table"/>
 <rect x="41" y="129" width="1118" height="43" rx="11" fill="#F5F6F7"/>
 <rect x="41" y="160" width="1118" height="12" fill="#F5F6F7"/>
 <line x1="40" y1="172" x2="1160" y2="172" stroke="#DEE0E3" stroke-width="1"/>
-<line x1="41" y1="214" x2="1159" y2="214" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="256" x2="1159" y2="256" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="298" x2="1159" y2="298" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
-<line x1="41" y1="424" x2="1159" y2="424" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="234" x2="1159" y2="234" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="276" x2="1159" y2="276" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="318" x2="1159" y2="318" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="380" x2="1159" y2="380" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="442" x2="1159" y2="442" stroke="#EFF0F1" stroke-width="1"/>
+<line x1="41" y1="484" x2="1159" y2="484" stroke="#EFF0F1" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">组</text>
-<text x="240.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">子命令</text>
-<text x="644.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">回答的问题</text>
-<text x="878" y="155" font-size="14" fill="#1F2329" font-weight="bold">代表算例</text>
-<text x="58" y="197.9" font-size="14" fill="#1F2329">1 排队与信号</text>
-<text x="240.1" y="197.9" font-size="14" fill="#1F2329">little mm1 mmc fanout</text>
-<text x="644.7" y="197.9" font-size="14" fill="#1F2329">在途多少、拐点在哪</text>
-<text x="878" y="197.9" font-size="14" fill="#1F2329">90% 利用率 p99 460.5 ms</text>
-<text x="58" y="239.9" font-size="14" fill="#1F2329">2 增益与稳定</text>
-<text x="240.1" y="239.9" font-size="14" fill="#1F2329">kmax ewma hpa</text>
-<text x="644.7" y="239.9" font-size="14" fill="#1F2329">每步能动多大</text>
-<text x="878" y="239.9" font-size="14" fill="#1F2329">时延 2 拍增益上限 0.618</text>
-<text x="58" y="281.9" font-size="14" fill="#1F2329">3 重试与弃载</text>
-<text x="240.1" y="281.9" font-size="14" fill="#1F2329">retry tokens throttle codel</text>
-<text x="644.7" y="281.9" font-size="14" fill="#1F2329">故障时负载放大几倍</text>
-<text x="878" y="281.9" font-size="14" fill="#1F2329">三层重试最坏 64 倍</text>
-<text x="58" y="323.9" font-size="14" fill="#1F2329">4 熔断与摘除</text>
-<text x="240.1" y="323.9" font-size="14" fill="#1F2329">falsetrip eject ejecttime flaps</text>
-<text x="644.7" y="323.9" font-size="14" fill="#1F2329">误动作多频繁</text>
-<text x="878" y="323.9" font-size="14" fill="#1F2329">100 个小窗口误跳闸 96.4%</text>
-<text x="58" y="365.9" font-size="14" fill="#1F2329">5 缓冲与功率</text>
-<text x="240.1" y="365.9" font-size="14" fill="#1F2329">headroom forecast powercap</text>
-<text x="644.7" y="365.9" font-size="14" fill="#1F2329">常驻余量留多少</text>
-<text x="878" y="365.9" font-size="14" fill="#1F2329">就绪 240 s 要留 70.0%</text>
-<text x="58" y="407.9" font-size="14" fill="#1F2329">6 控制面</text>
-<text x="240.1" y="407.9" font-size="14" fill="#1F2329">backoff bucket lease</text>
-<text x="644.7" y="407.9" font-size="14" fill="#1F2329">恢复要等多久</text>
-<text x="878" y="407.9" font-size="14" fill="#1F2329">选主最坏余量 3 s</text>
-<text x="58" y="449.9" font-size="14" fill="#1F2329">7 变更判定</text>
-<text x="240.1" y="449.9" font-size="14" fill="#1F2329">catch samplesize sprt fwer flagger</text>
-<text x="644.7" y="449.9" font-size="14" fill="#1F2329">多少样本才能下结论</text>
-<text x="878" y="449.9" font-size="14" fill="#1F2329">每臂 23,511 个请求</text>
-<text x="40" y="506" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py 实测输出；对应正文篇见各章</text>
+<text x="228.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">子命令</text>
+<text x="708.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">回答的问题</text>
+<text x="924" y="155" font-size="14" fill="#1F2329" font-weight="bold">代表算例</text>
+<text x="58" y="207.9" font-size="14" fill="#1F2329">1 排队与信号</text>
+<text x="228.1" y="207.9" font-size="14" fill="#1F2329">little mm1 mmc fanout</text>
+<text x="708.1" y="207.9" font-size="14" fill="#1F2329">在途多少、拐点在哪</text>
+<text x="924" y="196.9" font-size="14" fill="#1F2329">90% 利用率 p99</text>
+<text x="924" y="218.9" font-size="14" fill="#1F2329">460.5 ms</text>
+<text x="58" y="259.9" font-size="14" fill="#1F2329">2 增益与稳定</text>
+<text x="228.1" y="259.9" font-size="14" fill="#1F2329">kmax ewma hpa</text>
+<text x="708.1" y="259.9" font-size="14" fill="#1F2329">每步能动多大</text>
+<text x="924" y="259.9" font-size="14" fill="#1F2329">时延 2 拍增益上限 0.618</text>
+<text x="58" y="301.9" font-size="14" fill="#1F2329">3 重试与弃载</text>
+<text x="228.1" y="301.9" font-size="14" fill="#1F2329">retry tokens throttle codel</text>
+<text x="708.1" y="301.9" font-size="14" fill="#1F2329">故障时负载放大几倍</text>
+<text x="924" y="301.9" font-size="14" fill="#1F2329">三层重试最坏 64 倍</text>
+<text x="58" y="353.9" font-size="14" fill="#1F2329">4 熔断与摘除</text>
+<text x="228.1" y="353.9" font-size="14" fill="#1F2329">falsetrip eject ejecttime flaps</text>
+<text x="708.1" y="353.9" font-size="14" fill="#1F2329">误动作多频繁</text>
+<text x="924" y="342.9" font-size="14" fill="#1F2329">100 个小窗口误跳闸</text>
+<text x="924" y="364.9" font-size="14" fill="#1F2329">96.4%</text>
+<text x="58" y="404.9" font-size="14" fill="#1F2329">5 缓冲、功率与</text>
+<text x="58" y="426.9" font-size="14" fill="#1F2329">算力</text>
+<text x="228.1" y="404.9" font-size="14" fill="#1F2329">headroom forecast powercap straggler daly</text>
+<text x="228.1" y="426.9" font-size="14" fill="#1F2329">quarantine</text>
+<text x="708.1" y="404.9" font-size="14" fill="#1F2329">余量、慢卡与检查点怎</text>
+<text x="708.1" y="426.9" font-size="14" fill="#1F2329">么算</text>
+<text x="924" y="404.9" font-size="14" fill="#1F2329">M=180m 写 3m 最优</text>
+<text x="924" y="426.9" font-size="14" fill="#1F2329">30.89m</text>
+<text x="58" y="467.9" font-size="14" fill="#1F2329">6 控制面</text>
+<text x="228.1" y="467.9" font-size="14" fill="#1F2329">backoff bucket lease</text>
+<text x="708.1" y="467.9" font-size="14" fill="#1F2329">恢复要等多久</text>
+<text x="924" y="467.9" font-size="14" fill="#1F2329">选主最坏余量 3 s</text>
+<text x="58" y="509.9" font-size="14" fill="#1F2329">7 变更判定</text>
+<text x="228.1" y="509.9" font-size="14" fill="#1F2329">catch samplesize sprt fwer flagger</text>
+<text x="708.1" y="509.9" font-size="14" fill="#1F2329">多少样本才能下结论</text>
+<text x="924" y="509.9" font-size="14" fill="#1F2329">每臂 23,511 个请求</text>
+<text x="40" y="566" font-size="12" fill="#646A73" data-role="source">来源：tools/arith.py 实测输出；对应正文篇见各章</text>
 </svg>

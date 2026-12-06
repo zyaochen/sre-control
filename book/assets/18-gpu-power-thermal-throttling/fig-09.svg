@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 836" width="1200" height="836">
+<rect x="0" y="0" width="1200" height="836" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">按时钟事件掩码、生效功率上限与温度裕度三步分流 GPU 降频根因</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">先查 0xE8 异常保护位，再对账 requested 与 enforced 功率差值，最后定位同伴卡或单机微慢卡</text>
+<rect x="80" y="401.2" width="240" height="81" rx="8" fill="#E1EAFF" stroke="#3370FF" stroke-width="2" data-role="node"/>
+<text x="200" y="426.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">同步步时拉长或单卡吞吐</text>
+<text x="200" y="448.1" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">偏低</text>
+<text x="200" y="467.9" font-size="12" fill="#646A73" text-anchor="middle">采集字段 112、生效上限与 T.Limit</text>
+<polyline points="320,441.8 400,441.8" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,198.5 400,685" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="400,198.5 480,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="169" width="240" height="59" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
+<text x="600" y="193.9" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">reasons &amp; 0x80 != 0</text>
+<text x="600" y="213.7" font-size="12" fill="#646A73" text-anchor="middle">0x88 HwPowerBrake 激活</text>
+<polyline points="720,198.5 800,198.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 800,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,157.5 880,157.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="128" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1000" y="152.9" font-size="14" fill="#1F2329" text-anchor="middle">机柜供电或 PSU 告警</text>
+<text x="1000" y="172.7" font-size="12" fill="#646A73" text-anchor="middle">核查 PDU 过载与电源模块</text>
+<polyline points="800,239.5 880,239.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="199" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#F98E8B" stroke-width="1" data-role="node"/>
+<text x="1000" y="223.9" font-size="14" fill="#1F2329" text-anchor="middle">平台边角误触发</text>
+<text x="1000" y="245.9" font-size="14" fill="#1F2329" text-anchor="middle">PowerBrake（推断）</text>
+<text x="1000" y="265.7" font-size="12" fill="#646A73" text-anchor="middle">升 BIOS/CPLD/iDRAC（如 XE8640）</text>
+<polyline points="400,373.5 480,373.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="344" width="240" height="59" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="600" y="368.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">reasons &amp; 0x60 != 0</text>
+<text x="600" y="388.7" font-size="12" fill="#646A73" text-anchor="middle">0x20 SwThermal 或 0x48 HwThermal</text>
+<polyline points="720,373.5 800,373.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,332.5 800,414.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,332.5 880,332.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="292" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1000" y="316.9" font-size="14" fill="#1F2329" text-anchor="middle">单卡过热（T.Limit ＜= 0</text>
+<text x="1000" y="338.9" font-size="14" fill="#1F2329" text-anchor="middle">°C）</text>
+<text x="1000" y="358.7" font-size="12" fill="#646A73" text-anchor="middle">查冷板压差、硅脂或 HBM 温度</text>
+<polyline points="800,414.5 880,414.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="385" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1" data-role="node"/>
+<text x="1000" y="409.9" font-size="14" fill="#1F2329" text-anchor="middle">机房环温/热浪共模抬升</text>
+<text x="1000" y="429.7" font-size="12" fill="#646A73" text-anchor="middle">午间预留节点削峰（如 LUMI）</text>
+<polyline points="400,521 480,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="480.5" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="600" y="505.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">enforced ＜ requested</text>
+<text x="600" y="527.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">上限</text>
+<text x="600" y="547.2" font-size="12" fill="#646A73" text-anchor="middle">仅 0x04 激活但功率偏低</text>
+<polyline points="720,521 800,521" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,485.5 800,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,485.5 880,485.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="456" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="1000" y="480.9" font-size="14" fill="#1F2329" text-anchor="middle">带外残留旧封顶指令</text>
+<text x="1000" y="500.7" font-size="12" fill="#646A73" text-anchor="middle">重置 BMC/SMBPBI 上限并加租约</text>
+<polyline points="800,556.5 880,556.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="527" width="240" height="59" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1" data-role="node"/>
+<text x="1000" y="551.9" font-size="14" fill="#1F2329" text-anchor="middle">未开持久模式致配置回退</text>
+<text x="1000" y="571.7" font-size="12" fill="#646A73" text-anchor="middle">启用 persistenced 与 Prolog</text>
+<polyline points="400,685 480,685" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="480" y="644.5" width="240" height="81" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="600" y="669.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">anomaly == 0x00 无异</text>
+<text x="600" y="691.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">常位</text>
+<text x="600" y="711.2" font-size="12" fill="#646A73" text-anchor="middle">无热降频与刹车但步时仍慢</text>
+<polyline points="720,685 800,685" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,638.5 800,731.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<polyline points="800,638.5 880,638.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="598" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="622.9" font-size="14" fill="#1F2329" text-anchor="middle">0x10 SyncBoost 或非</text>
+<text x="1000" y="644.9" font-size="14" fill="#1F2329" text-anchor="middle">P0 态</text>
+<text x="1000" y="664.7" font-size="12" fill="#646A73" text-anchor="middle">查同组受限同伴卡与 P-State</text>
+<polyline points="800,731.5 880,731.5" fill="none" stroke="#C9CDD4" stroke-width="1.5"/>
+<rect x="880" y="691" width="240" height="81" rx="8" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="node"/>
+<text x="1000" y="715.9" font-size="14" fill="#1F2329" text-anchor="middle">无位图慢卡（如 BLOOM</text>
+<text x="1000" y="737.9" font-size="14" fill="#1F2329" text-anchor="middle">2.39%）</text>
+<text x="1000" y="757.7" font-size="12" fill="#646A73" text-anchor="middle">跑单机算子基准对比并摘除</text>
+<text x="40" y="812" font-size="12" fill="#646A73" data-role="source">来源：综合 NVIDIA Health Validation、Dell KB 000220508、LUMI 公告与 BigScience BLOOM 记录整理</text>
+</svg>

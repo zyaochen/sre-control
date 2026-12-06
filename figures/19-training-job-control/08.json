@@ -1,0 +1,39 @@
+{
+  "type": "compare",
+  "title": "分层预算与节点隔离将单次卡死空耗削减 97.4%",
+  "subtitle": "1,024 张 GPU 作业遭遇单节点持久卡死或确定性故障时的总超时尝试与空烧算力对比",
+  "source": "来源：基于 PyTorch torchrun 与 K8s Job 默认机制复算（calc/19.py）",
+  "cards": [
+    {
+      "id": "①",
+      "icon": "✗",
+      "title": "无隔离双层盲目重启",
+      "subtitle": "torchrun --max-restarts=3 叠加 K8s backoffLimit=6",
+      "tone": "risk",
+      "verdict": "空耗 5,913.6 GPU·h",
+      "rows": [
+        {"k": "总重试轮数", "v": "4 × 7 = 28 次超时尝试", "tone": "risk"},
+        {"k": "单轮等待耗时", "v": "10 min 超时 + 2 min 初始化"},
+        {"k": "坏节点处置", "v": "未隔离，原地或原机反复重跑", "tone": "risk"},
+        {"k": "累计空转墙钟", "v": "346.5 min（5.78 h），推进 0 步"}
+      ],
+      "foot": "两层控制器各自独立计数，把单次故障放大 28 倍"
+    },
+    {
+      "id": "②",
+      "icon": "✓",
+      "title": "先隔离 + 分层进度预算",
+      "subtitle": "podFailurePolicy 分流 + Cordon 换机 + 滑窗上限",
+      "primary": true,
+      "tone": "good",
+      "verdict": "封顶 153.6 GPU·h",
+      "rows": [
+        {"k": "总重试轮数", "v": "无进展滑窗最多 3 次即熔断", "tone": "good"},
+        {"k": "单轮等待耗时", "v": "1 min 快检 + 2 min 快启 = 3 min"},
+        {"k": "坏节点处置", "v": "先 Cordon 隔离再换预热备机", "tone": "good"},
+        {"k": "累计空转墙钟", "v": "最坏 9.0 min 后停在 Fail-Static"}
+      ],
+      "foot": "确定性错误 0 次重试，全局异常 9 分钟止损"
+    }
+  ]
+}

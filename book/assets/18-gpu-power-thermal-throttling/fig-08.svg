@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 573" width="1200" height="573">
+<rect x="0" y="0" width="1200" height="573" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">双阈值分级锁频配 5% 死区可在零触发电源刹车下承载 30% 超配容量</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">100 kW 机柜配电上限承载 130 kW 铭牌推理负载（180 s 双波峰突发仿真，calc/18.py）</text>
+<rect x="40" y="128" width="357.3" height="381" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">纯慢速带外响应</text>
+<rect x="90" y="181" width="85.6" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="132.8" y="197.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">触发硬刹车</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">依赖 40 s 带外封顶与硬件兜底</text>
+<line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="279" font-size="14" fill="#646A73">触发与解封</text>
+<text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">超 100 kW 被动触发</text>
+<line x1="60" y1="293" x2="377.3" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="317" font-size="14" fill="#646A73">峰值功率</text>
+<text x="377.3" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">108.5 kW（越限 20 s）</text>
+<line x1="60" y1="331" x2="377.3" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="355" font-size="14" fill="#646A73">硬刹车次数</text>
+<text x="377.3" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">4 次（压至 288 MHz）</text>
+<line x1="60" y1="369" x2="377.3" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="393" font-size="14" fill="#646A73">模式切换数</text>
+<text x="377.3" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">2 次带外 + 4 次硬刹</text>
+<line x1="60" y1="407" x2="377.3" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="431" font-size="14" fill="#646A73">高优均/低吞吐</text>
+<text x="377.3" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">73.4% / 22.0%</text>
+<text x="60" y="468.7" font-size="12" fill="#646A73">40 s 带外链路赶不上 5 s 硬件刹车窗口，高优尾延</text>
+<text x="60" y="487.7" font-size="12" fill="#646A73">迟崩溃</text>
+<rect x="421.3" y="128" width="357.3" height="381" rx="12" fill="#FFF5EB" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<circle cx="452.3" cy="157" r="11" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="card-id"/>
+<text x="452.3" y="162" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">②</text>
+<text x="471.3" y="168.5" font-size="20" fill="#D46B08" font-weight="bold" data-role="card-title">单阈值无死区封顶</text>
+<rect x="471.3" y="181" width="98.3" height="24" rx="12" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1" data-role="pill"/>
+<text x="520.5" y="197.2" font-size="12" fill="#D46B08" text-anchor="middle" data-role="pill">高频乒乓振荡</text>
+<text x="471.3" y="223.6" font-size="13" fill="#646A73">89 kW 单线即刻切换，0 kW 死区</text>
+<line x1="441.3" y1="245" x2="758.7" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="279" font-size="14" fill="#646A73">触发与解封</text>
+<text x="758.7" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">89 kW（死区 0 kW）</text>
+<line x1="441.3" y1="293" x2="758.7" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="317" font-size="14" fill="#646A73">峰值功率</text>
+<text x="758.7" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">108.5 kW（越限 39 s）</text>
+<line x1="441.3" y1="331" x2="758.7" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="355" font-size="14" fill="#646A73">硬刹车次数</text>
+<text x="758.7" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0 次</text>
+<line x1="441.3" y1="369" x2="758.7" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="393" font-size="14" fill="#646A73">模式切换数</text>
+<text x="758.7" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">90 次（每秒跳变）</text>
+<line x1="441.3" y1="407" x2="758.7" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="441.3" y="431" font-size="14" fill="#646A73">高优均/低吞吐</text>
+<text x="758.7" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">97.2% / 92.0%</text>
+<text x="441.3" y="468.7" font-size="12" fill="#646A73">封顶后功率跌破 89 kW 立即解封，形成极限环抖</text>
+<text x="441.3" y="487.7" font-size="12" fill="#646A73">动并冲击 BMC</text>
+<rect x="802.7" y="128" width="357.3" height="381" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="833.7" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">③</text>
+<text x="852.7" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">双阈值分级锁频 + 迟滞</text>
+<rect x="852.7" y="181" width="98.3" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="901.8" y="197.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">推荐稳态护栏</text>
+<text x="852.7" y="223.6" font-size="13" fill="#646A73">80/89 kW 分级 + 5 kW 死区 + 20 s 保持</text>
+<line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="279" font-size="14" fill="#646A73">触发与解封</text>
+<text x="1140" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">80/75 与 89/84 kW</text>
+<line x1="822.7" y1="293" x2="1140" y2="293" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="317" font-size="14" fill="#646A73">峰值功率</text>
+<text x="1140" y="317" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">97.7 kW（越限 0 s）</text>
+<line x1="822.7" y1="331" x2="1140" y2="331" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="355" font-size="14" fill="#646A73">硬刹车次数</text>
+<text x="1140" y="355" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">0 次</text>
+<line x1="822.7" y1="369" x2="1140" y2="369" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="393" font-size="14" fill="#646A73">模式切换数</text>
+<text x="1140" y="393" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">9 次（平滑阶梯）</text>
+<line x1="822.7" y1="407" x2="1140" y2="407" stroke="#EFF0F1" stroke-width="1"/>
+<text x="822.7" y="431" font-size="14" fill="#646A73">高优均/低吞吐</text>
+<text x="1140" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">98.7% / 97.5%</text>
+<text x="822.7" y="468.7" font-size="12" fill="#646A73">T1 先锁低优至 1275 MHz，T2 再锁 1110/1305</text>
+<text x="822.7" y="487.7" font-size="12" fill="#646A73">MHz，守住 100 kW 红线</text>
+<text x="40" y="549" font-size="12" fill="#646A73" data-role="source">来源：本篇模型 calc/18.py（双阈值与 5% 迟滞取自 POLCA ASPLOS 2024，叠加带内快控与 20 s 最小保持）</text>
+</svg>

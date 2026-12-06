@@ -1,0 +1,39 @@
+{
+  "type": "line",
+  "title": "MTBF 逼近写盘耗时后 Young 公式高估超三成",
+  "subtitle": "同步写盘耗时 δ = 3.0 min 下，作业 MTBF 从 24 小时缩至 10 分钟时的最优计算间隔对比",
+  "source": "来源：按 Young (1974) 与 Daly (2006) Eq. (25)/(38) 闭式解复算（calc/19.py）",
+  "x": {
+    "labels": ["1,440m", "480m", "180m", "60m", "30m", "15m", "10m"],
+    "title": "作业级平均无故障时间 MTBF M（分钟）"
+  },
+  "y": {
+    "title": "最优保存间隔",
+    "min": 0,
+    "max": 100,
+    "unit": " min"
+  },
+  "series": [
+    {
+      "name": "Young 一阶近似",
+      "values": [92.95, 53.67, 32.86, 18.97, 13.42, 9.49, 7.75],
+      "tone": "contrast",
+      "labels": true
+    },
+    {
+      "name": "Daly Lambert W 精确解",
+      "values": [90.96, 51.68, 30.89, 17.03, 11.50, 7.60, 5.89],
+      "tone": "main",
+      "labels": true
+    },
+    {
+      "name": "Daly 一阶移位修正",
+      "values": [89.95, 50.67, 29.86, 15.97, 10.42, 6.49, 4.75],
+      "tone": "base",
+      "labels": false
+    }
+  ],
+  "notes": [
+    {"series": 0, "index": 6, "text": "M=10m 时高估 +31.5%"}
+  ]
+}

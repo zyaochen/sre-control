@@ -1,0 +1,41 @@
+{
+  "type": "flow",
+  "title": "先隔离坏机再从热备补齐可阻断原坏机重入循环",
+  "subtitle": "将慢节点探针、退出码分流、节点污点隔离、带外自检与弹性协商串成单向门禁状态机",
+  "source": "来源：综合 MegaScale (NSDI 2024)、PyTorch Elastic、K8s Job podFailurePolicy 与 Slurm Prolog",
+  "numbered": true,
+  "per_row": 3,
+  "steps": [
+    {
+      "title": "双轨探针与看门狗",
+      "lines": ["Relative 与个体分监测", "NCCL 心跳超时拦截挂死"],
+      "tone": "main"
+    },
+    {
+      "title": "迟滞与盈亏门禁",
+      "lines": ["连续 W=3 窗口越界确认", "校验 s > C_swap / T_rem"],
+      "tone": "main"
+    },
+    {
+      "title": "退出码分流判定",
+      "lines": ["代码或 OOM 立即 FailJob", "抢占事件 Ignore 免扣配额"],
+      "tone": "contrast"
+    },
+    {
+      "title": "先 Cordon/DRAIN 坏机",
+      "lines": ["重启前先移出可用节点池", "阻断 96.88% 原坏机重抽"],
+      "tone": "risk",
+      "emph": true
+    },
+    {
+      "title": "带外自检与热备补位",
+      "lines": ["坏机异步跑 ECC/环回压测", "预热备机秒级顶替入组"],
+      "tone": "good"
+    },
+    {
+      "title": "O(n) 协商与进度清零",
+      "lines": ["建组压至 30 s 内并加载", "推进满 20 步才重置计数"],
+      "tone": "good"
+    }
+  ]
+}

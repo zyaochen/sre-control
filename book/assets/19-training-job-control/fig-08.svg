@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 484" width="1200" height="484">
+<rect x="0" y="0" width="1200" height="484" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">分层预算与节点隔离将单次卡死空耗削减 97.4%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">1,024 张 GPU 作业遭遇单节点持久卡死或确定性故障时的总超时尝试与空烧算力对比</text>
+<rect x="40" y="128" width="548" height="292" rx="12" fill="#FEF1F1" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="431" y="148" width="137" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
+<text x="499.5" y="164.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">空耗 5,913.6 GPU·h</text>
+<circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
+<text x="71" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">①</text>
+<text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">✗ 无隔离双层盲目重启</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">torchrun --max-restarts=3 叠加 K8s backoffLimit=6</text>
+<line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="247" font-size="14" fill="#646A73">总重试轮数</text>
+<rect x="372.6" y="232" width="195.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="247" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">4 × 7 = 28 次超时尝试</text>
+<line x1="60" y1="261" x2="568" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="285" font-size="14" fill="#646A73">单轮等待耗时</text>
+<text x="568" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">10 min 超时 + 2 min 初始化</text>
+<line x1="60" y1="299" x2="568" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="323" font-size="14" fill="#646A73">坏节点处置</text>
+<rect x="329.6" y="308" width="238.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>
+<text x="560" y="323" font-size="14" fill="#D83931" font-weight="bold" text-anchor="end">未隔离，原地或原机反复重跑</text>
+<line x1="60" y1="337" x2="568" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="60" y="361" font-size="14" fill="#646A73">累计空转墙钟</text>
+<text x="568" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">346.5 min（5.78 h），推进 0 步</text>
+<text x="60" y="398.7" font-size="12" fill="#646A73">两层控制器各自独立计数，把单次故障放大 28 倍</text>
+<rect x="612" y="128" width="548" height="292" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
+<rect x="624" y="127" width="524" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
+<rect x="1014.1" y="148" width="125.9" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="1077" y="164.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">封顶 153.6 GPU·h</text>
+<circle cx="643" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
+<text x="643" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">②</text>
+<text x="662" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">✓ 先隔离 + 分层进度预算</text>
+<text x="662" y="191.6" font-size="13" fill="#646A73">podFailurePolicy 分流 + Cordon 换机 + 滑窗上限</text>
+<line x1="632" y1="213" x2="1140" y2="213" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="247" font-size="14" fill="#646A73">总重试轮数</text>
+<rect x="913.9" y="232" width="226.1" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="247" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">无进展滑窗最多 3 次即熔断</text>
+<line x1="632" y1="261" x2="1140" y2="261" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="285" font-size="14" fill="#646A73">单轮等待耗时</text>
+<text x="1140" y="285" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">1 min 快检 + 2 min 快启 = 3 min</text>
+<line x1="632" y1="299" x2="1140" y2="299" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="323" font-size="14" fill="#646A73">坏节点处置</text>
+<rect x="896.3" y="308" width="243.7" height="24" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1" data-role="value-chip"/>
+<text x="1132" y="323" font-size="14" fill="#2EA121" font-weight="bold" text-anchor="end">先 Cordon 隔离再换预热备机</text>
+<line x1="632" y1="337" x2="1140" y2="337" stroke="#EFF0F1" stroke-width="1"/>
+<text x="632" y="361" font-size="14" fill="#646A73">累计空转墙钟</text>
+<text x="1140" y="361" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">最坏 9.0 min 后停在 Fail-Static</text>
+<text x="632" y="398.7" font-size="12" fill="#646A73">确定性错误 0 次重试，全局异常 9 分钟止损</text>
+<text x="40" y="460" font-size="12" fill="#646A73" data-role="source">来源：基于 PyTorch torchrun 与 K8s Job 默认机制复算（calc/19.py）</text>
+</svg>

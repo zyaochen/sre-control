@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">MTBF 逼近写盘耗时后 Young 公式高估超三成</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">同步写盘耗时 δ = 3.0 min 下，作业 MTBF 从 24 小时缩至 10 分钟时的最优计算间隔对比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">最优保存间隔（min）</text>
+<line x1="79.6" y1="452" x2="924.7" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>
+<line x1="79.6" y1="392" x2="924.7" y2="392" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="396" font-size="12" fill="#646A73" text-anchor="end">20</text>
+<line x1="79.6" y1="332" x2="924.7" y2="332" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="336" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="272" x2="924.7" y2="272" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="276" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="212" x2="924.7" y2="212" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="216" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="152" x2="924.7" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">1,440m</text>
+<text x="220.4" y="474" font-size="12" fill="#646A73" text-anchor="middle">480m</text>
+<text x="361.3" y="474" font-size="12" fill="#646A73" text-anchor="middle">180m</text>
+<text x="502.1" y="474" font-size="12" fill="#646A73" text-anchor="middle">60m</text>
+<text x="643" y="474" font-size="12" fill="#646A73" text-anchor="middle">30m</text>
+<text x="783.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">15m</text>
+<text x="924.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">10m</text>
+<text x="502.1" y="498" font-size="12" fill="#646A73" text-anchor="middle">作业级平均无故障时间 MTBF M（分钟）</text>
+<polyline points="79.6,173.1 220.4,291 361.3,353.4 502.1,395.1 643,411.7 783.8,423.5 924.7,428.8" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="173.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="163.1" font-size="12" fill="#D46B08" font-weight="bold">92.95min</text>
+<circle cx="220.4" cy="291" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="228.4" y="281" font-size="12" fill="#D46B08" font-weight="bold">53.67min</text>
+<circle cx="361.3" cy="353.4" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="369.3" y="343.4" font-size="12" fill="#D46B08" font-weight="bold">32.86min</text>
+<circle cx="502.1" cy="395.1" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="510.1" y="385.1" font-size="12" fill="#D46B08" font-weight="bold">18.97min</text>
+<circle cx="643" cy="411.7" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="643" y="399.7" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">13.42min</text>
+<circle cx="783.8" cy="423.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<text x="783.8" y="411.5" font-size="12" fill="#D46B08" font-weight="bold" text-anchor="middle">9.49min</text>
+<circle cx="924.7" cy="428.8" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,179.1 220.4,297 361.3,359.3 502.1,400.9 643,417.5 783.8,429.2 924.7,434.3" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="179.1" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<circle cx="220.4" cy="297" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="212.4" y="317" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">51.68min</text>
+<circle cx="361.3" cy="359.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="353.3" y="379.3" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="end">30.89min</text>
+<circle cx="502.1" cy="400.9" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="502.1" y="422.9" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">17.03min</text>
+<circle cx="643" cy="417.5" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="643" y="439.5" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">11.5min</text>
+<circle cx="783.8" cy="429.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="791.8" y="449.2" font-size="12" fill="#245BDB" font-weight="bold">7.6min</text>
+<circle cx="924.7" cy="434.3" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,182.1 220.4,300 361.3,362.4 502.1,404.1 643,420.7 783.8,432.5 924.7,437.8" fill="none" stroke="#BBBFC4" stroke-width="2.5"/>
+<circle cx="79.6" cy="182.1" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="220.4" cy="300" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="361.3" cy="362.4" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="502.1" cy="404.1" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="643" cy="420.7" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="783.8" cy="432.5" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<circle cx="924.7" cy="437.8" r="4" fill="#FFFFFF" stroke="#BBBFC4" stroke-width="2" data-role="series-point"/>
+<text x="936.7" y="429.8" font-size="13" fill="#D46B08" font-weight="bold">Young 一阶近似</text>
+<text x="936.7" y="445.8" font-size="12" fill="#D46B08">7.75min</text>
+<text x="936.7" y="463.8" font-size="13" fill="#245BDB" font-weight="bold">Daly Lambert W 精确解</text>
+<text x="936.7" y="479.8" font-size="12" fill="#245BDB">5.89min</text>
+<text x="936.7" y="501.2" font-size="13" fill="#646A73" font-weight="bold">Daly 一阶移位修正</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：按 Young (1974) 与 Daly (2006) Eq. (25)/(38) 闭式解复算（calc/19.py）</text>
+</svg>

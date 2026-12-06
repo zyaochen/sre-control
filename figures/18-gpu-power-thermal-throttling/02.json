@@ -1,0 +1,135 @@
+{
+  "type": "graph",
+  "title": "请求功率上限、带外仲裁与四路时钟限幅器共同决定实际 SM 频率",
+  "subtitle": "实际生效上限取带内请求与带外平台策略的较小值，再与温度和硬件引脚取最严约束",
+  "stages": [
+    {
+      "name": "1. 输入设定与传感",
+      "nodes": [
+        {
+          "id": "inband",
+          "title": "带内上限与锁频",
+          "sub": "nvidia-smi -pl / -lgc",
+          "tone": "base"
+        },
+        {
+          "id": "oob",
+          "title": "带外平台预算",
+          "sub": "BMC / SMBPBI 下发上限",
+          "tone": "base"
+        },
+        {
+          "id": "temp",
+          "title": "核心与 HBM 温度",
+          "sub": "T.Limit 相对裕度传感",
+          "tone": "base"
+        },
+        {
+          "id": "pin",
+          "title": "外部硬件引脚",
+          "sub": "PSU / CPLD PWRBRK#",
+          "tone": "base"
+        }
+      ]
+    },
+    {
+      "name": "2. 限幅与保护控制器",
+      "nodes": [
+        {
+          "id": "arb",
+          "title": "生效功率仲裁器",
+          "sub": "min(requested, OOB)",
+          "tone": "main",
+          "emph": true
+        },
+        {
+          "id": "swtherm",
+          "title": "软件热控闭环",
+          "sub": "T.Limit <= 0 °C 触发",
+          "tone": "contrast"
+        },
+        {
+          "id": "hwtherm",
+          "title": "硬件过温分频器",
+          "sub": "越过 Slowdown 斩半 >=2x",
+          "tone": "risk"
+        },
+        {
+          "id": "hwbrk",
+          "title": "硬件电源刹车器",
+          "sub": "PWRBRK# 或过流斩半 >=2x",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "3. 位图与累计计数器",
+      "nodes": [
+        {
+          "id": "m04",
+          "title": "0x04 SwPowerCap",
+          "sub": "字段 1420 累计纳秒",
+          "tone": "good"
+        },
+        {
+          "id": "m20",
+          "title": "0x20 SwThermal",
+          "sub": "字段 1422 累计纳秒",
+          "tone": "contrast"
+        },
+        {
+          "id": "m48",
+          "title": "0x48 HwThermal",
+          "sub": "字段 1423 累计纳秒",
+          "tone": "risk"
+        },
+        {
+          "id": "m88",
+          "title": "0x88 PowerBrake",
+          "sub": "字段 1424 累计纳秒",
+          "tone": "risk"
+        }
+      ]
+    },
+    {
+      "name": "4. 时钟输出与分诊",
+      "nodes": [
+        {
+          "id": "steady",
+          "title": "受控稳态运行",
+          "sub": "核对 enforced 未暗降",
+          "tone": "good"
+        },
+        {
+          "id": "drain_t",
+          "title": "散热退化告警",
+          "sub": "查风道、冷板与 HBM",
+          "tone": "contrast"
+        },
+        {
+          "id": "drain_hw",
+          "title": "紧急排空节点",
+          "sub": "查供电与 CPLD 固件",
+          "tone": "risk",
+          "emph": true
+        }
+      ]
+    }
+  ],
+  "edges": [
+    {"from": "inband", "to": "arb"},
+    {"from": "oob", "to": "arb"},
+    {"from": "temp", "to": "swtherm"},
+    {"from": "temp", "to": "hwtherm"},
+    {"from": "pin", "to": "hwbrk"},
+    {"from": "arb", "to": "m04"},
+    {"from": "swtherm", "to": "m20"},
+    {"from": "hwtherm", "to": "m48"},
+    {"from": "hwbrk", "to": "m88"},
+    {"from": "m04", "to": "steady"},
+    {"from": "m20", "to": "drain_t"},
+    {"from": "m48", "to": "drain_hw"},
+    {"from": "m88", "to": "drain_hw"}
+  ],
+  "source": "依据 NVIDIA nvidia-smi 文档、NVML R550 位图定义与 DCGM 字段 ID 112/1420-1424 绘制"
+}

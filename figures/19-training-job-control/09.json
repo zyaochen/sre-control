@@ -1,0 +1,24 @@
+{
+  "type": "sequence",
+  "title": "单进程错过广播且无看门狗致 384 卡空转逾 3 小时",
+  "subtitle": "BigScience BLOOM-176B（2022-04-30，第 45,000 步评估阶段）跨节点死锁与整改路径复盘",
+  "source": "来源：BigScience BLOOM-176B 公开训练日志 chronicles.md",
+  "actors": [
+    {"name": "其余 383 进程", "sub": "正常计算节点", "tone": "main"},
+    {"name": "Node 48 进程", "sub": "异常滞后进程", "tone": "risk"},
+    {"name": "NCCL 通信环", "sub": "集合通信内核", "tone": "contrast"},
+    {"name": "Slurm 调度步", "sub": "srun 监管层", "tone": "base"}
+  ],
+  "sections": [
+    {"at": 0, "label": "死锁触发与空转放大"},
+    {"at": 4, "label": "事后补齐的联动护栏"}
+  ],
+  "messages": [
+    {"from": "其余 383 进程", "to": "NCCL 通信环", "text": "跑完首个评估集后进入集合通信等待"},
+    {"from": "Node 48 进程", "to": "Node 48 进程", "text": "DataLoader 锁竞态致进程同步错位"},
+    {"from": "NCCL 通信环", "to": "其余 383 进程", "text": "CUDA 内核持续自旋，GPU 利用率显示 100%", "reply": true},
+    {"from": "Slurm 调度步", "to": "其余 383 进程", "text": "无进程退出且未超时，空转无法自清场", "reply": true},
+    {"from": "NCCL 通信环", "to": "Slurm 调度步", "text": "补异步错误检测，验证集设 num_workers=0"},
+    {"from": "Slurm 调度步", "to": "其余 383 进程", "text": "联动既有 KillOnBadExit=1 强杀清场"}
+  ]
+}

@@ -1,6 +1,6 @@
 {
  "type": "bars",
- "title": "正文 18 份清单共 214 项，护栏阶段有两篇待写",
+ "title": "正文 20 份清单共 238 项，五个阶段各约 48 项",
  "subtitle": "按阶段统计 Runbook 中 - [ ] 开头的检查项；索引卷含本篇与 CTL-22",
  "source": "来源：第 1.1 节计数脚本在仓库内的实测输出",
  "unit": " 项",
@@ -9,7 +9,7 @@
   {"label": "过载与准入 CTL-05–08", "value": 46, "tone": "base", "note": "CTL-06 为 10 项"},
   {"label": "伸缩与编排 CTL-09–12", "value": 48, "tone": "base"},
   {"label": "变更控制 CTL-13–16", "value": 48, "tone": "base"},
-  {"label": "算力与流量护栏 CTL-17、20", "value": 24, "tone": "contrast", "note": "CTL-18/19 待写"},
+  {"label": "算力与流量护栏 CTL-17–20", "value": 48, "tone": "base"},
   {"label": "索引卷 CTL-21、22", "value": 24, "tone": "main"}
  ]
 }

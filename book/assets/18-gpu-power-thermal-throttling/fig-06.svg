@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 466" width="1200" height="466">
+<rect x="0" y="0" width="1200" height="466" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="27" fill="#1F2329" font-weight="bold" data-role="title">单张 1320 MHz 慢卡将 512 卡同步步时拉长 40%，迫使 511 卡空转等待</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">基线 1.00 s（0.80 s 计算 + 0.20 s AllReduce）；协同锁频 1320 MHz 在相同 1.40 s 步时下省能 26.9%</text>
+<rect x="40" y="129" width="14" height="14" rx="3" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5"/>
+<text x="62" y="141" font-size="13" fill="#646A73">协同对齐计算</text>
+<rect x="176.7" y="129" width="14" height="14" rx="3" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5"/>
+<text x="198.7" y="141" font-size="13" fill="#646A73">超前全速计算</text>
+<rect x="313.4" y="129" width="14" height="14" rx="3" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="335.4" y="141" font-size="13" fill="#646A73">慢卡瓶颈或空转等待</text>
+<rect x="491.4" y="129" width="14" height="14" rx="3" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5"/>
+<text x="513.4" y="141" font-size="13" fill="#646A73">基线与通信阶段</text>
+<line x1="844.1" y1="186" x2="844.1" y2="366" stroke="#BBBFC4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="844.1" y="180" font-size="12" fill="#646A73" font-weight="bold" text-anchor="middle">基线 1.00 s</text>
+<line x1="972.7" y1="186" x2="972.7" y2="366" stroke="#F54A45" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="972.7" y="180" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">同步屏障 1.20 s</text>
+<text x="187.3" y="214" font-size="14" fill="#1F2329" text-anchor="end">基线（512 卡）</text>
+<rect x="202.3" y="192" width="512.3" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="458.4" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">1980 MHz 计算 700 W</text>
+<rect x="716.6" y="192" width="126.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="779.9" y="213.5" font-size="13" fill="#646A73" text-anchor="middle">AllReduce</text>
+<text x="187.3" y="258" font-size="14" fill="#1F2329" text-anchor="end">热降频卡（1 卡）</text>
+<rect x="202.3" y="236" width="769.4" height="34" rx="6" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="span"/>
+<text x="587" y="257.5" font-size="13" fill="#D83931" text-anchor="middle">1320 MHz 受限计算 362.2 W</text>
+<rect x="973.7" y="236" width="126.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1037" y="257.5" font-size="13" fill="#646A73" text-anchor="middle">AllReduce</text>
+<text x="187.3" y="302" font-size="14" fill="#1F2329" text-anchor="end">未协同卡（511 卡）</text>
+<rect x="202.3" y="280" width="512.3" height="34" rx="6" fill="#FFF1E0" stroke="#FFBA6B" stroke-width="1.5" data-role="span"/>
+<text x="458.4" y="301.5" font-size="13" fill="#D46B08" text-anchor="middle">1980 MHz 700 W</text>
+<rect x="716.6" y="280" width="255.1" height="34" rx="6" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" stroke-dasharray="6 4" data-role="span"/>
+<text x="844.1" y="301.5" font-size="13" fill="#D83931" text-anchor="middle">阻塞空转 150 W</text>
+<rect x="973.7" y="280" width="126.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1037" y="301.5" font-size="13" fill="#646A73" text-anchor="middle">AllReduce</text>
+<text x="187.3" y="346" font-size="14" fill="#1F2329" text-anchor="end">协同卡（511 卡）</text>
+<rect x="202.3" y="324" width="769.4" height="34" rx="6" fill="#E4FAE1" stroke="#8EE085" stroke-width="1.5" data-role="span"/>
+<text x="587" y="345.5" font-size="13" fill="#2EA121" text-anchor="middle">1320 MHz 对齐 362.2 W（省能 26.9%）</text>
+<rect x="973.7" y="324" width="126.6" height="34" rx="6" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1.5" data-role="span"/>
+<text x="1037" y="345.5" font-size="13" fill="#646A73" text-anchor="middle">AllReduce</text>
+<polyline points="201.3,376 1119.3,376" fill="none" stroke="#8F959E" stroke-width="1.5"/>
+<polygon points="1119.3,370 1129.3,376 1119.3,382" fill="#8F959E"/>
+<line x1="201.3" y1="372" x2="201.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="201.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">0</text>
+<line x1="329.9" y1="372" x2="329.9" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="329.9" y="396" font-size="12" fill="#646A73" text-anchor="middle">0.2</text>
+<line x1="458.4" y1="372" x2="458.4" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="458.4" y="396" font-size="12" fill="#646A73" text-anchor="middle">0.4</text>
+<line x1="587" y1="372" x2="587" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="587" y="396" font-size="12" fill="#646A73" text-anchor="middle">0.6</text>
+<line x1="715.6" y1="372" x2="715.6" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="715.6" y="396" font-size="12" fill="#646A73" text-anchor="middle">0.8</text>
+<line x1="844.1" y1="372" x2="844.1" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="844.1" y="396" font-size="12" fill="#646A73" text-anchor="middle">1</text>
+<line x1="972.7" y1="372" x2="972.7" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="972.7" y="396" font-size="12" fill="#646A73" text-anchor="middle">1.2</text>
+<line x1="1101.3" y1="372" x2="1101.3" y2="376" stroke="#8F959E" stroke-width="1.5"/>
+<text x="1101.3" y="396" font-size="12" fill="#646A73" text-anchor="middle">1.4</text>
+<text x="1137.3" y="380.5" font-size="12" fill="#646A73">s</text>
+<text x="40" y="442" font-size="12" fill="#646A73" data-role="source">来源：本篇模型 calc/18.py（512 卡 H100 同步步骤与 Perseus SOSP 2024 外生能量膨胀模型）</text>
+</svg>

@@ -1,0 +1,53 @@
+{
+  "type": "timeline",
+  "title": "单张 1320 MHz 慢卡将 512 卡同步步时拉长 40%，迫使 511 卡空转等待",
+  "subtitle": "基线 1.00 s（0.80 s 计算 + 0.20 s AllReduce）；协同锁频 1320 MHz 在相同 1.40 s 步时下省能 26.9%",
+  "axis": {
+    "min": 0,
+    "max": 1.4,
+    "ticks": [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2, 1.4],
+    "unit": "s"
+  },
+  "lanes": [
+    {
+      "label": "基线（512 卡）",
+      "spans": [
+        {"start": 0.0, "end": 0.8, "text": "1980 MHz 计算 700 W", "tone": "base"},
+        {"start": 0.8, "end": 1.0, "text": "AllReduce", "tone": "base"}
+      ]
+    },
+    {
+      "label": "热降频卡（1 卡）",
+      "spans": [
+        {"start": 0.0, "end": 1.2, "text": "1320 MHz 受限计算 362.2 W", "tone": "risk", "emph": true},
+        {"start": 1.2, "end": 1.4, "text": "AllReduce", "tone": "base"}
+      ]
+    },
+    {
+      "label": "未协同卡（511 卡）",
+      "spans": [
+        {"start": 0.0, "end": 0.8, "text": "1980 MHz 700 W", "tone": "contrast"},
+        {"start": 0.8, "end": 1.2, "text": "阻塞空转 150 W", "tone": "risk", "dashed": true},
+        {"start": 1.2, "end": 1.4, "text": "AllReduce", "tone": "base"}
+      ]
+    },
+    {
+      "label": "协同卡（511 卡）",
+      "spans": [
+        {"start": 0.0, "end": 1.2, "text": "1320 MHz 对齐 362.2 W（省能 26.9%）", "tone": "good"},
+        {"start": 1.2, "end": 1.4, "text": "AllReduce", "tone": "base"}
+      ]
+    }
+  ],
+  "markers": [
+    {"at": 1.0, "label": "基线 1.00 s", "tone": "base"},
+    {"at": 1.2, "label": "同步屏障 1.20 s", "tone": "risk"}
+  ],
+  "legend": [
+    {"label": "协同对齐计算", "tone": "good", "style": "solid"},
+    {"label": "超前全速计算", "tone": "contrast", "style": "solid"},
+    {"label": "慢卡瓶颈或空转等待", "tone": "risk", "style": "dashed"},
+    {"label": "基线与通信阶段", "tone": "base", "style": "solid"}
+  ],
+  "source": "本篇模型 calc/18.py（512 卡 H100 同步步骤与 Perseus SOSP 2024 外生能量膨胀模型）"
+}

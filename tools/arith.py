@@ -27,6 +27,9 @@
   python3 tools/arith.py fwer 20 0.05                 # 20 independent metrics at alpha=0.05
   python3 tools/arith.py flagger 1 50 10 5            # interval, maxWeight, stepWeight, threshold
   python3 tools/arith.py powercap 0.1 0.5             # shed 10% server power, CPU dynamic share 50%
+  python3 tools/arith.py straggler 1320 1980 0.8 512  # 1 GPU at 1320/1980 MHz, 80% comp, 512 GPUs
+  python3 tools/arith.py daly 3 180 6                 # save 3m, MTBF 180m, restart 6m -> Young/Daly
+  python3 tools/arith.py quarantine 124 4             # 124 needed + 4 spares, 1 unquarantined bad node
   python3 tools/arith.py flaps 0.1 3 2 10             # health checks: q_fail, down, up, interval s
 
 Standard library only.
@@ -228,6 +231,64 @@ def powercap(x, dyn, mem=0.0):
     return s, 1 - 1 / t
 
 
+def bsp_straggler(f_slow, f_nom, comp_share, n_gpus=1):
+    """BSP synchronous step multiplier c*(f_nom/f_slow) + (1-c), throughput share, wasted GPUs."""
+    if f_slow <= 0 or f_nom <= 0 or not 0 <= comp_share <= 1 or n_gpus < 1:
+        raise ValueError("frequencies > 0, comp_share in [0, 1], n_gpus >= 1")
+    mult = comp_share * (f_nom / f_slow) + (1.0 - comp_share)
+    tput = 1.0 / mult
+    return mult, tput, n_gpus * (1.0 - tput)
+
+
+def _lambert_w0(x, tol=1e-14):
+    """Principal branch W_0(x) on [-1/e, +inf) via Halley's method."""
+    if x < -1.0 / math.e - 1e-15:
+        raise ValueError("x below -1/e")
+    if abs(x + 1.0 / math.e) <= 1e-15:
+        return -1.0
+    if x == 0.0:
+        return 0.0
+    if x < -0.3:
+        p = math.sqrt(max(0.0, 2.0 * (math.e * x + 1.0)))
+        w = -1.0 + p - p * p / 3.0
+    elif x < 1.0:
+        w = x * (1.0 - x + 1.5 * x * x)
+    else:
+        l1 = math.log(x)
+        w = l1 - math.log(l1)
+    for _ in range(80):
+        ew = math.exp(w)
+        diff = w * ew - x
+        if abs(diff) <= tol * (1.0 + abs(x)):
+            break
+        denom = ew * (w + 1.0) - ((w + 2.0) * diff) / (2.0 * w + 2.0)
+        w -= diff / denom
+    return w
+
+
+def daly_checkpoint(delta, mtbf, restart=0.0):
+    """Young sqrt(2*delta*M), Daly exact M*(1 + W_0(-exp(-delta/M - 1))), and exact ETTR."""
+    if delta <= 0 or mtbf <= 0 or restart < 0:
+        raise ValueError("delta > 0, mtbf > 0, restart >= 0")
+    t_young = math.sqrt(2.0 * delta * mtbf)
+    t_daly = mtbf * (1.0 + _lambert_w0(-math.exp(-delta / mtbf - 1.0)))
+    mult = (
+        (mtbf / t_daly)
+        * math.exp(restart / mtbf)
+        * (math.exp((t_daly + delta) / mtbf) - 1.0)
+    )
+    return t_young, t_daly, 1.0 / mult
+
+
+def unquarantined_rehit(n_need, s_spare):
+    """Pool N+S with 1 unquarantined bad node: P(hit)=N/(N+S), expected wasted draws=N/S."""
+    if n_need < 1 or s_spare < 0:
+        raise ValueError("n_need >= 1, s_spare >= 0")
+    p_hit = n_need / (n_need + s_spare)
+    wasted = float("inf") if s_spare == 0 else n_need / s_spare
+    return p_hit, wasted
+
+
 def runs_needed(p, k):
     """Expected trials until k consecutive events of probability p."""
     return (1 - p**k) / ((1 - p) * p**k)
@@ -320,6 +381,17 @@ def run(cmd, a):
         if r is None:
             return "cannot shed that much power by DVFS alone"
         return f"clock x{r[0]:.3f}, throughput loss {r[1]:.1%}"
+    if cmd == "straggler":
+        n = int(f[3]) if len(f) > 3 else 1
+        mult, tput, wasted = bsp_straggler(f[0], f[1], f[2], n)
+        extra = f", wasted {wasted:.1f} of {n} GPUs" if len(f) > 3 else ""
+        return f"step x{mult:.3f} (+{mult - 1:.1%}), throughput {tput:.1%}{extra}"
+    if cmd == "daly":
+        ty, td, ettr = daly_checkpoint(f[0], f[1], f[2] if len(f) > 2 else 0.0)
+        return f"Young = {ty:.2f}, Daly = {td:.2f} (same unit), ETTR = {ettr:.1%}"
+    if cmd == "quarantine":
+        p_hit, wasted = unquarantined_rehit(int(f[0]), int(f[1]))
+        return f"re-hit probability {p_hit:.2%}, expected wasted restarts {wasted:.1f}"
     if cmd == "flaps":
         return f"{flaps_per_hour(f[0], int(f[1]), int(f[2]), f[3]):.3g} state changes per hour"
     raise ValueError(f"unknown command {cmd}")
