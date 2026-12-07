@@ -6,10 +6,12 @@ from pathlib import Path
 
 import check_book
 
+CONFIG = {"prefix": "TST", "stages": ["基础", "进阶"]}
+
 
 def article(**over):
     parts = {
-        "head": "# CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点与滞后信号",
+        "head": "# TST-02｜基础｜排队论给控制器的约束：利特尔定律、利用率拐点与滞后信号",
         "callout": "> 🎯 **这篇文档解决什么问题**：示例。\n>\n> 使用方式：示例。",
         "lead": "## 导读 · 先给结论\n\n"
         + "".join(f"- 结论[[{i}]](https://example.org/{i})\n" for i in range(1, 16)),
@@ -24,7 +26,7 @@ def article(**over):
             f"[{i}] 作者. 标题 (2024) [https://example.org/{i}](https://example.org/{i})\n\n"
             for i in range(1, 16)
         ),
-        "foot": "---\n\n上一篇：[CTL-01](./01-feedback-loop-anatomy.md) · [目录](./README.md)",
+        "foot": "---\n\n上一篇：[TST-01](./01-feedback-loop-anatomy.md) · [目录](./README.md)",
     }
     parts.update(over)
     order = ("head", "callout", "lead", "figs", "pad", "runbook", "refs", "foot")
@@ -50,6 +52,7 @@ class CheckBookTest(unittest.TestCase):
         self.saved_figs = check_book.FIGURES
         check_book.BOOK = book
         check_book.FIGURES = figs
+        check_book.configure(CONFIG)
 
     def tearDown(self):
         check_book.BOOK = self.saved_book
@@ -65,19 +68,47 @@ class CheckBookTest(unittest.TestCase):
         errors, _ = self.run_check(article())
         self.assertEqual(errors, [])
 
-    def test_all_six_stages_accepted(self):
-        expected = {
-            "控制论底座",
-            "过载与准入",
-            "伸缩与编排",
-            "变更控制",
-            "算力与流量护栏",
-            "索引",
-        }
-        self.assertEqual(check_book.STAGES, expected)
-        for stage in expected:
-            errors, _ = self.run_check(article(head=f"# CTL-02｜{stage}｜标题"))
+    def test_stages_come_from_config_plus_index(self):
+        self.assertEqual(check_book.STAGES, {"基础", "进阶", "索引"})
+        for stage in check_book.STAGES:
+            errors, _ = self.run_check(article(head=f"# TST-02｜{stage}｜标题"))
             self.assertEqual(errors, [])
+        errors, _ = self.run_check(article(head="# TST-02｜别的阶段｜标题"))
+        self.assertTrue(any("unknown stage" in e for e in errors))
+
+    def test_prefix_comes_from_config(self):
+        errors, _ = self.run_check(article(head="# CTL-02｜基础｜标题"))
+        self.assertTrue(any('"# TST-NN｜stage｜title"' in e for e in errors))
+
+    def test_thresholds_come_from_config(self):
+        check_book.configure({**CONFIG, "min_refs": 20, "min_figs": 9})
+        errors, _ = self.run_check(article())
+        self.assertTrue(any("15 references, need at least 20" in e for e in errors))
+        self.assertTrue(any("8 figures, need at least 9" in e for e in errors))
+
+    def test_config_rejects_unknown_and_missing_keys(self):
+        with self.assertRaises(ValueError):
+            check_book.configure({**CONFIG, "min_ref": 3})
+        with self.assertRaises(ValueError):
+            check_book.configure({"stages": ["基础"]})
+
+    def test_unresolved_link_is_warning_for_single_files(self):
+        foot = "---\n\n下一篇：[TST-03](./03-later.md) · [目录](./README.md)"
+        p = self.book / "02-queueing.md"
+        p.write_text(article(foot=foot), encoding="utf-8")
+        errors, warns = check_book.check_article(p, strict_links=False)
+        self.assertEqual(errors, [])
+        self.assertTrue(any("03-later.md does not resolve" in w for w in warns))
+        errors, _ = check_book.check_article(p, strict_links=True)
+        self.assertTrue(any("03-later.md does not resolve" in e for e in errors))
+
+    def test_index_heading_must_be_00_and_index_stage(self):
+        p = self.book / "README.md"
+        p.write_text("# TST-01｜基础｜总览\n", encoding="utf-8")
+        errors, _ = check_book.check_index(p)
+        self.assertTrue(any("TST-00｜索引" in e for e in errors))
+        p.write_text("# TST-00｜索引｜总览\n", encoding="utf-8")
+        self.assertEqual(check_book.check_index(p), ([], []))
 
     def test_citation_mismatch_and_uncited_reference(self):
         lead = "## 导读\n\n- 结论[[1]](https://example.org/other)\n"
@@ -119,7 +150,7 @@ class CheckBookTest(unittest.TestCase):
         self.assertTrue(any("Runbook has 0" in e for e in errors))
 
     def test_heading_number_must_match_file(self):
-        errors, _ = self.run_check(article(head="# CTL-03｜控制论底座｜错号"))
+        errors, _ = self.run_check(article(head="# TST-03｜基础｜错号"))
         self.assertTrue(any("does not match file name" in e for e in errors))
 
     def test_inline_math_needs_backticks(self):
@@ -148,18 +179,6 @@ class CheckBookTest(unittest.TestCase):
     def test_thin_article(self):
         errors, _ = self.run_check(article(pad="短。"))
         self.assertTrue(any("characters, need at least" in e for e in errors))
-
-    def test_planned_article_needs_only_heading_footer_and_words(self):
-        head = "# CTL-02｜索引｜标题"
-        foot = "---\n\n[目录](./README.md)"
-        planned = f"{head}\n\n> 本篇待写。\n\n{foot}\n"
-        errors, warns = self.run_check(planned)
-        self.assertEqual(errors, [])
-        self.assertIn("planned article, not written yet", warns)
-        errors, _ = self.run_check(planned.replace("[目录]", "[首页]"))
-        self.assertIn("footer must link [目录](./README.md)", errors)
-        errors, _ = self.run_check(planned + "\n[x](./99-missing.md)\n" + foot + "\n")
-        self.assertIn("link to ./99-missing.md does not resolve", errors)
 
 
 if __name__ == "__main__":
