@@ -28,6 +28,7 @@
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `CTL-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图，共 198 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
+| `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书门禁：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 与 spec 是否一致 |
 | `tools/arith.py` | 复算书里的七组控制工程算术，只依赖 Python 标准库 |
