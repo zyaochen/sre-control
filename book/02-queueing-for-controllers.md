@@ -8,8 +8,8 @@
 
 ## 导读 · 先给结论
 
-- **在途并发是积分出来的信号，最先变化**：利特尔定律 $`L = \lambda W`$ 不依赖排队纪律，也不要求到达过程平稳[[1]](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)。到达率不变、时延从 50 ms 升到 200 ms，在途请求就从 50 涨到 200。Slack 2021 年 1 月 4 日的事故里，Web 层线程在等网络，CPU 利用率下降先触发了自动缩容，随后线程利用率升高又触发扩容，7:01 到 7:15 之间尝试加 1,200 台服务器[[2]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
-- **时延对利用率的增益随工作点变 100 倍**：M/M/1 的逗留时间服从参数为 $`\mu(1-\rho)`$ 的指数分布[[3]](https://www.win.tue.nl/~iadan/queueing.pdf)。服务时间 10 ms 时，利用率每升 1 个百分点，平均时延在 50% 处增加 0.4 ms，在 95% 处增加 40 ms。按时延做比例扩缩，在 90% 利用率处给出的副本倍数是实际需要的 2.78 倍。同样要求平均排队等待不超过半个服务时间，单服务台只能跑到 33.3%，64 个服务台能跑到 97.6%。
+- **在途并发是积分出来的信号，最先变化**：利特尔定律 $`L = \lambda W`$ 不依赖排队纪律，也不要求到达过程平稳[[1]](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)。到达率不变、时延从 50 ms 升到 200 ms，在途请求就从 50 涨到 200。Slack 2021 年 1 月 4 日的事故里，Web 层线程在等网络，CPU 利用率下降先触发了自动缩容，随后线程利用率升高又触发扩容，7:01 到 7:15（PST）之间尝试加 1,200 台服务器[[2]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
+- **时延对利用率的增益随工作点变 100 倍**：M/M/1 的逗留时间服从参数为 $`\mu(1-\rho)`$ 的指数分布[[3]](https://www.win.tue.nl/~iadan/queueing.pdf)。服务时间 10 ms 时，利用率每升 1 个百分点，按导数近似，平均时延在 50% 处增加 0.4 ms，在 95% 处增加 40 ms。按时延做比例扩缩，在 90% 利用率处给出的副本倍数是实际需要的 2.78 倍。同样要求平均排队等待不超过半个服务时间，单服务台只能跑到 33.3%，64 个服务台能跑到 97.6%。
 - **扇出把叶子的尾部乘到根上**：单台服务器 1% 的请求慢到 1 s，扇出 100 路后 63% 的用户请求超过 1 s；Google 一个真实服务里，单个叶子请求的 p99 是 10 ms，等全部叶子返回的 p99 是 140 ms[[4]](https://www.barroso.org/publications/TheTailAtScale.pdf)。示意模型里，根节点 p99 守 200 ms，扇出 1 路时叶子利用率可到 77.0%，扇出 100 路只能到 54.0%。
 - **控制器看到的是旧数据**：Prometheus 的抓取间隔和规则评估间隔默认都是 1 分钟[[5]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。按 15 s 抓取、`rate[1m]`、15 s 评估、`for: 1m` 粗估，从过载开始到告警触发约 120 s；过载 20% 时信号每晚 60 s，新到请求就多排队 12 s。分位数本身也有误差：Prometheus 文档的例子里，经典直方图把实际约 220 ms 的 p95 估成 295 ms[[6]](https://prometheus.io/docs/practices/histograms/)。
 - **排队时延与在途并发比 CPU 均值更早看到过载**：CoDel 用一个窗口内的最小排队时延区分好队列和坏队列，目标 5 ms、窗口 100 ms[[7]](https://www.rfc-editor.org/rfc/rfc8289)；USE 方法记录过一个案例，5 分钟平均 CPU 从未超过 80%，实际上 CPU 每次几秒地打满[[8]](https://www.brendangregg.com/usemethod.html)。CPU 消耗适合做容量规划这类慢环的信号[[9]](https://sre.google/sre-book/handling-overload/)，过载保护这类快环换成排队时延或在途并发更合适。
@@ -43,7 +43,7 @@ Little 的说法是，这让我们处在测量的位置上，而不是预测的�
 
 一组示意数字：一个服务组以 1,000 req/s 接收请求，平均时延 50 ms 时在途请求是 50 个；下游变慢、时延升到 200 ms，到达率不变，在途请求就是 200 个。从控制的角度看，在途数是到达与离开之差的积分，下游一变慢，离开速率先降，在途数立刻开始累积，不需要等任何聚合窗口。
 
-SRE Book 把这一点列在 CPU 资源耗尽的连锁反应里：请求处理得更慢，同时处理的请求就更多，几乎所有资源都受影响，包括内存、活跃线程数（每请求一线程的模型）、文件描述符和后端资源[[10]](https://sre.google/sre-book/addressing-cascading-failures/)。Google 任务级过载保护最常用的信号也是这一类：统计进程里正在运行或就绪等待处理器的线程数，按指数衰减平滑，超过任务可用的处理器数就开始拒绝请求，他们称为 executor load average[[9]](https://sre.google/sre-book/handling-overload/)。
+SRE Book 把这一点列在 CPU 资源耗尽的连锁反应里：请求处理得更慢，同时处理的请求就更多，几乎所有资源都受影响，包括内存、活跃线程数（每请求一线程的模型）、文件描述符和后端资源[[10]](https://sre.google/sre-book/addressing-cascading-failures/)。Google 任务级过载保护里最通用的信号也是这一类：统计进程里正在运行或就绪等待处理器的线程数，按指数衰减平滑，超过任务可用的处理器数就开始拒绝请求，他们称为 executor load average[[9]](https://sre.google/sre-book/handling-overload/)。
 
 在途数与 CPU 利用率可能朝相反方向走。设每实例 200 req/s，每个请求消耗 5 ms CPU，其余时间都在等后端，线程池 32：
 
@@ -85,7 +85,7 @@ $$R = \frac{S}{1-\rho}, \qquad t_q = -\ln(1-q)\cdot\frac{S}{1-\rho}$$
 
 $`S = 1/\mu`$ 是服务时间。p99 恰好是均值的 $`\ln 100 = 4.605`$ 倍。取 $`S = 10`$ ms：
 
-| 利用率 ρ | 平均时延 R | p99 时延 | ρ 每升 1 个百分点 R 增加 |
+| 利用率 ρ | 平均时延 R | p99 时延 | ρ 每升 1 个百分点 R 增加（导数近似 dR/dρ × 1%） |
 |---|---|---|---|
 | 50% | 20.0 ms | 92.1 ms | 0.4 ms |
 | 70% | 33.3 ms | 153.5 ms | 1.11 ms |
@@ -172,7 +172,7 @@ $$E(W_q) \approx \frac{\rho}{1-\rho}\cdot\frac{c_a^2 + c_s^2}{2}\cdot S$$
 
 Brooker 观察到一个常见现象：做完性能优化，p50 和高分位数都明显改善，过一段时间高分位数又爬回去，代码并没有变慢。原因是优化提高了 $`\mu`$、压低了 $`\rho`$，随后业务增长（$`\lambda`$ 变大）或者缩容兑现节省（$`\mu`$ 变小）又把 $`\rho`$ 推回原处。他的结论是：高分位数时延不适合衡量效率，却是即将过载的好的领先指标[[14]](https://brooker.co.za/blog/2021/08/05/utilization.html)。
 
-M/M/1 里 p99 是均值的 4.605 倍，所以 p99 对利用率的增益也是均值的 4.605 倍：90% 处利用率每升 1 个百分点，p99 增加约 46 ms。拿同一个 200 ms 目标去比，均值要到 $`\rho = 95\%`$ 才越线，p99 在 $`\rho = 77.0\%`$ 就越线了。以 p99 为输入的控制器动作更早，代价是它的输入更陡、噪声更大（4.3 节）。
+M/M/1 里 p99 是均值的 4.605 倍，所以 p99 对利用率的增益也是均值的 4.605 倍：90% 处按导数近似，利用率每升 1 个百分点，p99 增加约 46 ms。拿同一个 200 ms 目标去比，均值要到 $`\rho = 95\%`$ 才越线，p99 在 $`\rho = 77.0\%`$ 就越线了。以 p99 为输入的控制器动作更早，代价是它的输入更陡、噪声更大（4.3 节）。
 
 ### 3.2 扇出：1 − (1 − p)^N
 
@@ -389,11 +389,11 @@ Heroku 在 2013 年 2 月的说明里承认了三类问题：部分请求出现�
 
 [8] Brendan Gregg. The USE Method (online article) [https://www.brendangregg.com/usemethod.html](https://www.brendangregg.com/usemethod.html)
 
-[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[10] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[10] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
-[11] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (online edition, 2017) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
+[11] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (online edition, 2016) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
 
 [12] Mor Harchol-Balter. Performance Modeling and Design of Computer Systems: Queueing Theory in Action, Chapter 1 sample. Cambridge University Press (2013) [https://www.cs.cmu.edu/~harchol/PerformanceModeling/chpt1.pdf](https://www.cs.cmu.edu/~harchol/PerformanceModeling/chpt1.pdf)
 

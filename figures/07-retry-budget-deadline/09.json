@@ -13,8 +13,8 @@
     {
       "name": "调用方放大",
       "nodes": [
-        {"id": "to", "title": "静态超时滞留", "sub": "长尾占住连接不释放", "tone": "risk"},
-        {"id": "rt", "title": "无预算重试", "sub": "客户端倍增发起调用", "tone": "risk"}
+        {"id": "to", "title": "慢请求滞留", "sub": "长尾占住连接不释放", "tone": "risk"},
+        {"id": "rt", "title": "重试放大", "sub": "客户端重试推高流量", "tone": "risk"}
       ]
     },
     {
@@ -27,7 +27,7 @@
       "name": "传染与止血",
       "nodes": [
         {"id": "w503", "title": "旁路服务 503", "sub": "无关站点被连带拒绝", "tone": "contrast"},
-        {"id": "cut", "title": "边缘切流排空", "sub": "关网关重试逐级放量", "tone": "good"}
+        {"id": "cut", "title": "边缘切流排空", "sub": "调低网关重试逐级放量", "tone": "good"}
       ]
     }
   ],

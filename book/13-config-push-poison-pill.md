@@ -198,7 +198,7 @@ Cloudflare 在 2025 年两起事故后把这件事做成了全网规则，并给
 
 ### 4.2 LKG 的四个细节
 
-第一，良好要按运行结果认定。ACK 只说明解析通过，Envoy 文档明确写了发出 ACK 之后仍可能应用失败[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。一份配置在烘焙期里没有引发崩溃、错误率和时延回到基线，才把它记为 LKG。
+第一，良好要按运行结果认定。ACK 只说明客户端认为每个资源单独看是有效的，Envoy 文档明确写了发出 ACK 之后仍可能应用失败[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。一份配置在烘焙期里没有引发崩溃、错误率和时延回到基线，才把它记为 LKG。
 
 第二，LKG 要能跨重启保留。Configerator 的磁盘缓存是一个例子[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。反过来，坏配置一旦写进磁盘并在启动早期被读取，重启就不再是恢复手段：CrowdStrike 的通道文件写在主机磁盘上，内核驱动在系统启动的早期阶段加载[[21]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)（推断：重启后会再次读到同一份文件，RCA 没有展开主机恢复过程）。CrowdStrike 在 05:27 撤回了有缺陷的内容[[21]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)，RCA 开头给出的是一个时点状态：截至 7 月 29 日下午 5 点（太平洋时间），按周同比约 99% 的 Windows 传感器已重新在线[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)，这时距撤回已 10 天；RCA 没有写恢复到 99% 实际用了多久。
 

@@ -122,7 +122,7 @@ $$e_{k+1} = e_k - K\,e_{k-d}, \qquad 0 < K < 2\sin\frac{\pi}{2(2d+1)} \approx \f
 
 出处：[CTL-01](./01-feedback-loop-anatomy.md) 第 2.2 节由特征方程 $`z^{d+1} - z^{d} + K = 0`$ 推出，并在边界两侧做了数值验证；[CTL-04](./04-oscillation-stability.md) 第 1.1 节给出增益落在边界上时的振荡周期 $`2(2d+1)`$ 拍。这条界是本书的推导，没有外部出处。
 
-适用条件：线性、时延固定为整数拍、纯比例控制、被控对象增益为 1。对象增益随工作点变化时（排队拐点附近差 100 倍），拿控制器增益乘最坏工作点的对象增益再比较（CTL-04 第 1.2 节）。时延以秒计时加快采样收效甚微：30 s 时延下采样周期从 15 s 缩到 1 s，时间常数只从 48.5 s 降到 38.8 s（CTL-04 第 1.3 节）。CTL-01 第 2.3 节的示意正好落在边界上：指标晚一个周期，副本数在 10 和 40 之间以 6 拍为周期循环，即 $`d = 1`$、$`K = 1`$。
+适用条件：线性、时延固定为整数拍、纯比例控制、被控对象增益为 1。对象增益随工作点变化时（排队拐点附近差 100 倍），拿控制器增益乘最坏工作点的对象增益再比较（CTL-04 第 1.2 节）。时延以秒计时加快采样收效甚微：30 s 时延下采样周期从 15 s 缩到 1 s，时间常数只从 75.4 s 降到 62.8 s（CTL-04 第 1.3 节）。CTL-01 第 2.3 节的示意正好落在边界上：指标晚一个周期，副本数在 10 和 40 之间以 6 拍为周期循环，即 $`d = 1`$、$`K = 1`$。
 
 ```text
 $ python3 tools/arith.py kmax 0
@@ -306,7 +306,7 @@ trip at >= 50 failures; one client 0.00%, any of 1 0.0%
 
 $$\rho(e) = \frac{\rho_0}{1-e}, \qquad e_{\text{sat}} = 1-\rho_0, \qquad e_{\text{safe}} = 1-\frac{\rho_0}{0.85}$$
 
-出处：SRE Book 第 22 章描述的负载转移与级联[[4]](https://sre.google/sre-book/addressing-cascading-failures/)；Envoy 的 `max_ejection_percent` 默认 10%，按「(已摘除数 + 1) / 主机数」判断上限[[15]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。正文见 CTL-08 第 3.1 节。
+出处：SRE Book 第 22 章描述的负载转移与级联[[4]](https://sre.google/sre-book/addressing-cascading-failures/)；Envoy 的 `max_ejection_percent` 默认 10%[[15]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)，实现源码 `outlier_detection_impl.cc` 按「(已摘除数 + 1) / 主机数」判断上限。正文见 CTL-08 第 3.1 节。
 
 适用条件：外部流量不变，被摘实例的流量均匀摊给容量相同的存活者；0.85 是 CTL-08 取的尾延迟安全线，脚本里写死。HubSpot 2024-08-27 批量摘除后，存活实例承受平时峰值 11 倍的连接，重连让冲击远大于按利用率均摊的估计（CTL-08 第 5.2 节）；Miro 的粘滞 Cookie 让部分实例承载其他实例 2–3 倍的用户，均匀这一条从来不成立（CTL-08 第 5.3 节）。
 
@@ -438,7 +438,7 @@ $$\frac{T_{\text{step}}}{T_0} = c\cdot\frac{f_{\text{nom}}}{f_{\text{slow}}} + (
 
 出处：Perseus 给出了同步流水线/数据并行屏障下慢节点拖长全局迭代并制造外源能耗膨胀的模型[[27]](https://arxiv.org/abs/2312.06902)；正文见 [CTL-18](./18-gpu-power-thermal-throttling.md) 第 3.1 节。$`c`$ 是单步中受核心频率支配的计算占比，$`1-c`$ 是通信与显存占比。
 
-适用条件：纯计算与集合通信串行分段（BSP 屏障）。当流水线将通信重叠隐藏在计算背后时，慢卡延误微批次传递会把隐藏通信暴露到关键路径，实际放大甚至超过线性比例：BigScience BLOOM-176B 在 384 张 A100 上遇到一张单机基准仅慢 2.39% 的慢卡，全局吞吐下跌了 5.37%[[28]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)（CTL-18 第 5.3 节）。
+适用条件：纯计算与集合通信串行分段（BSP 屏障）。实际分布式训练中的放大可能超过该线性估计：BigScience BLOOM-176B 在 384 张 A100 上遇到一张单机基准慢约 2.39%（原文记 2.5%）的慢卡，迭代吞吐由 149.10 TFLOPs 降至 141.09 TFLOPs（跌 5.37%，后停在约 140 TFLOPs），原文未解释具体放大机理[[28]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)（CTL-18 第 5.3 节）。
 
 ```text
 $ python3 tools/arith.py straggler 1620 1980 0.8 512
@@ -472,13 +472,13 @@ $ python3 tools/arith.py daly 0.6667 1440
 Young = 43.82, Daly = 43.38 (same unit), ETTR = 97.0%
 ```
 
-第二行对应万卡作业级 $`M = 180\text{ min}`$（3 h）、同步写盘 3 min、恢复 6 min：Daly 最优间隔 30.89 min，Young 一阶近似偏高 6.4%；第三行在 $`\delta/M = 1/3`$ 时 Young 偏高 33.6%；第四行把 BLOOM 的 40 s 存盘与 24 h MTBF 代入，最优间隔约 43.4 min（约 25 步）。
+第二行对应万卡作业级 $`M = 180\text{ min}`$（3 h）、同步写盘 3 min、恢复 6 min：Daly 最优间隔 30.89 min，Young 一阶近似偏高 6.4%；第三行在 $`\delta/M = 1/3`$ 时 Young 偏高 33.6%；第四行把 BLOOM 的 40 s 存盘与假设的 24 h MTBF（CTL-19 第 5.2 节）代入，最优间隔约 43.4 min（约 25 步）。
 
 ### 5.6 未隔离坏节点的重抽概率（`quarantine`）
 
 $$p_{\text{hit}} = \frac{N}{N+S}, \qquad \mathbb{E}[\text{脱困前白重排次数}] = \frac{p_{\text{hit}}}{1-p_{\text{hit}}} = \frac{N}{S}$$
 
-出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式；对照案例为 Meta OPT-175B 早期 124 台八卡机加 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
+出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式；对照案例为 Meta OPT-175B（992 张 80GB A100，折合 124 台八卡机[[31]](https://arxiv.org/abs/2205.01068)，早期仅配 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)）。
 
 适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离门禁。
 
@@ -491,7 +491,7 @@ $ python3 tools/arith.py quarantine 124 32
 re-hit probability 79.49%, expected wasted restarts 3.9
 ```
 
-第一行复现 OPT-175B 早期“换机多半又拿回同一台坏机器”（CTL-19 第 5.1 节）；即使备机扩到 32 台（25.8% 冗余），不隔离坏机仍有 79.49% 概率重抽中它。
+第一行复现 OPT-175B 早期“换机多半又拿回同一台坏机器”[[32]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)（CTL-19 第 5.1 节）；即使备机扩到 32 台（25.8% 冗余），不隔离坏机仍有 79.49% 概率重抽中它。
 
 ## 第 6 章 · 控制面与自动化：恢复时间由最慢的一层限速决定
 
@@ -606,7 +606,7 @@ $ python3 tools/arith.py samplesize 0.001 0.0015
 
 $$a \approx \ln\frac{\beta}{1-\alpha}, \qquad b \approx \ln\frac{1-\beta}{\alpha}$$
 
-出处：Wald 1945[[24]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节），所以每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 0.4055。
+出处：Wald 1945[[24]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节），备择假设取错误率翻倍（$`r = 2`$，即 $`\theta = 2/3`$ 对照 $`H_0`$ 的 $`1/2`$）时，每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 $`0.4055`$。
 
 适用条件：误差保证只对设计时写下的两个点成立，CTL-15 的模拟里真实回归是 1.5 倍时判回滚的概率约 47%；停止时间没有上限，部署时要加截断；离散观测会越界一小段，边界是近似值。
 
@@ -726,7 +726,7 @@ error: utilization must be in [0, 1)
 
 [3] Kubernetes Documentation. Horizontal Pod Autoscaling (2026) [https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)
 
-[4] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[4] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 [5] Noah Eisen, Eric Gribkoff. gRFC A6: gRPC Retry Design (last updated 2024) [https://github.com/grpc/proposal/blob/master/A6-client-retries.md](https://github.com/grpc/proposal/blob/master/A6-client-retries.md)
 
@@ -742,7 +742,7 @@ error: utilization must be in [0, 1)
 
 [11] Marc Brooker. Timeouts, retries, and backoff with jitter. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 
-[12] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[12] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [13] Kathleen Nichols, Van Jacobson, Andrew McGregor, Jana Iyengar. RFC 8289: Controlled Delay Active Queue Management (2018) [https://www.rfc-editor.org/rfc/rfc8289](https://www.rfc-editor.org/rfc/rfc8289)
 
@@ -779,6 +779,10 @@ error: utilization must be in [0, 1)
 [29] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3), 303–312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
 
 [30] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
+
+[31] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models (arXiv:2205.01068, 2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
+
+[32] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 27% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
 
 ---
 

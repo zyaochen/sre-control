@@ -193,9 +193,9 @@ EOF
 
 约 2 小时 53 分钟，波及 386 个组织。突发打满 Actions 共享主库，没有在早期压力信号出现时自动节流入站流量的机制，人工首轮限流又偏高[[18]](https://github.blog/news-insights/company-news/github-availability-report-august-2026/)。失效环节：信号与执行器之间没有回路（[CTL-06](./06-load-shedding.md) 第 5.2 节）。
 
-### 3.12 【公开事故】Cloudflare 2025-09-12：循环调用叠加无抖动重连
+### 3.12 【公开事故】Cloudflare 2025-09-12：循环调用叠加重启后集中重新认证
 
-降级 75 分钟。控制台循环请求 Tenant Service；重启服务时所有控制台同时重新认证形成惊群，遥测又不区分重试与新请求[[19]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。失效环节：重试无抖动，传感器混同重试与首发（[CTL-07](./07-retry-budget-deadline.md) 第 5.1 节）。
+降级 75 分钟。控制台循环请求 Tenant Service；重启服务时所有控制台同时重新认证形成惊群，遥测又不区分重试与新请求[[19]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。失效环节：重启后客户端集中重新认证形成惊群（复盘把随机延迟列为事后改进项），传感器混同重试与首发（[CTL-07](./07-retry-budget-deadline.md) 第 5.1 节）。
 
 ### 3.13 【公开事故】GitHub 2026-08-17：边车触顶叠加认证重试
 
@@ -203,7 +203,7 @@ EOF
 
 ### 3.14 【公开事故】DoorDash 2022-05-12：超时重试打满共享 Envoy
 
-约三个半小时。配送库缩容后查询变慢，超时与重试推高共享 Envoy 的在途请求，16:12 撞上默认并发上限 1,024，连无关的主站一起返回 503；关掉消费者流量后用 30 分钟逐步放量[[20]](https://careersatdoordash.com/blog/doordashs-may-12th-outage/)。失效环节：静态超时与无预算重试压垮共享执行器（[CTL-07](./07-retry-budget-deadline.md) 第 5.3 节）。
+约三个半小时。配送库缩容后查询变慢，超时与重试推高共享 Envoy 的在途请求，16:12 撞上 Envoy 默认熔断并发上限（Envoy 文档默认值为 1,024），连无关的主站一起返回 503；关掉消费者流量后用 30 分钟逐步放量[[20]](https://careersatdoordash.com/blog/doordashs-may-12th-outage/)。失效环节：静态超时与无预算重试压垮共享执行器（[CTL-07](./07-retry-budget-deadline.md) 第 5.3 节）。
 
 ### 3.15 【公开事故】Zalando（2026-10-08 披露）：半开探测与 HPA 缩容互锁
 
@@ -327,7 +327,7 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.14 【公开事故】Wikimedia Dell R320（2016–2018，公开工单）：平台降功耗请求卡住
 
-多台 R320 出现 `acpi_pad` 内核线程占满 CPU，在 16 台上把模块列入黑名单后仍复发，BIOS 从 1.2.4 升到 2.4.2 后不再出现[[44]](https://phabricator.wikimedia.org/T162850)。失效环节：执行器卡在动作状态，输出看不见（[CTL-17](./17-power-capping-control.md) 第 5.2 节）。
+多台 R320 出现 `acpi_pad` 内核线程占满 CPU，在 16 台上批量卸载模块并在其中 15 台成功列入黑名单后仍复发，将仍在用机器的 BIOS（多为 1.2.4、`heze` 为 1.3.5）升至 2.4.2 后工单关闭[[44]](https://phabricator.wikimedia.org/T162850)（升级后未再见告警见 CTL-17 第 5.2 节所引监控说明页）。失效环节：执行器卡在动作状态，输出看不见（[CTL-17](./17-power-capping-control.md) 第 5.2 节）。
 
 ### 5.15 【公开事故】Facebook 2021-10-04：所有站点同时撤路由
 
@@ -351,19 +351,19 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.20 【公开事故】BigScience BLOOM-176B 2022-04-28：单卡慢 2.39% 拖低 384 卡吞吐 5.37%
 
-384 张 A100 训练无报错下步时从 105.16 s 升至 111.14 s（吞吐从 149.10 跌至 141.09 TFLOPs）；周末仅 3 台备机，轮换 `sbatch --exclude` 二分查出单机基准仅慢 2.39% 的慢卡[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：缺分段算力探针，流水线通信重叠被慢卡打穿（[CTL-18](./18-gpu-power-thermal-throttling.md) 第 5.3 节）。
+384 张 A100 训练无报错下步时从 105.16 s 升至 111.14 s（吞吐从 149.10 跌至 141.09 TFLOPs）；周末仅 3 台备机，轮换 `sbatch --exclude` 二分查出单机基准仅慢 2.39% 的慢卡[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：缺分段算力探针，单卡微慢在同步训练中被跨倍放大（原文未解释放大机理，见 [CTL-18](./18-gpu-power-thermal-throttling.md) 第 5.3 节）。
 
 ### 5.21 【公开事故】Meta OPT-175B 2021–2022：坏机未硬隔离叠加小缓冲池反复抽回原坏机
 
-992 张 A100 早期仅配 4 台缓冲主机，换机常再次拿回同一台坏机器（`124/128 = 96.88%`），12 月 6 日 5 台同坏击穿缓冲，12 月 21 日扩池时又误删整个集群[[49]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[50]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)[[51]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)。失效环节：重排前未隔离坏节点，人工扩池缺爆炸半径护栏（[CTL-19](./19-training-job-control.md) 第 5.1 节）。
+992 张 A100 早期仅配 4 台缓冲主机，换机常再次拿回同一台坏机器（CTL-19 按 124+4 池均匀重抽模型估算命中率为 `124/128 = 96.88%`，原日志未给出该数），12 月 6 日 5 台同坏击穿缓冲，12 月 21 日扩池时又误删整个集群[[49]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[50]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)[[51]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)。失效环节：重排前未隔离坏节点，人工扩池缺爆炸半径护栏（[CTL-19](./19-training-job-control.md) 第 5.1 节）。
 
 ### 5.22 【公开事故】BigScience BLOOM-176B 2022-03/04/05：存盘前两步崩溃丢 7.3 h 与评估死锁空转
 
-2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作（40 s 存盘的 Daly 最优间隔远短于 7.29 h）；04-30 与 05-18 因验证集 `DataLoader` 锁竞态死锁，384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时，累计损失约 18 小时[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
+2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作（CTL-19 推算 40 s 存盘对应的 Daly 最优间隔远短于 7.29 h）；04-30 评估死锁致 384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时、查因与回滚累计损失约 18 小时，05-18 复发后定位为验证集 `DataLoader` 锁竞态[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
 
 ### 5.23 【公开事故】Meta AI 研究集群（HPCA 2025 披露）：1,024 卡作业循环重排 35 次触发 548 次抢占
 
-一个 1,024 卡作业遇 `NODE_FAIL` 后无上限重入队 35 次，累计触发 548 次低优任务抢占、波及超 7,000 张 GPU；5 分钟短自检还漏掉 40 台柠檬节点[[52]](https://arxiv.org/abs/2410.21680)。失效环节：重入队无进度门禁与速率上限，短自检漏检间歇故障（[CTL-19](./19-training-job-control.md) 第 5.3 节）。
+一个 1,024 卡作业遇 `NODE_FAIL` 后无上限重入队 35 次，累计触发 548 次低优任务抢占、波及超 7,000 张 GPU；常规每 5 分钟运行的周期性健康检查漏掉了 40 台柠檬节点[[52]](https://arxiv.org/abs/2410.21680)。失效环节：重入队无进度门禁与速率上限，常规周期性健康检查漏检间歇故障（[CTL-19](./19-training-job-control.md) 第 5.3 节）。
 
 ### 5.24 【示意】各篇的示意场景
 
@@ -481,7 +481,7 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 [9] Slack Engineering. Slack's Outage on January 4th 2021 (2021) [https://slack.engineering/slacks-outage-on-january-4th-2021/](https://slack.engineering/slacks-outage-on-january-4th-2021/)
 
-[10] Heroku. Routing Performance Update (2013) [https://www.heroku.com/blog/routing_performance_update/](https://www.heroku.com/blog/routing_performance_update/)
+[10] Heroku. Routing Performance Update (2013; current page heading: Updated Network Routing for Improved Performance) [https://www.heroku.com/blog/routing_performance_update/](https://www.heroku.com/blog/routing_performance_update/)
 
 [11] Facebook. More Details on Today's Outage (2010) [https://engineering.fb.com/2010/09/23/uncategorized/more-details-on-today-s-outage/](https://engineering.fb.com/2010/09/23/uncategorized/more-details-on-today-s-outage/)
 
@@ -493,7 +493,7 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 [15] GitLab. Production Issue #20875 / INC-5893 (2025) [https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875](https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875)
 
-[16] Discord. Behind the Scenes of the 3/25/26 Voice Outage (2026) [https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)
+[16] Discord. You've Got (Too Much) Mail: Behind the Scenes of the 3/25/26 Voice Outage (2026) [https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)
 
 [17] GitHub. Addressing GitHub's recent availability issues (2026) [https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)
 
@@ -559,11 +559,11 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 [48] BigScience Workshop (Stas Bekman et al.). BLOOM-176B Training Chronicles (`tr11-176B-ml/chronicles.md`) (2022) [https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)
 
-[49] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Chronicles of OPT Development: 27% Update (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
+[49] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 27% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
 
 [50] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
 
-[51] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer. What Happened (~78% through -> 100%) (`metaseq`) (2022) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)
+[51] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer. Chronicles of OPT Development: 175B Training Run Completed (`metaseq/final_update.md`) (2022) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)
 
 [52] Apostolos Kokolis, Michael Kuchnik, John Hoffman, et al. Revisiting Reliability in Large-Scale Machine Learning Research Clusters. IEEE HPCA / arXiv:2410.21680 (2025) [https://arxiv.org/abs/2410.21680](https://arxiv.org/abs/2410.21680)
 

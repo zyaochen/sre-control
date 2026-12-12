@@ -8,7 +8,7 @@
 <circle cx="71" cy="157" r="11" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="card-id"/>
 <text x="71" y="162" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">①</text>
 <text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">✗ 无隔离双层盲目重启</text>
-<text x="90" y="191.6" font-size="13" fill="#646A73">torchrun --max-restarts=3 叠加 K8s backoffLimit=6</text>
+<text x="90" y="191.6" font-size="13" fill="#646A73">torchrun --max-restarts=3 叠加 K8s backoffLimitPerIndex=6</text>
 <line x1="60" y1="213" x2="568" y2="213" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="247" font-size="14" fill="#646A73">总重试轮数</text>
 <rect x="372.6" y="232" width="195.4" height="24" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="value-chip"/>

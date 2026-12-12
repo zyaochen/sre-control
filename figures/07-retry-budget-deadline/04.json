@@ -15,7 +15,7 @@
     [
       "gRPC A6 retryThrottling",
       "每目标 server_name",
-      "maxTokens=10, ratio=0.1",
+      "无默认值（A6 示例 maxTokens=10, ratio=0.1）",
       {"text": "1.1x", "tone": "good"},
       "单次失败率超 9.1%"
     ],

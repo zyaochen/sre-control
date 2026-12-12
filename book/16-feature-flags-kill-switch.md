@@ -148,7 +148,7 @@ $`k = 2`$ 时是 33.3%，$`k = 3`$ 时 50.0%，$`k = 5`$ 时 66.7%，$`k = 10`$ 
 
 OpenFeature 规范对评估调用的要求很直接（第 1.4.10 条）：客户端上的方法不抛异常、不异常终止，评估调用在异常执行时一律返回默认值；默认值是每次评估的必填参数，与旗标键一起由调用方传入；provider 返回的值类型不符，也按异常处理，返回默认值[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。规范给 provider 定义了状态 `NOT_READY`、`READY`、`STALE`、`ERROR`、`FATAL`，客户端范式还有 `RECONCILING`[[6]](https://openfeature.dev/specification/sections/flag-evaluation)；provider 缓存了规则或已评估的结果、而这些状态不能再视为最新时，可以发出 `PROVIDER_STALE` 事件[[21]](https://openfeature.dev/specification/sections/events)。规范还提到一个常见的噪声来源：应用先于旗标在管理系统里定义就部署上线，日志会被 `FLAG_NOT_FOUND` 和相关的调用栈淹没[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。
 
-LaunchDarkly 的服务端评估算法在开头做三项检查：SDK 离线、找不到旗标定义、上下文没有合法的键，任何一项不满足都返回调用方给的兜底值，原因记为 `ERROR` 并带上错误码[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。
+LaunchDarkly 的服务端评估算法在开头做几项预备检查，其中 SDK 离线、找不到旗标定义、上下文没有合法的键这三项，任何一项不满足都返回调用方给的兜底值，原因记为 `ERROR` 并带上错误码[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。
 
 所以代码里每一处评估调用都带着一个默认值，它就是这个控制器在失灵时的停靠点，作用和 [CTL-13](./13-config-push-poison-pill.md) 讲的最后已知良好版本一样，区别是它写在代码里，由写代码的人在功能开发时决定，之后很少有人再看。
 
@@ -212,7 +212,7 @@ LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的�
 
 ### 4.2 关闭分支也是代码：开关自身的路径要走过
 
-熔断开关打开的是一条平时不走的分支。AWS 的 Builders' Library 把这类代码统称为退路，列出了分布式退路的五个问题，其中三个和这里直接相关：难测试，生产里的失败条件很难在测试里复现；分布式系统里组合更多、需要的测试更多；带着潜伏缺陷，可能在引入几个月甚至几年后，在一组不太可能的巧合下才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。AWS 的做法是尽量让代码路径在生产中持续被执行，如果退路确实必要，就在生产中尽可能频繁地执行它，让它和主路径一样可预测[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
+熔断开关打开的是一条平时不走的分支。AWS 的 Builders' Library 把这类代码统称为退路，列出了分布式退路的五个问题，其中两个和这里直接相关：难测试，生产里的失败条件很难在测试里复现，分布式系统里组合更多、需要的测试也更多；带着潜伏缺陷，可能在引入几个月甚至几年后，在一组不太可能的巧合下才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。AWS 的做法是尽量让代码路径在生产中持续被执行，如果退路确实必要，就在生产中尽可能频繁地执行它，让它和主路径一样可预测[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 
 Cloudflare 2025-12-05 是熔断开关本身路径出问题的例子，第 5.1 节细读：开关有标准流程、用过多次，那天第一次作用于一种规则动作，跳过该动作之后的结果处理代码有缺陷[[7]](https://blog.cloudflare.com/5-december-2025-outage/)。Google Cloud 2025-06-12 是反方向的例子：新代码路径要一次策略变更才会触发，按区域发布期间从未执行过，它带着一个关闭该路径的红色按钮，但没有功能开关保护；红色按钮约 25 分钟时准备好推出，40 分钟内推完[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。这一起的完整经过见 [CTL-13](./13-config-push-poison-pill.md) 第 5.3 节。
 
@@ -366,7 +366,7 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 [12] Unleash. Feature flags: types, expected lifetime, dependencies and naming patterns. Unleash Docs (2026) [https://docs.getunleash.io/reference/feature-toggles](https://docs.getunleash.io/reference/feature-toggles)
 
-[13] Google. Site Reliability Engineering, Chapter 27: Reliable Product Launches at Scale (online edition, 2017) [https://sre.google/sre-book/reliable-product-launches/](https://sre.google/sre-book/reliable-product-launches/)
+[13] Google. Site Reliability Engineering, Chapter 27: Reliable Product Launches at Scale (online edition, 2016) [https://sre.google/sre-book/reliable-product-launches/](https://sre.google/sre-book/reliable-product-launches/)
 
 [14] OpenFeature. Specification, Section 2: Providers (2026) [https://openfeature.dev/specification/sections/providers](https://openfeature.dev/specification/sections/providers)
 

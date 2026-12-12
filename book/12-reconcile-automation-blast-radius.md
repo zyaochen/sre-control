@@ -2,7 +2,7 @@
 
 > **一句话**：协调循环每一轮都把期望状态和观测状态求差，再把差集交给执行器；它不记得上一轮做过什么，所以能从任意故障里恢复，也会把一次错误输入算出的差集忠实执行到底。自动化的爆炸半径由差集有多大、执行器多快、谁能在中途叫停三件事决定，选主、驱逐速率、比例上限和人工确认点都是在给这三件事设边界。
 >
-> 🎯 **这篇文档解决什么问题**：线上常见几个反直觉现象。控制器每轮都返回成功，API Server 上却多出每秒几百次写入，工作队列的指数退避一次也没触发；控制器开了 Lease 选主，切主时仍有一笔删除在新主上任后才落地；一个 200 台节点的可用区失联 109 台时，15 分钟内驱逐了 1,680 个 Pod，失联 110 台时反而只驱逐 180 个；自动同步打开了防空集保护，上游清单被截成 1 条时，近 2,000 个对象照样被删。
+> 🎯 **这篇文档解决什么问题**：线上常见几个反直觉现象。控制器每轮都返回成功，API Server 上却多出每秒几百次写入，工作队列的指数退避一次也没触发；控制器开了 Lease 选主，切主时仍有一笔删除在新主上任后才落地；按第 3.3 节的示意算例，一个 200 台节点的可用区失联 109 台时，15 分钟内会驱逐 1,680 个 Pod，失联 110 台时反而只驱逐 180 个；自动同步打开了防空集保护，上游清单被截成 1 条时，近 2,000 个对象照样被删。
 >
 > 使用方式：第 1 章讲协调循环的结构、退避只管失败路径，以及成功路径上的自触发风暴；第 2 章算 Lease 选主的最坏余量和旧主写入怎么挡；第 3 章拆节点生命周期控制器的驱逐速率档位和中断预算；第 4 章给比例上限、限速、单元分批、原地停住和人工确认的算术；第 5 章是三起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
 
@@ -69,14 +69,14 @@ $$
 Q = \frac{W}{T_{rt}}, \qquad T_{\text{obj}} = \frac{M \cdot T_{rt}}{W}
 $$
 
-示意参数 $`T_{rt} = 25`$ ms、$`M = 500`$：默认 1 个 worker 时 40 次写/s（每分钟 2,400 次），每个对象每 12.5 s 被处理一遍；把并发调到 8，变成 320 次写/s（每分钟 19,200 次），每个对象每 1.562 s 一遍。这些写入都没有业务意义，却和正常写入共享 API Server 的配额和 etcd 的写带宽。
+示意参数 $`T_{rt} = 25`$ ms、$`M = 500`$：默认 1 个 worker 时 40 次写/s（每分钟 2,400 次），每个对象每 12.5 s 被处理一遍；把并发调到 8，变成 320 次写/s（每分钟 19,200 次），每个对象每 1.5625 s（约 1.56 s）一遍。这些写入都没有业务意义，却和正常写入共享 API Server 的配额和 etcd 的写带宽。
 
 切断它有两层手段，controller-runtime 的谓词文档写清了前提[[7]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/predicate/predicate.go)：
 
 1. `GenerationChangedPredicate` 丢弃 `metadata.generation` 没变的 Update 事件。对自定义资源，generation 在 spec 变化时递增；status 没有建模为子资源时，改 status 也会递增；作为子资源更新的 status 不递增。所以这个谓词要和 CRD 的 status 子资源一起用才有效。
 2. 谓词有例外：并非所有 API 都只在改 spec 时递增 generation，例如 Deployment 改注解也会递增。依赖谓词的同时，从源头上只在状态真正变化时才写 status，不写时间戳类的易变字段；需要周期性复查时用 `RequeueAfter` 显式排期。
 
-线上判别很直接：`controller_runtime_reconcile_total{result="success"}` 的速率[[13]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/internal/controller/metrics/metrics.go)除以受管对象数，若每个对象被成功协调的频率远高于它的 spec 变化频率，而这些对象的 spec 并没有在变，基本就是自触发。上面的示意算例里，8 个 worker 时每个对象每 1.562 s 被处理一遍，即每秒 0.64 次，1 个 worker 时每 12.5 s 一遍，都低于每秒 1 次，所以判别阈值不能定在 1。
+线上判别很直接：`controller_runtime_reconcile_total{result="success"}` 的速率[[13]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/internal/controller/metrics/metrics.go)除以受管对象数，若每个对象被成功协调的频率远高于它的 spec 变化频率，而这些对象的 spec 并没有在变，基本就是自触发。上面的示意算例里，8 个 worker 时每个对象每 1.5625 s 被处理一遍，即每秒 0.64 次，1 个 worker 时每 12.5 s 一遍，都低于每秒 1 次，所以判别阈值不能定在 1。
 
 ### 1.4 缓存视图的三种失真
 
@@ -112,7 +112,7 @@ $$
 M = L - (D + R)
 $$
 
-默认值代入，$`M = 15 - 12 = 3`$ s。源码注释从时钟速率的角度给了近似：能容忍的最快与最慢节点的时间流逝比约等于 $`L/D`$，例如想容忍某些节点的时钟走得快一倍，可以设 60 s 和 30 s[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。把 $`R`$ 也算进去，默认值能容忍的速率比是 $`15 / 12 = 1.25`$，比注释给的 1.50 更紧。
+默认值代入，$`M = 15 - 12 = 3`$ s。源码注释从时钟速率的角度给了近似：能容忍的最快与最慢节点的时间流逝比约等于 $`L/D`$，例如想容忍某些节点的时钟走得快一倍，可以设 60 s 和 30 s[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。把 $`R`$ 也算进去，默认值能容忍的速率比是 $`15 / 12 = 1.25`$，比按注释的近似 $`L/D = 15 / 10 = 1.50`$ 更紧。
 
 3 s 余量要覆盖的不只是时钟。旧主在第 12 s 之前已经决定的写入，可能被一次垃圾回收停顿、容器 CPU 限流、虚拟机冻结或 API Server 排队耽搁。按“在最后一刻做出决定”的最坏情形，停顿 2 s 的写入在第 14 s 落地，仍在旧任期；停顿 5 s 落在第 17 s，进入新任期 2 s；停顿 10 s 和 20 s 分别进入 7 s 和 17 s。
 
@@ -256,7 +256,7 @@ Cloudflare 的复盘（2026-02-21 发布）交代的经过如下[[29]](https://b
 
 ### 5.3 【公开事故】Google Cloud GCVE（2024 年 5 月披露）：留空的参数变成一年后的自动删除
 
-Google Cloud 2024-05-25 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份一起支撑了恢复。整改包括弃用那个内部工具、人工复查所有 GCVE 私有云、修正把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
+Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。说明列出的整改包括弃用那个内部工具（说明另写到，这个容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库并人工复查所有 GCVE 私有云、修正这类部署流程把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
 这起事故补上了前两起没有的维度：时间。错误输入在 2023 年初进入系统，执行器在一年后才动作，这个默认期限在那之前无人知晓。到期删除是一个以时间为触发的控制器，它的差集在一年前就已经算好。对这类延迟执行的自动化，第 4 章的护栏要加一条：不可逆动作执行前，重新确认触发它的参数来自明确的输入，而不是缺省值；无人显式设置的到期时间，到期前通知并进入人工确认。复盘也写明，客户发起的删除会先通知，这条路径恰好是默认值路径没有的。
 
@@ -360,7 +360,7 @@ Google Cloud 2024-05-25 发布的说明交代了这起影响澳大利亚客户 U
 
 [29] David Tuber, Dzevad Trumic, Cloudflare. Cloudflare outage on February 20, 2026 (2026-02-21) [https://blog.cloudflare.com/cloudflare-outage-february-20-2026/](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)
 
-[30] Google Cloud Customer Support. Sharing details on a recent incident impacting one of our customers (2024-05-25) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
+[30] Google Cloud Customer Support. Sharing details on a recent incident impacting one of our customers (2024-05-24) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
 
 [31] AWS Builders' Library. Static stability using Availability Zones (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 

@@ -15,28 +15,28 @@
 <line x1="41" y1="298" x2="1159" y2="298" stroke="#8EE085" stroke-width="1"/>
 <rect x="40" y="128" width="1120" height="254" rx="12" fill="none" stroke="#DEE0E3" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">执行器</text>
-<text x="305.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">动作</text>
-<text x="583.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">生效由什么决定</text>
-<text x="920.5" y="155" font-size="14" fill="#1F2329" font-weight="bold">按比例</text>
+<text x="296.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">动作</text>
+<text x="602.3" y="155" font-size="14" fill="#1F2329" font-weight="bold">生效由什么决定</text>
+<text x="930" y="155" font-size="14" fill="#1F2329" font-weight="bold">按比例</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">DNS 记录</text>
-<text x="305.5" y="197.9" font-size="14" fill="#1F2329">改权重或摘记录</text>
-<text x="583.4" y="197.9" font-size="14" fill="#1F2329">检测 + TTL + 客户端缓存</text>
-<text x="920.5" y="197.9" font-size="14" fill="#1F2329">能，增益不确定</text>
+<text x="296.1" y="197.9" font-size="14" fill="#1F2329">改权重或摘记录</text>
+<text x="602.3" y="197.9" font-size="14" fill="#1F2329">检测 + TTL + 客户端缓存</text>
+<text x="930" y="197.9" font-size="14" fill="#1F2329">能，增益不确定</text>
 <text x="58" y="239.9" font-size="14" fill="#1F2329">Anycast</text>
-<text x="305.5" y="239.9" font-size="14" fill="#1F2329">撤销或恢复通告</text>
-<text x="583.4" y="239.9" font-size="14" fill="#1F2329">BGP 收敛</text>
-<text x="920.5" y="239.9" font-size="14" fill="#D83931" font-weight="bold">否，全有或全无</text>
+<text x="296.1" y="239.9" font-size="14" fill="#1F2329">撤销或恢复通告</text>
+<text x="602.3" y="239.9" font-size="14" fill="#1F2329">BGP 收敛</text>
+<text x="930" y="239.9" font-size="14" fill="#D83931" font-weight="bold">否，全有或全无</text>
 <text x="58" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">边缘权重</text>
-<text x="305.5" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">乘数 0.0–1.0</text>
-<text x="583.4" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">下发不到 1 min</text>
-<text x="920.5" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">能</text>
+<text x="296.1" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">乘数 0.0–1.0</text>
+<text x="602.3" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">下发不到 1 min</text>
+<text x="930" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">能</text>
 <text x="58" y="323.9" font-size="14" fill="#1F2329">GSLB 容量</text>
-<text x="305.5" y="323.9" font-size="14" fill="#1F2329">容量系数 0–1.0</text>
-<text x="583.4" y="323.9" font-size="14" fill="#1F2329">各代理按容量填充</text>
-<text x="920.5" y="323.9" font-size="14" fill="#1F2329">能</text>
+<text x="296.1" y="323.9" font-size="14" fill="#1F2329">容量系数 0 或 0.1–1.0</text>
+<text x="602.3" y="323.9" font-size="14" fill="#1F2329">各代理按容量填充</text>
+<text x="930" y="323.9" font-size="14" fill="#1F2329">能</text>
 <text x="58" y="365.9" font-size="14" fill="#1F2329">Envoy 优先级</text>
-<text x="305.5" y="365.9" font-size="14" fill="#1F2329">健康度 × 1.4 溢出</text>
-<text x="583.4" y="365.9" font-size="14" fill="#1F2329">健康检查周期</text>
-<text x="920.5" y="365.9" font-size="14" fill="#1F2329">能，自动</text>
+<text x="296.1" y="365.9" font-size="14" fill="#1F2329">健康度 × 1.4 溢出</text>
+<text x="602.3" y="365.9" font-size="14" fill="#1F2329">健康检查周期</text>
+<text x="930" y="365.9" font-size="14" fill="#1F2329">能，自动</text>
 <text x="40" y="422" font-size="12" fill="#646A73" data-role="source">来源：Google SRE Book、GCP 与 Envoy 文档、Maelstrom（OSDI 2018）</text>
 </svg>

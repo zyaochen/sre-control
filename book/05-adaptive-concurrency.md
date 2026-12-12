@@ -75,7 +75,7 @@ $$L_{k+1} = \begin{cases} \max\!\left(L_{\min},\, \lfloor b_D \cdot L_k \rfloor\
 
 Chiu 与 Jain 在 1989 年证明，四类线性增减组合（AIAD、AIMD、MIAD、MIMD）里，只有 AIMD（$`a_I > 0, 0 < b_D < 1`$）能从任意初值同时收敛到高效率与多方公平[[5]](https://web.stanford.edu/class/cs244/papers/cong_av.pdf)：加性增长沿 45° 线推进保持差值不变，乘性退避沿径向回缩把差值按 $`b_D`$ 等比压缩。按 `calc/05.py` 复算，共享容量 80 的两个调用方从 $`x_1 = 10, x_2 = 70`$（Jain 公平指数 0.6400）出发，在 $`a_I = 2, b_D = 0.75`$ 下迭代 14 拍升至 0.8559，第 28 拍达 0.9591。
 
-Netflix `AIMDLimit.java` 默认取 `minLimit = 20`、`maxLimit = 200`、`backoffRatio = 0.9`、超时 5 s，并用 `inflight * 2 >= currentLimit` 防空闲上漂[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)。纯 AIMD 做服务端限流有两处短板：一是只能等请求超时或报错才退避，稳态不停锯齿探顶；二是快砍慢爬的时间常数极度不对称。GitLab Gitaly 每 30 s 校准一次：正常 `+1`，cgroup 内存超 90% 或 CPU 节流达 50% 时 `×0.5`[[19]](https://docs.gitlab.com/administration/gitaly/concurrency_limiting/)。从 `max_limit = 60` 连续两次砍半到 `min_limit = 20` 只需 60 s，而按每 30 s 加 1 爬回 60 要花 40 个周期即 1,200 s（20 min）。CockroachDB 的 goroutine 弹性准入控制器同样采用快降慢升，但将降升步长比控制在 2 倍（2.5 s 窗口追踪 `p99` 调度延迟 1 ms 目标，超标减 $`2\Delta`$、达标加 $`1\Delta`$），避开了对折后的漫长饥饿[[24]](https://www.cockroachlabs.com/blog/goroutine-scheduling-elastic-admission-control-cockroachdb/)。
+Netflix `AIMDLimit.java` 默认取 `minLimit = 20`、`maxLimit = 200`、`backoffRatio = 0.9`、超时 5 s，并用 `inflight * 2 >= currentLimit` 防空闲上漂[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)。纯 AIMD 做服务端限流有两处短板：一是只能等请求超时或报错才退避，稳态不停锯齿探顶；二是快砍慢爬的时间常数极度不对称。GitLab Gitaly 每 30 s 校准一次：正常 `+1`，cgroup 内存超 90% 或 CPU 节流达 50% 时 `×0.5`[[19]](https://docs.gitlab.com/administration/gitaly/concurrency_limiting/)。从 `max_limit = 60` 连续两次砍半到 `min_limit = 20` 只需 60 s，而按每 30 s 加 1 爬回 60 要花 40 个周期即 1,200 s（20 min）。CockroachDB 的弹性准入控制器同样采用快降慢升，但调的是弹性任务令牌桶的 CPU 利用率上限而非并发数，降升步长比为 2 倍（2.5 s 窗口追踪 `p99` 调度延迟 1 ms 目标，超标减 $`2\Delta`$、达标且有请求在等时加 $`1\Delta`$），并用约 0.1%/s 的小步长与 2.5 s 长窗口减少振荡[[24]](https://www.cockroachlabs.com/blog/goroutine-scheduling-elastic-admission-control-cockroachdb/)。
 
 ### 2.2 TCP Vegas：用吞吐差估算排队长度，靠死区消除稳态锯齿
 
@@ -122,7 +122,7 @@ Cardwell 等人在 TCP BBR 论文中指出：无排队时延只在拐点左侧�
 
 1. **快路径污染**：监听器混入 0.2–2 ms 的 `/healthz` 探针或 `401` 快拒绝。按 `calc/05.py` 复算：正常无载 `minRTT = 25 ms`、当前 `sampleRTT = 28 ms`、缓冲 25% 时，$`g = 31.25 / 28 = 1.116`$，上限从 100 升至 122；一旦 `minRTT` 被探针污染为 2.0 ms（缓冲后 2.5 ms），$`2.5 / 28 = 0.089`$ 截断为 `0.5`，上限在 8 个窗口内沿 `100 → 57 → 33 → 20 → 13 → 9 → 6 → 4 → 3` 砸穿到底线。因此 `adaptive_concurrency` 需置于 `healthcheck` 过滤器之后[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
 2. **发布或切流使真实无载耗时变长**：如新版本跨可用区调用使无载 RTT 从 20 ms 升至 32 ms（+60%），旧 `minRTT = 20 ms` 若不更新会把多出的 12 ms 永远当排队[[8]](https://www.cs.princeton.edu/techreports/2000/628.pdf)。Envoy 为此规定：当计算出的上限连续 5 个采样窗口贴死最小底线时，立即提前重测 `minRTT`[[16]](https://github.com/envoyproxy/envoy/blob/main/source/extensions/filters/http/adaptive_concurrency/controller/gradient_controller.cc)。
-3. **缓存命中率卡在采样分位数上**：Uber Cinnamon 默认取窗口 `p90` 时延；当某服务缓存命中率约为 90% 时，命中多的窗口 `p90` 很低、命中少的窗口 `p90` 很高，Uber 的做法是把分位数改为 `p95` 或 `p80`[[18]]（示意：若命中 1 ms、回源 40 ms，`p90` 会在两者间跳变 40 倍）(https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
+3. **缓存命中率卡在采样分位数上**：Uber Cinnamon 默认取窗口 `p90` 时延；当某服务缓存命中率约为 90% 时，命中多的窗口 `p90` 很低、命中少的窗口 `p90` 很高，Uber 的做法是把分位数改为 `p95` 或 `p80`[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)（示意：若命中 1 ms、回源 40 ms，`p90` 会在两者间跳变 40 倍）。
 
 ### 3.3 向上漂移：带载重置正反馈与空闲无限探顶
 
@@ -172,7 +172,7 @@ typed_config:
 
 TCP BBR 的 `ProbeRTT` 在 10 s 内未测到更低 RTT 时才压窗至少 200 ms，代价上限约 2.0%（200 ms / 10 s）[[13]](https://queue.acm.org/detail.cfm?id=3022184)；Envoy 探测窗要等收齐 $`N_{\text{req}} = 50`$ 个响应才结束，探测期最大吞吐为 $`\mu_{\text{probe}} = \text{min\_concurrency} / \text{RTT}_0`$。当单实例流量 $`\lambda = 500\text{ req/s}`$ 时，用 `calc/05.py` 对比三组参数：
 
-1. **默认带抖动（`min_concurrency = 3`，`RTT_0 = 20 ms`，`interval = 60 s`，`jitter = 15%`）**：$`\mu_{\text{probe}} = 150\text{ req/s}`$，探测窗持续 333 ms，窗内到达 167 个请求、拒掉 117 个，窗内拒绝率 70%，60 s 全周期均摊 503 率为 0.39%。15% 抖动（0–9 s）使另一随机副本同时处于探测窗的重叠概率仅为 3.7%，配 `previous_hosts` 单次跨机重试成功率达 96.3%[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
+1. **默认带抖动（`min_concurrency = 3`，`RTT_0 = 20 ms`，`interval = 60 s`（示例值，该字段无默认），`jitter = 15%`）**：$`\mu_{\text{probe}} = 150\text{ req/s}`$，探测窗持续 333 ms，窗内到达 167 个请求、拒掉 117 个，窗内拒绝率 70%，60 s 全周期均摊 503 率为 0.39%。15% 抖动（0–9 s）使另一随机副本同时处于探测窗的重叠概率仅为 3.7%，配 `previous_hosts` 单次跨机重试成功率达 96.3%[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
 2. **激进零抖动（`min_concurrency = 3`，`RTT_0 = 50 ms`，`interval = 10 s`，`jitter = 0%`）**：$`\mu_{\text{probe}} = 60\text{ req/s}`$，探测窗拉长至 833 ms，窗内 417 个请求拒掉 367 个，窗内拒绝率 88%，全周期均摊 503 率达 7.33%。因 `jitter = 0%`，同时启动的副本双实例重叠概率为 100%，跨机重试全部撞墙。
 3. **分离下限调优（`min_concurrency = 25`，`min_concurrency_limit = 5`，`RTT_0 = 20 ms`，`interval = 60 s`，`jitter = 15%`）**：拐点在 60 时设探测并发 25 仍能排空队列，$`\mu_{\text{probe}} = 1,250\text{ req/s} > 500\text{ req/s}`$，100 ms 收齐样本，窗内拒绝率与全周期 503 率均降为 0%（重叠概率仅 1.1%），过载时照样可下压到 5[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
 
@@ -197,7 +197,7 @@ TCP BBR 的 `ProbeRTT` 在 10 s 内未测到更低 RTT 时才压窗至少 200 ms
 
 Uber 在 2023 年 12 月的工程博客中，用早期版本 Cinnamon 的一张监控图说明了长过载下周期重置参考时延的失控[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。早期 Cinnamon 基于 TCP Vegas，取观测到的最低样本做 `targetLatency`，并周期性地把它重置为最新样本。长过载期间，重置取到的是带排队的高时延；`targetLatency` 变高后，更高的时延不再让上限下降，反而让上限上升，下一轮重置又在更高的上限与时延下取样，图中 `targetLatency` 与并发上限一起阶梯式上漂，约 `14:10` 过载结束。博客没有给出这次过载的起因、持续时长与业务影响。
 
-修复后，Uber 加上了 50 窗并发—吞吐协方差校验、10 倍活跃并发上界与 CPU 核数下界。随后在某单机房 9 节点服务 `foo` 遭遇下游 `bar` 变慢的故障中，尽管入站流量未增、`foo` CPU 未满，Auto-Tuner 仍及时收紧并发（窗口利用率从日常约 10% 升至 100%），稳住了 `foo` 的 `p50` 延迟并保护了慢下游 `bar`[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
+修复后，Uber 加上了 50 窗并发—吞吐协方差校验、10 倍活跃并发上界与 CPU 核数下界。博客另举了一次生产故障：在某单机房 9 节点服务 `foo` 遭遇下游 `bar` 变慢时，尽管入站流量未增、`foo` CPU 未满，Auto-Tuner 仍及时收紧并发（窗口利用率从日常约 10% 升至 100%），稳住了 `foo` 的 `p50` 延迟并保护了慢下游 `bar`[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
 
 ### 5.2 【公开事故】GitLab.com Gitaly 2025-11-20（#20875 / INC-5893）：页缓存误触发内存退避致限流在 60 与 20 间反复震荡
 
@@ -205,9 +205,9 @@ GitLab 基础设施公开工单 `#20875`（`INC-5893`）记录了一起由内核
 
 ![GitLab #20875：页缓存误触发内存退避致限流在 60 与 20 间反复震荡](assets/05-adaptive-concurrency/fig-09.svg)
 
-2025 年 11 月 20 日，`gitlab-org/gitlab` 仓库间歇性拉取 / 克隆失败，导致 CI 作业失败；工单以当日 `12:30` 至 `18:30 UTC` 的 6 小时为分析窗口。Gitaly 的 `PostUploadPackWithSidechannel` 自适应并发上限每小时多次在 `max_limit = 60` 与 `min_limit = 20` 间来回摆动；`18:19 UTC` 时上限被压在 20 并按每 30 s 加 1 爬升，门前等待队列超 80（6 小时分析窗内多次逼近 200），排满 60 s 的请求超时报错。
+2025 年 11 月 20 日，`gitlab-org/gitlab` 仓库间歇性拉取 / 克隆失败，导致 CI 作业失败；工单以当日 `12:30` 至 `18:30 UTC` 的 6 小时为分析窗口。Gitaly 的 `PostUploadPackWithSidechannel` 自适应并发上限每小时摆动几次，常触到 `max_limit = 60`，退避时有时一路降到 `min_limit = 20`；`18:19 UTC` 时上限被压在 20 并按每 30 s 加 1 爬升，门前等待队列超 80（6 小时分析窗内多次逼近 200），排满 60 s 的请求超时报错。
 
-根因出在 `CgroupMemory` 观察器：它用「cgroup 总内存减去 `inactive_file`」计算占用，超 90% 即把上限减半。Git 高频读磁盘 `packfile` 时，Linux 内核会把热文件页提升到 `active_file` 链表（缺内存时内核会把部分活跃页降级回 inactive 再回收，代价只是可能多一些磁盘重读），观察器却将其当成不可回收压力，2 个周期（60 s）就把上限 `60 → 30 → 20` 砍到底，再花 40 个周期（1,200 s，20 min）爬回 60。排障还发现 `CgroupCpu` 观察器直接把多线程累加的 `throttled_time` 除以 30 s 挂钟时间与 0.5 比较，多线程下分子增速远超 1 s/s（见 [SYS-11](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)）。事后团队开了 Gitaly 工单 [#6988](https://gitlab.com/gitlab-org/gitaly/-/issues/6988) 修改内存观察器口径（2026 年 2 月合入改用匿名内存判据的 MR），并把 CI 改为每条流水线只克隆一次浅克隆仓库、以保留 12 小时的作业制品分发（制品 zip 468 MB、解压 1.1 GB）[[20]](https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875)。
+根因出在 `CgroupMemory` 观察器：它用「cgroup 总内存减去 `inactive_file`」计算占用，超 90% 即把上限减半。Git 高频读磁盘 `packfile` 时，Linux 内核会把热文件页提升到 `active_file` 链表（缺内存时内核会把部分活跃页降级回 inactive 再回收，代价只是可能多一些磁盘重读），观察器却将其当成不可回收压力，2 个周期（60 s）就把上限 `60 → 30 → 20` 砍到底，再花 40 个周期（1,200 s，20 min）爬回 60。排障还发现 `CgroupCpu` 观察器直接把多线程累加的 `throttled_time` 除以 30 s 挂钟时间与 0.5 比较，多线程下分子增速可能超过 1 s/s（见 [SYS-11](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)）。事后团队开了 Gitaly 工单 [#6988](https://gitlab.com/gitlab-org/gitaly/-/issues/6988) 修改内存观察器口径（2026 年 2 月合入改用匿名内存判据的 MR），同期另有让每条流水线只克隆一次浅克隆仓库、以保留 12 小时的作业制品分发的 CI 减负工作（制品 zip 468 MB、解压 1.1 GB；其中一个 MR 在事发前的 11 月 13 日已合入，另一个结案时仍在评审）[[20]](https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875)。
 
 ### 5.3 【公开事故】Discord 2026-03-25 语音故障：静态单机限额在拓扑变更后未重调
 
@@ -256,7 +256,7 @@ Discord 2026 年 3 月 25 日的语音中断里，网关的会话启动限流按
 
 [1] John D. C. Little. Little's Law as Viewed on Its 50th Anniversary. Operations Research 59(3) (2011) [https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)
 
-[2] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[2] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [3] Eran Landau, William Thurston, Tim Bozarth. Performance Under Load: Adaptive Concurrency Limits @ Netflix. Netflix TechBlog (2018) [https://netflixtechblog.com/performance-under-load-3e6fa9a60581](https://netflixtechblog.com/performance-under-load-3e6fa9a60581)
 
