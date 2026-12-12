@@ -1,6 +1,6 @@
 {
   "type": "milestones",
-  "title": "前端循环调用叠无抖动重连，令授权服务持续过载",
+  "title": "前端循环调用叠重启后集中重新认证，令授权服务持续过载",
   "subtitle": "Cloudflare 2025-09-12 控制台与 API 故障时间线（UTC，外部影响历时 75 分钟）",
   "source": "来源：Cloudflare 官方事故复盘 (Lianza & Madruga, 2025-09)",
   "items": [
@@ -25,7 +25,7 @@
     {
       "when": "18:17",
       "title": "扩容仍遭重连惊群",
-      "lines": ["API 回升至 98% 可用", "重启遭无抖动同步重连"],
+      "lines": ["API 回升至 98% 可用", "重启后控制台集中重新认证"],
       "tone": "contrast"
     },
     {
