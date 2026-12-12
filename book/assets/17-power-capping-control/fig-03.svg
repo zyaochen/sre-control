@@ -12,32 +12,32 @@
 <line x1="41" y1="340" x2="1159" y2="340" stroke="#EFF0F1" stroke-width="1"/>
 <line x1="41" y1="382" x2="1159" y2="382" stroke="#EFF0F1" stroke-width="1"/>
 <text x="58" y="155" font-size="14" fill="#1F2329" font-weight="bold">系统</text>
-<text x="316.8" y="155" font-size="14" fill="#1F2329" font-weight="bold">被保护对象与过载</text>
-<text x="597.7" y="155" font-size="14" fill="#1F2329" font-weight="bold">设备能撑多久</text>
-<text x="882.1" y="155" font-size="14" fill="#1F2329" font-weight="bold">回路端到端</text>
+<text x="313.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">被保护对象与过载</text>
+<text x="604.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">设备能撑多久</text>
+<text x="885.4" y="155" font-size="14" fill="#1F2329" font-weight="bold">回路端到端</text>
 <text x="58" y="197.9" font-size="14" fill="#1F2329">Dynamo</text>
-<text x="316.8" y="197.9" font-size="14" fill="#1F2329">MSB 过载约 5%</text>
-<text x="597.7" y="197.9" font-size="14" fill="#1F2329">最快 120 s 跳闸</text>
-<text x="882.1" y="197.9" font-size="14" fill="#1F2329">设计目标 10 s</text>
+<text x="313.4" y="197.9" font-size="14" fill="#1F2329">MSB 过载约 5%</text>
+<text x="604.4" y="197.9" font-size="14" fill="#1F2329">最快 120 s 跳闸</text>
+<text x="885.4" y="197.9" font-size="14" fill="#1F2329">设计目标 10 s</text>
 <text x="58" y="239.9" font-size="14" fill="#1F2329">CapMaestro</text>
-<text x="316.8" y="239.9" font-size="14" fill="#1F2329">一路失电后 160%</text>
-<text x="597.7" y="239.9" font-size="14" fill="#1F2329">UL 489 至少 30 s</text>
-<text x="882.1" y="239.9" font-size="14" fill="#1F2329">8 s + 6 s = 14 s</text>
+<text x="313.4" y="239.9" font-size="14" fill="#1F2329">一路失电后 160%</text>
+<text x="604.4" y="239.9" font-size="14" fill="#1F2329">UL 489 至少 30 s</text>
+<text x="885.4" y="239.9" font-size="14" fill="#1F2329">8 s + 6 s = 14 s</text>
 <text x="58" y="281.9" font-size="14" fill="#1F2329">Flex</text>
-<text x="316.8" y="281.9" font-size="14" fill="#1F2329">UPS 带载 133%</text>
-<text x="597.7" y="281.9" font-size="14" fill="#1F2329">10 s</text>
-<text x="882.1" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">1.5 s + 2 s = 3.5 s</text>
+<text x="313.4" y="281.9" font-size="14" fill="#1F2329">UPS 带载 133%</text>
+<text x="604.4" y="281.9" font-size="14" fill="#1F2329">10 s</text>
+<text x="885.4" y="281.9" font-size="14" fill="#2EA121" font-weight="bold">1.5 s + 2 s = 3.5 s</text>
 <text x="58" y="323.9" font-size="14" fill="#1F2329">Azure 机箱</text>
-<text x="316.8" y="323.9" font-size="14" fill="#1F2329">叶子 PDU 7 倍</text>
-<text x="597.7" y="323.9" font-size="14" fill="#1F2329">2 s</text>
-<text x="882.1" y="323.9" font-size="14" fill="#1F2329">RAPL 小于 2 s</text>
+<text x="313.4" y="323.9" font-size="14" fill="#1F2329">叶子 PDU 例如 7 倍</text>
+<text x="604.4" y="323.9" font-size="14" fill="#1F2329">2 s</text>
+<text x="885.4" y="323.9" font-size="14" fill="#1F2329">RAPL 小于 2 s</text>
 <text x="58" y="365.9" font-size="14" fill="#1F2329">Thunderbolt</text>
-<text x="316.8" y="365.9" font-size="14" fill="#1F2329">不动用过载区</text>
-<text x="597.7" y="365.9" font-size="14" fill="#1F2329">阈值 98%</text>
-<text x="882.1" y="365.9" font-size="14" fill="#1F2329">预算 5 s</text>
+<text x="313.4" y="365.9" font-size="14" fill="#1F2329">不动用过载区</text>
+<text x="604.4" y="365.9" font-size="14" fill="#1F2329">阈值 98%</text>
+<text x="885.4" y="365.9" font-size="14" fill="#1F2329">预算 5 s</text>
 <text x="58" y="407.9" font-size="14" fill="#1F2329">Google MVPP</text>
-<text x="316.8" y="407.9" font-size="14" fill="#1F2329">不动用过载区</text>
-<text x="597.7" y="407.9" font-size="14" fill="#1F2329">阈值 98%</text>
-<text x="882.1" y="407.9" font-size="14" fill="#1F2329">预算 4 s</text>
+<text x="313.4" y="407.9" font-size="14" fill="#1F2329">不动用过载区</text>
+<text x="604.4" y="407.9" font-size="14" fill="#1F2329">阈值 98%</text>
+<text x="885.4" y="407.9" font-size="14" fill="#1F2329">预算 4 s</text>
 <text x="40" y="464" font-size="12" fill="#646A73" data-role="source">来源：Dynamo、CapMaestro、Flex、Kumbhare ATC 2021、Thunderbolt、Sakalkar ASPLOS 2020</text>
 </svg>

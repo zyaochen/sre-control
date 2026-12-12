@@ -8,7 +8,7 @@
 
 ## 导读 · 先给结论
 
-- **超额订阅能做多大，由不能削减的那部分功率决定**：Google 把超额订阅比例写成 $`1/U - 1`$，$`U`$ 是要保住的那部分负载的峰值功率利用率；整个集群峰值利用率 85% 时只能做到约 17%，只保住生产负载、而生产负载峰值不超过 80% 时可以做到 25%[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。Fan 等人 2007 年的估算里，允许 1% 的时间处于封顶状态，Mapreduce 负载可多放的机器从 11.0% 升到 21.5%[[1]](https://research.google/pubs/power-provisioning-for-a-warehouse-sized-computer/)。
+- **超额订阅能做多大，由不能削减的那部分功率决定**：Google 把超额订阅比例写成 $`1/U - 1`$，$`U`$ 是要保住的那部分负载的峰值功率利用率；按全机群观测到的最大集群峰值利用率 85% 估算，至少能做到约 17%，只保住生产负载、而生产负载峰值不超过 80% 时可以做到 25%[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。Fan 等人 2007 年的估算里，允许 1% 的时间处于封顶状态，Mapreduce 负载可多放的机器从 11.0% 升到 21.5%[[1]](https://research.google/pubs/power-provisioning-for-a-warehouse-sized-computer/)。
 - **回路要跑赢断路器，更要跑赢功率爬升**：Dynamo 的叶子控制器每 3 s 采一次、上层每 9 s 采一次，控制动作加功率稳定的设计目标是 10 s，因为 MSB 过载约 5% 最快 2 分钟就会跳闸[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)；Thunderbolt 按 5 s 做时延预算，5 s 内功率上涨不超过受保护限值的 2%，于是把高阈值放在 98%[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。
 - **先降低优先级的负载，降不动的部分才是风险**：Dynamo 按服务分优先级组，从最低组开始分摊削减量[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)；CapMaestro 的实机实验里，高优先级服务器在不分优先级时吞吐下降 18%，只在本地按优先级分配时下降 13%，按全局优先级分配时不下降[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)。
 - **执行器决定副作用**：RAPL 能把 CPU 功率压到不限制时的 0.22，但压到最低时系统管理任务反应迟钝；SIGSTOP 2 分钟让受影响任务的失败比例到 0.06，乘数 0.01 的持续节流是 0.003，基线是 0.0007[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Google 用 SIGSTOP 暂停非生产任务，恢复后通常约三分之一任务会死掉重调度[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
@@ -229,7 +229,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 ## 第 5 章 · 典型故障与公开事故：恢复期浪涌、卡住的平台降功耗请求与解封振荡
 
-封顶失败的直接后果是断路器跳闸，机柜和 PDU 层面的跳闸案例（Monnit 2026、Wikimedia eqsin 2018 和 eqiad 2019）已在 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/) 第 5 章写过。本章看控制器一侧：一次封顶成功拦下的浪涌，一次服务器层降功耗机制卡住的事件，以及一个示意场景。
+封顶失败的直接后果是断路器跳闸，机柜和 PDU 层面的断路器跳闸与熔断器熔断案例（Monnit 2026、Wikimedia eqsin 2018 和 eqiad 2019）已在 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/) 第 5 章写过。本章看控制器一侧：一次封顶成功拦下的浪涌，一次服务器层降功耗机制卡住的事件，以及一个示意场景。
 
 ### 5.1 【公开事故】Facebook Altoona（Dynamo 论文披露，未注明日期）：恢复期浪涌由 SB 级控制器压住
 
@@ -252,7 +252,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 以下只转述 Wikimedia 公开工单原文，这组事件没有正式复盘。2016 年 1 月 18 日，服务器 praseodymium 报告高负载，`top` 显示负载均值约 72，名为 `acpi_pad/0` 到 `acpi_pad/10` 的 11 个内核线程各占 100% 的 CPU，系统态占 90.2%；处理人在 BIOS 里把逻辑处理器（超线程）关掉再打开，问题消失[[19]](https://phabricator.wikimedia.org/T123924)。2016 年 7 月 29 日，主机 xenon 失去响应，11 个 `acpi_pad` 线程占满 CPU，重启后仍是同样的状态，`rmmod acpi_pad` 卸载模块后负载恢复正常[[20]](https://phabricator.wikimedia.org/T141675)。2017 年 3 月 7 日，权威 DNS 服务器 baham（ns1）在一次例行 DNS 更新时卡住，卸载 `acpi_pad` 后系统仍然很慢，CPU 频率停在约 175 MHz，重启后依旧；再次重启进 BIOS，打开超线程，把 CPU 电源管理从「Performance Per Watt (OS)」改成「Performance」，才以正常频率启动；处理人写明不确定这是硬件故障还是 iDRAC（Dell 的 BMC）故障[[18]](https://phabricator.wikimedia.org/T159870)。
 
-2017 年 4 月 12 日开出的汇总工单把这些事件归在一起，对比后发现受影响的机器（包括更早出过问题的 nembus）全部是 Dell PowerEdge R320；4 月 17 日，运维在全部 16 台 R320 上运行 Puppet 把 `acpi_pad` 列入模块黑名单（15 台成功，tin 未成功），并在 16 台上批量卸载了运行中的模块[[17]](https://phabricator.wikimedia.org/T162850)。黑名单没有解决问题：5 月 acamar 和 tin 又出现同样症状；6 月 19 日 achernar 再次出现时，处理人判断这显然是硬件或固件问题，并指出名单上的机器 BIOS 都是过时的 1.2.4（heze 是 1.3.5），而可用的最新版本是 2.4.2。此后各台 R320 陆续升级 BIOS 到 2.4.2，最后一台 baham 在 2018 年 8 月 9 日升级完成，工单关闭。期间还加了一个 Icinga 检查，解析 `/proc/cpuinfo` 判断 CPU 是否运行在预期频率，只部署在 R320 上；说明页写明固件升级以后没有再见到这个告警[[21]](https://wikitech.wikimedia.org/wiki/Monitoring/check_cpufreq)。
+2017 年 4 月 12 日开出的汇总工单把这些事件归在一起，对比后发现受影响的机器（包括更早出过问题的 nembus）全部是 Dell PowerEdge R320；4 月 17 日，运维在全部 16 台 R320 上运行 Puppet 把 `acpi_pad` 列入模块黑名单（15 台成功，tin 未成功），并在 16 台上批量卸载了运行中的模块[[17]](https://phabricator.wikimedia.org/T162850)。黑名单没有解决问题：5 月 acamar 和 tin 又出现同样症状；6 月 19 日 achernar 再次出现时，处理人判断这显然是硬件或固件问题，并指出名单上的机器 BIOS 都是过时的 1.2.4（heze 是 1.3.5），而可用的最新版本是 2.4.2。此后名单上仍在用的 R320 陆续升级 BIOS 到 2.4.2（即将下线的 logstash 三台按评论建议不再投入），最后一台 baham 在 2018 年 8 月 9 日升级完成，工单关闭。期间还加了一个 Icinga 检查，解析 `/proc/cpuinfo` 判断 CPU 是否运行在预期频率，只部署在 R320 上；说明页写明固件升级以后没有再见到这个告警[[21]](https://wikitech.wikimedia.org/wiki/Monitoring/check_cpufreq)。
 
 `acpi_pad` 是 Linux 的 ACPI 处理器聚合器驱动。内核配置说明里写的是，ACPI 4.0 定义了处理器聚合器设备，目前只定义了逻辑处理器空闲这一项控制，用途是降低功耗[[16]](https://github.com/torvalds/linux/blob/master/drivers/acpi/Kconfig)。驱动收到平台通知后读取 `_PUR` 对象给出的数量，为每个要闲置的处理器起一个内核线程，让该处理器进入空闲状态。也就是说，这是平台固件向操作系统发出的「请闲置若干个处理器以降低功耗」的请求，由操作系统执行；工单里没有记录平台为什么发出这个请求。
 
