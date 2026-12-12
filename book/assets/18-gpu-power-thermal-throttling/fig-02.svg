@@ -4,7 +4,7 @@
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">实际生效上限取带内请求与带外平台策略的较小值，再与温度和硬件引脚取最严约束</text>
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">1. 输入设定与传感</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">2. 限幅与保护控制器</text>
-<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3. 位图与累计计数器</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">3. 位图与时长计数器</text>
 <text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">4. 时钟输出与分诊</text>
 <polyline points="252,190.5 288.5,190.5 288.5,233 330,233" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="330,227 340,233 330,239" fill="#8F959E"/>
@@ -58,16 +58,16 @@
 <text x="448" y="503.2" font-size="12" fill="#646A73" text-anchor="middle">PWRBRK# 或过流斩半 ＞=2x</text>
 <rect x="648" y="200.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="752" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">0x04 SwPowerCap</text>
-<text x="752" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1420 累计纳秒</text>
+<text x="752" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1420 区间纳秒</text>
 <rect x="648" y="285.5" width="208" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="313.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">0x20 SwThermal</text>
-<text x="752" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1422 累计纳秒</text>
+<text x="752" y="333.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1422 区间纳秒</text>
 <rect x="648" y="370.5" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="398.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">0x48 HwThermal</text>
-<text x="752" y="418.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1423 累计纳秒</text>
+<text x="752" y="418.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1423 区间纳秒</text>
 <rect x="648" y="455.5" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
 <text x="752" y="483.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">0x88 PowerBrake</text>
-<text x="752" y="503.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1424 累计纳秒</text>
+<text x="752" y="503.2" font-size="12" fill="#646A73" text-anchor="middle">字段 1424 区间纳秒</text>
 <rect x="952" y="200.5" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="228.4" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">受控稳态运行</text>
 <text x="1056" y="248.2" font-size="12" fill="#646A73" text-anchor="middle">核对 enforced 未暗降</text>
