@@ -11,7 +11,7 @@
 - **执行时延要按四段相加，最慢的一段常常在目标区**：Netflix 在 2018 年拆过自己旧的区域切换流程，约 50 分钟里，决定要不要切 5 分钟，申请资源 3–5 分钟，服务启动 25 分钟，分批代理流量 10 分钟以上，DNS 切换 5 分钟[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。Route 53 的健康检查默认连续 3 次失败才改状态，按 30 s 间隔算，光检测就要 90 s[[2]](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html)。
 - **切流速率受目标区的冷缓存限制，切回比切走慢得多**：Facebook 的 Maelstrom 把网页流量从一个数据中心切走约 10 分钟，切回要 50 分钟，原因是要避免冷缓存让后端过载[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)；Taiji 每 5 分钟最多把一个数据中心的利用率抬高 0.04，让下游缓存有时间预热[[4]](https://doi.org/10.1145/3341301.3359655)。本文示意模型里，一次把 50,000 req/s 冷流量切进目标区，数据库回源峰值到容量的 3.43 倍；按命中率反馈放量，峰值不超过 0.9 倍，代价是 55 分钟才切完。
 - **惊群来自同步：重连、重试和会话重建挤在同一秒**：Maelstrom 切粘滞会话流量时要给作业重启限速，避免会话建立的惊群[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)；Facebook 2021 年那次故障里，Cloudflare 看到 1.1.1.1 上的请求激增，并写道全球的 DNS 解析器要处理比平时多 30 倍的查询[[5]](https://blog.cloudflare.com/october-2021-facebook-outage/)。示意算例里 200 万条连接在 1 s 内重连，是目标区建连能力的 50 倍，摊到 60 s 的抖动窗口里才降到 0.83 倍。
-- **切回需要迟滞、阻尼和上限**：ALB 默认连续 2 次失败摘除、连续 5 次成功才加回[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)；GCP 的自动排空在健康比例低于 25% 时触发，要回到 35% 并保持 60 s 才恢复，而且只在被排空的后端不到一半时才动作[[7]](https://cloud.google.com/load-balancing/docs/service-lb-policy)；Taiji 小于 1% 的调整不做，每次只走目标的 80%[[4]](https://doi.org/10.1145/3341301.3359655)。示意算例里，健康信号一半时间失败时，对称的 3/3 门槛每小时切换 25.7 次，ALB 默认门槛加 600 s 驻留降到 2.7 次。
+- **切回需要迟滞、阻尼和上限**：ALB 默认连续 2 次失败摘除、连续 5 次成功才加回[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)；GCP 的自动排空在健康比例低于 25% 时触发，要回到 35% 并保持 60 s 才恢复，而且只在可排空的候选后端占全部后端不到一半时才动作[[7]](https://cloud.google.com/load-balancing/docs/service-lb-policy)；Taiji 小于 1% 的调整不做，每次只走目标的 80%[[4]](https://doi.org/10.1145/3341301.3359655)。示意算例里，健康信号一半时间失败时，对称的 3/3 门槛（10 s 间隔）每小时切换 25.7 次，ALB 默认门槛（30 s 间隔）加 600 s 驻留降到 2.7 次。
 - **本篇读的公开事故里，出问题的多是切流控制器自身，而不是切得慢**：AWS 2025-10-20 的 NLB 健康检查好坏交替，节点被反复从 DNS 摘除又加回，最后触发可用区级的 DNS 故障转移，9:36 工程师关掉自动故障转移才止住，整改是给单个 NLB 能摘除的容量加速率控制[[8]](https://aws.amazon.com/message/101925/)；Azure Front Door 2025-10-29 的恢复先手工把流量放到少数健康边缘站点，1 小时 50 分钟后才交回自动调度[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
 
 本篇在全书四个维度里的位置：执行与爆炸半径是主线，切流的执行器一次动一个区域，步长、速率和切回方式决定了它会不会把一处故障变成两处；信号与时延对应健康检查的检测时间、DNS 缓存和长连接造成的执行长尾；增益与稳定对应切回时的迟滞、死区和阻尼；护栏与回退对应摘除比例上限、全部不健康时的退路和切回前的容量检查。切流的机制（Anycast、GSLB、BGP）见 [NET-11](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)，切流的指挥流程和每层的生效时间见 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)，本篇只讲控制动态。
@@ -188,7 +188,7 @@ Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例�
 
 ![健康信号一半时间失败时，门槛不对称加驻留能把切换压到每小时 2.7 次](assets/20-global-traffic-shift-control/fig-07.svg)
 
-没有迟滞（1 次失败就摘、1 次成功就加回、10 s 间隔）时每小时切换 180.0 次；对称的 3/3 门槛 25.7 次，平均每 140 s 一次；在加回前加 300 s 驻留，降到 12.4 次；ALB 默认的 2/5 门槛、30 s 间隔是 3.5 次，再加 600 s 驻留是 2.7 次。驻留和不对称门槛都在延长切回这一侧，切走一侧的检测时间不变，所以真故障时的发现速度没有损失。代价是原区真的恢复以后，要多等几分钟才切回。
+没有迟滞（1 次失败就摘、1 次成功就加回、10 s 间隔）时每小时切换 180.0 次；对称的 3/3 门槛 25.7 次，平均每 140 s 一次；在加回前加 300 s 驻留，降到 12.4 次；ALB 默认的 2/5 门槛、30 s 间隔是 3.5 次，再加 600 s 驻留是 2.7 次。这两行同时把检查间隔从 10 s 放宽到 30 s，降幅里约 3 倍来自间隔本身：同样用 10 s 间隔，2/5 门槛是每小时 10.6 次，再加 600 s 驻留是 5.6 次。驻留只延长切回这一侧，切走一侧的检测时间由间隔乘失败门槛决定：3/3 加驻留仍是 30 s，2/5 门槛在 10 s 间隔下是 20 s，在 30 s 间隔下是 60 s，比 3/3、10 s 慢 30 s。代价是原区真的恢复以后，要多等几分钟才切回。
 
 ### 4.2 死区与阻尼：小的调整不做，大的调整不做满
 
