@@ -270,7 +270,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [8] Marc Brooker. Will circuit breakers solve my problems? Marc's Blog (2022) [https://brooker.co.za/blog/2022/02/16/circuit-breakers.html](https://brooker.co.za/blog/2022/02/16/circuit-breakers.html)
 
-[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [10] Damian Polan (Shopify Engineering). Your Circuit Breaker is Misconfigured (2020) [https://shopify.engineering/circuit-breaker-misconfigured](https://shopify.engineering/circuit-breaker-misconfigured)
 
@@ -280,7 +280,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [13] gRPC Authors. gRFC A50: xDS Outlier Detection Support (2022) [https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md](https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md)
 
-[14] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[14] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 [15] Envoy Project. Architecture Overview: Panic Threshold (2026) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)
 
@@ -294,7 +294,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [20] Istio Project. Locality Load Balancing (2026) [https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)
 
-[21] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (2017) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
+[21] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (2016) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
 
 [22] Zalando Engineering. Thundering Herd of Circuit Breakers (2026-10-08) [https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)
 

@@ -65,7 +65,7 @@ RFC 1035 把 TTL 定义为资源记录在被丢弃之前可以缓存的秒数[[1
 
 第一层是进程内的名字缓存。以 OpenJDK 21 为例，没有安装安全管理器时，成功的解析结果默认缓存 30 s（`InetAddressCachePolicy.DEFAULT_POSITIVE = 30`），这个时长由 JVM 自己的配置决定，和记录的 TTL 无关[[12]](https://github.com/openjdk/jdk21u/blob/master/src/java.base/share/classes/sun/net/InetAddressCachePolicy.java)。第二层是长连接：HTTP/2、gRPC 和连接池里的连接建立以后不再解析，记录改了，连接还连着旧地址，直到连接关闭。AWS ARC 的文档在讲可用区切流时写明，已有的、进行中的连接要一段时间才会完成，时长取决于客户端行为和连接复用，DNS 设置和已有连接这些因素可能几分钟内完成，也可能更久[[13]](https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-shift.how-it-works.html)。
 
-另一个方向的长尾来自解析器。Moura 等人在 IMC 2019 上测量了 TTL 的实际效果：因为没有办法删除已缓存的记录，TTL 就是完全切到新服务器所必需的过渡时间；计划内的变更可以先把 TTL 调低，变更完成后再调回去；使用 CDN 或负载均衡的服务可能要 5 或 15 分钟这样的短 TTL；很多递归解析器有几十秒的最短缓存时间，这本身就限制了灵活性[[14]](https://ant.isi.edu/~johnh/PAPERS/Moura19b.pdf)。RFC 8767 允许解析器在权威服务器不可达时继续返回过期记录，返回时把 TTL 设为大于 0 的值，推荐 30 s，过期记录最多保留的时长建议在 1 到 3 天之间[[15]](https://www.rfc-editor.org/rfc/rfc8767)。这个机制在权威服务器出问题时保住了可用性，代价是切流的执行器在那段时间里也失效了。
+另一个方向的长尾来自解析器。Moura 等人在 IMC 2019 上实测并总结了 TTL 的运营权衡：因为没有办法删除已缓存的记录，TTL 就是完全切到新服务器所必需的过渡时间；计划内的变更可以先把 TTL 调低，变更完成后再调回去；使用 CDN 或负载均衡的服务可能要 5 或 15 分钟这样的短 TTL；很多递归解析器有几十秒的最短缓存时间，这本身就限制了灵活性[[14]](https://ant.isi.edu/~johnh/PAPERS/Moura19b.pdf)。RFC 8767 允许解析器在权威服务器不可达时继续返回过期记录，返回时把 TTL 设为大于 0 的值，推荐 30 s，过期记录最多保留的时长建议在 1 到 3 天之间[[15]](https://www.rfc-editor.org/rfc/rfc8767)。这个机制在权威服务器出问题时保住了可用性，代价是切流的执行器在那段时间里也失效了。
 
 把这几层放进一个示意模型：80% 的流量跟随 DNS，客户端在解析器之外还有 30 s 的进程内缓存；20% 的流量在长连接上，这些连接平均还要 600 s 才关闭。改完记录以后，已切走流量的比例如下（`calc/20.py`）：
 
@@ -140,7 +140,7 @@ Taiji 把这一节的约束写成了两个参数：路由表每 5 分钟更新�
 
 2.2 节模型的命中率曲线如下：
 
-![冷缓存 20 s 补回一半命中率，最后两个点要几个小时](assets/20-global-traffic-shift-control/fig-05.svg)
+![冷缓存 20 s 回到 52.3% 命中率，最后两个点要几个小时](assets/20-global-traffic-shift-control/fig-05.svg)
 
 在 50,000 req/s 下，2 s 时整体命中率 35.9%，20 s 时 52.3%，200 s 时 72.2%，2,000 s 时 88.2%，20,000 s（约 5.6 小时）时到 90.0% 的稳态。热门键几秒内就进了缓存，长尾的键要等它们各自被请求一次。前半段决定切流瞬间的回源峰值，后半段决定回源要多久才回到平时水平。这条曲线对请求数而言是固定的，流量越大走得越快；所以切流的第一步要小（回源峰值小），之后的步可以越来越大（缓存已经替后来的流量预热了热门键）。
 
@@ -186,7 +186,7 @@ Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例�
 
 用一个灰色故障的示意算例看迟滞的作用：每次健康检查以 0.5 的概率失败，彼此独立。连续 $`k`$ 次概率为 $`p`$ 的事件平均要等 $`(1-p^k)/\big((1-p)\,p^k\big)`$ 次检查，$`p = 0.5`$ 时连续 3 次要 14 次检查，连续 2 次要 6 次，连续 5 次要 62 次。
 
-![健康信号一半时间失败时，门槛不对称加驻留能把切换压到每小时 2.7 次](assets/20-global-traffic-shift-control/fig-07.svg)
+![健康信号一半时间失败时，加宽间隔、不对称门槛加驻留把切换压到每小时 2.7 次](assets/20-global-traffic-shift-control/fig-07.svg)
 
 没有迟滞（1 次失败就摘、1 次成功就加回、10 s 间隔）时每小时切换 180.0 次；对称的 3/3 门槛 25.7 次，平均每 140 s 一次；在加回前加 300 s 驻留，降到 12.4 次；ALB 默认的 2/5 门槛、30 s 间隔是 3.5 次，再加 600 s 驻留是 2.7 次。这两行同时把检查间隔从 10 s 放宽到 30 s，降幅里约 3 倍来自间隔本身：同样用 10 s 间隔，2/5 门槛是每小时 10.6 次，再加 600 s 驻留是 5.6 次。驻留只延长切回这一侧，切走一侧的检测时间由间隔乘失败门槛决定：3/3 加驻留仍是 30 s，2/5 门槛在 10 s 间隔下是 20 s，在 30 s 间隔下是 60 s，比 3/3、10 s 慢 30 s。代价是原区真的恢复以后，要多等几分钟才切回。
 
@@ -327,7 +327,7 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 
 [9] Microsoft Azure. Post Incident Review (PIR) - Azure Front Door - Connectivity issues across multiple regions, Tracking ID YKYN-BWZ (2025) [https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)
 
-[10] Piotr Lewandowski. Site Reliability Engineering, Chapter 19: Load Balancing at the Frontend (online edition, 2017) [https://sre.google/sre-book/load-balancing-frontend/](https://sre.google/sre-book/load-balancing-frontend/)
+[10] Piotr Lewandowski. Site Reliability Engineering, Chapter 19: Load Balancing at the Frontend (online edition, 2016) [https://sre.google/sre-book/load-balancing-frontend/](https://sre.google/sre-book/load-balancing-frontend/)
 
 [11] P. Mockapetris. RFC 1035: Domain Names - Implementation and Specification (1987) [https://www.rfc-editor.org/rfc/rfc1035](https://www.rfc-editor.org/rfc/rfc1035)
 
@@ -345,7 +345,7 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 
 [18] Envoy Project. Load balancing: Priority levels (latest docs, 2026) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)
 
-[19] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[19] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 [20] Rajesh Nishtala, Hans Fugal, Steven Grimm, Marc Kwiatkowski, Herman Lee, Harry C. Li, Ryan McElroy, Mike Paleczny, Daniel Peek, Paul Saab, David Stafford, Tony Tung, Venkateshwaran Venkataramani. Scaling Memcache at Facebook. USENIX NSDI (2013) [https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf](https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf)
 

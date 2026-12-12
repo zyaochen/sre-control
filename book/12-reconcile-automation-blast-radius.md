@@ -256,7 +256,7 @@ Cloudflare 的复盘（2026-02-21 发布）交代的经过如下[[29]](https://b
 
 ### 5.3 【公开事故】Google Cloud GCVE（2024 年 5 月披露）：留空的参数变成一年后的自动删除
 
-Google Cloud 2024-05-25 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。说明列出的整改包括弃用那个内部工具（说明另写到，这个容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库并人工复查所有 GCVE 私有云、修正这类部署流程把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
+Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。说明列出的整改包括弃用那个内部工具（说明另写到，这个容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库并人工复查所有 GCVE 私有云、修正这类部署流程把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
 这起事故补上了前两起没有的维度：时间。错误输入在 2023 年初进入系统，执行器在一年后才动作，这个默认期限在那之前无人知晓。到期删除是一个以时间为触发的控制器，它的差集在一年前就已经算好。对这类延迟执行的自动化，第 4 章的护栏要加一条：不可逆动作执行前，重新确认触发它的参数来自明确的输入，而不是缺省值；无人显式设置的到期时间，到期前通知并进入人工确认。复盘也写明，客户发起的删除会先通知，这条路径恰好是默认值路径没有的。
 
@@ -360,7 +360,7 @@ Google Cloud 2024-05-25 发布的说明交代了这起影响澳大利亚客户 U
 
 [29] David Tuber, Dzevad Trumic, Cloudflare. Cloudflare outage on February 20, 2026 (2026-02-21) [https://blog.cloudflare.com/cloudflare-outage-february-20-2026/](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)
 
-[30] Google Cloud Customer Support. Sharing details on a recent incident impacting one of our customers (2024-05-25) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
+[30] Google Cloud Customer Support. Sharing details on a recent incident impacting one of our customers (2024-05-24) [https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)
 
 [31] AWS Builders' Library. Static stability using Availability Zones (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 

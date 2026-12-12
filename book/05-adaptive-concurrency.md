@@ -256,7 +256,7 @@ Discord 2026 年 3 月 25 日的语音中断里，网关的会话启动限流按
 
 [1] John D. C. Little. Little's Law as Viewed on Its 50th Anniversary. Operations Research 59(3) (2011) [https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)
 
-[2] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[2] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [3] Eran Landau, William Thurston, Tim Bozarth. Performance Under Load: Adaptive Concurrency Limits @ Netflix. Netflix TechBlog (2018) [https://netflixtechblog.com/performance-under-load-3e6fa9a60581](https://netflixtechblog.com/performance-under-load-3e6fa9a60581)
 

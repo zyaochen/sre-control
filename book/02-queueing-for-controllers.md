@@ -389,11 +389,11 @@ Heroku 在 2013 年 2 月的说明里承认了三类问题：部分请求出现�
 
 [8] Brendan Gregg. The USE Method (online article) [https://www.brendangregg.com/usemethod.html](https://www.brendangregg.com/usemethod.html)
 
-[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[10] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[10] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
-[11] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (online edition, 2017) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
+[11] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (online edition, 2016) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
 
 [12] Mor Harchol-Balter. Performance Modeling and Design of Computer Systems: Queueing Theory in Action, Chapter 1 sample. Cambridge University Press (2013) [https://www.cs.cmu.edu/~harchol/PerformanceModeling/chpt1.pdf](https://www.cs.cmu.edu/~harchol/PerformanceModeling/chpt1.pdf)
 

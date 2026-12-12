@@ -184,7 +184,7 @@ HTTP 语义上，单调用方超配额回 `429 Too Many Requests`（禁缓存）
 
 AWS 的 Yanacek 指出两处运维盲区[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。第一是锁死扩缩容与掩盖可用区余量：若反应式扩容与弃载按相近的 CPU 目标触发，弃载会把 CPU 压在阈值附近，扩容收不到或很晚才收到信号（详见 [CTL-09](./09-autoscaling-loops.md)）；有了弃载，机群离开始拒单的点可能比 CPU 指标显示的近得多，未必留够承接单可用区故障的余量，AWS 因此要求把服务压测到崩溃点、弄清任意时刻的容量与余量。示意：HPA 按 CPU 70% 扩容而弃载也在 70% 附近，HPA 就不会扩容；平时 CPU 55%，而队列时延弃载线等效于 60% CPU，一切流即大面积丢包。本文建议把扩容水线设在弃载线以下，并对非零弃载计数单独告警。
 
-第二是快失败涂抹时延分位数[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。按 `calc/06.py` 复算：40% 成功请求真实耗时恶化至 120–942 ms（真实 `p50` = 220 ms），而 60% 请求在入口 1 ms 回了 503；若混进同一服务端直方图，整体 `p50` 直接变成 1 ms。成功响应时延与拒单时延一定要分表采集展示。
+第二是快失败涂抹时延分位数[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。在 `calc/06.py` 构造的示意分布里：40% 成功请求真实耗时恶化至 120–942 ms（真实 `p50` = 220 ms），而 60% 请求在入口 1 ms 回了 503；若混进同一服务端直方图，整体 `p50` 直接变成 1 ms。成功响应时延与拒单时延一定要分表采集展示。
 
 ## 第 5 章 · 典型故障与公开事故：上层缺精细开关、缺自动节流与无界邮箱
 
@@ -251,9 +251,9 @@ Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语
 
 [5] David Yanacek. Using load shedding to avoid overload. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)
 
-[6] Alejandro Forero Cuervo. Site Reliability Engineering, Chapter 21: Handling Overload. Google (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[6] Alejandro Forero Cuervo. Site Reliability Engineering, Chapter 21: Handling Overload. Google (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[7] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures. Google (2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[7] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures. Google (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 [8] Envoy Project. Overload manager (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)
 

@@ -413,19 +413,19 @@ def calc_5_restart_budget_and_quarantine() -> None:
 
     出处：
     - PyTorch torchrun CLI (--max-restarts 默认 0，容错示例常设 3) + init_process_group NCCL 默认 10 min 超时
-    - Kubernetes Job backoffLimit 默认 6，指数退避 10s, 20s, 40s, 80s, 160s, 320s (封顶 10 min)
+    - Kubernetes Indexed Job backoffLimitPerIndex=6，指数退避 10s, 20s, 40s, 80s, 160s, 320s (封顶 10 min)
     - OPT-175B (992 GPUs = 124 台 8 卡节点，12 月初仅 4 台缓冲机，坏机未隔离反复重分回同一机器)
     - Kokolis et al. (HPCA 2025): 1,024 卡作业连续重排 35 次触发 548 次抢占
     """
     print(
-        "=== 5A. 双层重启叠加（K8s backoffLimit=6 × torchrun --max-restarts=3）遭遇单节点持久卡死的算力空转 ==="
+        "=== 5A. 双层重启叠加（K8s Indexed Job backoffLimitPerIndex=6 × torchrun --max-restarts=3）遭遇单节点持久卡死的算力空转 ==="
     )
     gpus = 1024
     nccl_timeout_min = 10.0
     init_load_min = 2.0
     attempt_min = nccl_timeout_min + init_load_min  # 12 min per worker-group attempt
     torchrun_attempts = 1 + 3  # 4 attempts per Pod
-    pod_generations = 1 + 6  # 7 Pod creations (initial + backoffLimit=6)
+    pod_generations = 1 + 6  # 7 Pod creations (initial + backoffLimitPerIndex=6)
     k8s_backoff_s = sum(
         min(600, 10 * (2**i)) for i in range(6)
     )  # 10+20+40+80+160+320 = 630 s = 10.5 min

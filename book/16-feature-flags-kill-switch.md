@@ -366,7 +366,7 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 [12] Unleash. Feature flags: types, expected lifetime, dependencies and naming patterns. Unleash Docs (2026) [https://docs.getunleash.io/reference/feature-toggles](https://docs.getunleash.io/reference/feature-toggles)
 
-[13] Google. Site Reliability Engineering, Chapter 27: Reliable Product Launches at Scale (online edition, 2017) [https://sre.google/sre-book/reliable-product-launches/](https://sre.google/sre-book/reliable-product-launches/)
+[13] Google. Site Reliability Engineering, Chapter 27: Reliable Product Launches at Scale (online edition, 2016) [https://sre.google/sre-book/reliable-product-launches/](https://sre.google/sre-book/reliable-product-launches/)
 
 [14] OpenFeature. Specification, Section 2: Providers (2026) [https://openfeature.dev/specification/sections/providers](https://openfeature.dev/specification/sections/providers)
 
