@@ -193,9 +193,9 @@ EOF
 
 约 2 小时 53 分钟，波及 386 个组织。突发打满 Actions 共享主库，没有在早期压力信号出现时自动节流入站流量的机制，人工首轮限流又偏高[[18]](https://github.blog/news-insights/company-news/github-availability-report-august-2026/)。失效环节：信号与执行器之间没有回路（[CTL-06](./06-load-shedding.md) 第 5.2 节）。
 
-### 3.12 【公开事故】Cloudflare 2025-09-12：循环调用叠加无抖动重连
+### 3.12 【公开事故】Cloudflare 2025-09-12：循环调用叠加重启后集中重新认证
 
-降级 75 分钟。控制台循环请求 Tenant Service；重启服务时所有控制台同时重新认证形成惊群，遥测又不区分重试与新请求[[19]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。失效环节：重试无抖动，传感器混同重试与首发（[CTL-07](./07-retry-budget-deadline.md) 第 5.1 节）。
+降级 75 分钟。控制台循环请求 Tenant Service；重启服务时所有控制台同时重新认证形成惊群，遥测又不区分重试与新请求[[19]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。失效环节：重启后客户端集中重新认证形成惊群（复盘把随机延迟列为事后改进项），传感器混同重试与首发（[CTL-07](./07-retry-budget-deadline.md) 第 5.1 节）。
 
 ### 3.13 【公开事故】GitHub 2026-08-17：边车触顶叠加认证重试
 

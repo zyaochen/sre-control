@@ -24,7 +24,7 @@
 | 第 2 章 · 重试预算与客户端限流 | 怎样在调用方把额外重试与总出站流量双封顶 | 令牌桶平衡点、Google SRE 滑窗拒单、AWS CUBIC 限速器、服务端推回 | gRPC `retryThrottling`、Envoy `retry_budget`、AWS SDK 2026 版重试 |
 | 第 3 章 · 截止时间与取消传播 | 为何上游早就断开，下游还在队列和库里空转 | 相对剩余时间透传、双峰延迟占满线程、出队丢弃、熔断解耦 | `grpc-timeout`、Envoy `per_try_timeout`、`ctx.Err()` |
 | 第 4 章 · 对冲请求与共享预算 | 何时发 hedging 削长尾，何时反而推垮集群 | 生存函数平方削尾、`M/M/1` 反转点 `77.8%`、绑定请求与提交态取消 | Finagle `maxExtraLoad`、gRPC `hedgingPolicy` |
-| 第 5 章 · 公开事故与示意算例 | 生产环境里惊群重连、认证放大与超时级联如何演化 | 无抖动重连、边车饱和唤醒重试缺陷、慢查询打满共享 Envoy 池 | Cloudflare / GitHub / DoorDash 官方复盘 |
+| 第 5 章 · 公开事故与示意算例 | 生产环境里惊群重连、认证放大与超时级联如何演化 | 重启后集中重新认证的惊群、边车饱和唤醒重试缺陷、慢查询打满共享 Envoy 池 | Cloudflare / GitHub / DoorDash 官方复盘 |
 | 第 6 章 · Runbook | 值班遇到重试风暴或下游白跑时怎么止血 | 12 条量化检查项与开关 | Envoy 管理接口、SDK 配额指标、边缘限流 |
 
 ## 第 1 章 · 重试放大算术与退避抖动：指数乘积、时间推迟与去同步
