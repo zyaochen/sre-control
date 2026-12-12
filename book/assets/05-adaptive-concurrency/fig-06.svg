@@ -39,7 +39,7 @@
 <text x="744" y="442.5" font-size="13" fill="#D46B08" font-weight="bold" text-anchor="middle">5</text>
 <text x="452" y="452.3" font-size="18" fill="#1F2329" font-weight="bold">周期重测窗</text>
 <text x="452" y="489.1" font-size="26" fill="#D46B08" font-weight="bold">排空测真值</text>
-<text x="452" y="521.9" font-size="14" fill="#646A73">默认 60 s 加 15% 抖动</text>
+<text x="452" y="521.9" font-size="14" fill="#646A73">每 interval（例 60 s）加 15% 抖动</text>
 <text x="452" y="543.9" font-size="14" fill="#646A73">暂存旧上限并压回 3</text>
 <rect x="824" y="412" width="336" height="158" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="step"/>
 <circle cx="1136" cy="438" r="13" fill="#F5F6F7" stroke="#BBBFC4" stroke-width="2"/>
