@@ -12,7 +12,7 @@
 - **网络 CoDel 的 $`1/\sqrt{\text{count}}`$ 丢包律面向闭环 TCP，服务侧开环 RPC 要改成出队超时剥离**：RFC 8289 默认 `TARGET` = 5 ms、`INTERVAL` = 100 ms，进入丢包态首秒仅丢 33 个包，压到 1.0 ms 间隔需累计 10,000 次丢弃、耗时 19.9 s[[2]](https://queue.acm.org/detail.cfm?id=2209336)[[3]](https://www.rfc-editor.org/rfc/rfc8289)。开环客户端不会因单次丢包把发送窗口减半，Meta `folly/executors/Codel.cpp` 因此改为过载态直接剥离排队超过 `2 * target_delay`（10 ms）的请求[[4]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
 - **随机盲丢既误伤核心轻请求，又会在多跳调用链上引发指数级半途作废**：10 核服务（准入预算 8,500 CPU-ms/s）混跑 900 req/s 核心点查（2 ms）与 400 req/s 慢扫描（40 ms）时，随机盲丢 52.2% 只剩 621 req/s 好吞吐；按成本与优先级先丢 233 req/s 慢扫描，核心点查 900 req/s 保住 100%，总好吞吐达 1,067 req/s[[6]](https://sre.google/sre-book/handling-overload/)[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。5 跳各自随机丢 50% 时端到端存活仅 3.1%，按 128 用户分群一致性弃载则维持 50.0%[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
 - **单次拒绝的相对 CPU 成本 $`\alpha`$ 决定了该层弃载的崩溃上限 $`M_{\max} = 1/\alpha`$**：成功处理耗时 2.0 ms 时，若走完鉴权与解析在应用中间件回 503 仍需 400 μs（$`\alpha = 0.20`$），5 倍入站就会把 CPU 全部耗尽在拒单上；前移到代理编解码层（50 μs，$`\alpha = 0.025`$）上限升至 40 倍，前移到内核或监听层（5 μs，$`\alpha = 0.0025`$）升至 400 倍；对 $`\alpha = 0.50`$ 的微秒级 RPC，叠加客户端自适应限流（$`K = 1.1`$）可把稳态好吞吐保底在 95.2%[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[6]](https://sre.google/sre-book/handling-overload/)[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)[[17]](https://www.usenix.org/conference/osdi20/presentation/cho)。
-- **防拍振与拆指标和算法本身同样关键**：Stripe 用 0.7–0.8 死区、28 s 观察延迟与 120 s 满量程斜率抑制抖动[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)；Uber 用 PID 加 Vegas 双环把数据库过载吞吐提升 80%（3,000→5,400 req/s）、`p99` 降低约 70%（3.1 s→1.0 s）[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)；同时要把快速失败的 429/503 从成功时延直方图中拆开，并拉开弃载与自动扩缩容的触发水线[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
+- **防拍振与拆指标和算法本身同样关键**：Stripe 用 0.7–0.8 死区、28 s 观察延迟与 120 s 满量程斜率抑制抖动[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)；Uber 用 PID 加 Vegas 双环的 Cinnamon 替换此前的令牌桶限流器，把数据库过载吞吐提升 80%（3,000→5,400 req/s）、`p99` 降低约 70%（3.1 s→1.0 s）[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)；同时要把快速失败的 429/503 从成功时延直方图中拆开，并拉开弃载与自动扩缩容的触发水线[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
 
 本篇在全书四维框架中的坐标：执行与爆炸半径是主线，丢在哪一层、按全局比例还是按业务等级、128 分群或高内存单流拦截，决定了受损面宽度；信号与时延依赖 100 ms 窗口内的最小排队逗留时间区分健康突发与驻留坏队列；增益与稳定靠死区、积分限幅与 `scaled` 渐进区间消除全丢与全放之间的锯齿振荡；护栏与回退对应健康检查探针最高优先级豁免、客户端本地自适应限流以及旁路开关。排队信号滞后见 [CTL-02](./02-queueing-for-controllers.md)，亚稳态降载深度见 [CTL-03](./03-metastable-failures.md)，动态并发上限见 [CTL-05](./05-adaptive-concurrency.md)，重试预算与截止时间见 [CTL-07](./07-retry-budget-deadline.md)。
 
@@ -111,8 +111,8 @@ DAGOR 与 Uber Cinnamon 的共同解法是在业务等级之下按用户 ID 哈�
 ![五跳各自随机丢一半只剩 3.1%，分群一致保持 50%](assets/06-load-shedding/fig-05.svg)
 
 - **定长分桶与跨跳对齐**：Cinnamon 用 6 档业务级 × 128 分群组成 768 桶定长数组优先队列；当各跳都切掉后 64 个分群时，淘汰的是完全同一批请求，5 跳端到端成功率保持在单跳的 50.0%[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)。
-- **按小时轮换哈希盐**：每 1 小时加盐重洗一次分群号，小时内跨跳一致、会话连续，跨小时避免固定尾号用户长期饥饿[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
-- **哈希绑定用户 ID 而非会话 ID，且仅在入口打标**：DAGOR 曾按 `session ID` 分群，结果用户发现退出重登能刷出新会话恢复可用，在故障期诱发高优登录风暴；改绑不变的用户 ID 并收回中间服务篡改优先级的接口后，才消除了博弈正反馈与跨团队打标混乱[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
+- **按小时轮换哈希盐**：每 1 小时更换一次分群哈希函数（DAGOR 的做法；Cinnamon 也按哈希加时间信息定期挪动用户，但未公开周期），小时内跨跳一致、体验连续，跨小时避免固定尾号用户长期饥饿[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
+- **哈希绑定用户 ID 而非会话 ID，且仅在入口打标**：DAGOR 论文比较过按 `session ID` 分群：用户会发现退出重登能刷出新会话优先级，重登本身又带来额外请求、加重过载，运营中会拉低多数用户体验，因此选用登录前后不变的用户 ID；业务优先级只在入口服务按动作查表打标，随调用链原样复制给下游请求[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
 
 ## 第 3 章 · 弃载点选在哪一层：单次拒绝的 CPU 开销与跨层协同
 
@@ -127,7 +127,7 @@ DAGOR 与 Uber Cinnamon 的共同解法是在业务等级之下按用户 ID 哈�
 1. **调用方本地与上游进程内（0 网络开销）**：发包前按近期拒单率或下游捎带水位本地短路，零下游 CPU 消耗，但依赖略滞后的反馈信号[[6]](https://sre.google/sre-book/handling-overload/)[[16]](https://arxiv.org/abs/1806.04075)。
 2. **内核网络栈与套接字监听点（约 5 μs，图中标 `5 us`）**：`iptables` / eBPF 限连，或 Envoy `tcp_listener_accept` 在建过滤器链前直接关新连接[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。极省 CPU，但尚未解密头部，须为健康检查探针单独开豁免。
 3. **反向代理编解码层（约 50 μs，图中标 `50 us`）**：Envoy Load Shed Points 在流生命周期关键节点同步拦截，包括 `hcm_ondata_creating_codec`、`http2_server_reset_stream_on_begin_headers`（收初始帧头即发 `RST_STREAM`，省去流对象分配）与 `http_connection_manager_decode_headers`（解完头未建 HTTP 过滤器链前直接回 503），突发下比异步轮询动作响应更快[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
-4. **API 网关与鉴权中间件（约 400 μs，图中标 `400 us`）**：已拿到租户身份与 API 路径。Netflix Zuul 在此区分针对单个异常后端的「服务级限流」与保护网关自身的「全局限流」[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)；Stripe 用机群用量弃载器为关键扣款预留最后 20% 机群配额[[11]](https://stripe.com/blog/rate-limiters)。
+4. **API 网关与鉴权中间件（约 400 μs，图中标 `400 us`）**：已拿到租户身份与 API 路径。Netflix Zuul 在此区分针对单个异常后端的「服务级限流」与保护网关自身的「全局限流」[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)；Stripe 用机群用量弃载器始终为关键请求预留一部分机群配额（原文举例：预留 20% 时，非关键请求超过 80% 配额即被 503 拒绝）[[11]](https://stripe.com/blog/rate-limiters)。
 5. **业务工作队列与存储引擎本地（正常处理基准 `2.0 ms`）**：AWS 多次尝试给前置代理定统一 `max_conns` 后放弃，改为代理连接上限放宽、精细弃载沉入业务进程[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)；Uber Docstore 同样将主防线沉到有状态存储节点，综合写字节、热分区键、内存、goroutine 数四路本地信号，以及跟随者 Raft 提交滞后这一外部信号决策[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
 
 ### 3.2 拒绝本身的 CPU 算术：什么时候光说「不」就会死机
@@ -153,7 +153,7 @@ $$g(M) = \max\!\left(0,\; \frac{1 - M\alpha}{1 - \alpha}\right), \qquad M_{\max}
 
 $$P_{\text{reject}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{accepts}}{\text{requests} + 1}\right), \qquad g_{\text{floor}}(K) = \frac{1}{1 + (K - 1)\alpha}$$
 
-倍乘系数 $`K`$ 把发往网络的总流量锁死在接受量的 $`K`$ 倍以内：对 $`\alpha = 0.50`$ 的内存 RPC，默认 $`K = 2.0`$ 可将稳态好吞吐保底在 66.7%，收紧至 $`K = 1.1`$ 则升至 95.2%[[6]](https://sre.google/sre-book/handling-overload/)。Envoy `admission_control` 过滤器实现了同一思路的公式（默认滑窗 30 s、成功率门槛 95%、最大拒绝概率 80% 留探测流量，健康检查流量不计入成功率统计）[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)。
+倍乘系数 $`K`$ 把发往网络的总流量锁死在接受量的 $`K`$ 倍以内：对 $`\alpha = 0.50`$ 的内存 RPC，Google 通常取的 $`K = 2.0`$ 可将稳态好吞吐保底在 66.7%，收紧至 $`K = 1.1`$ 则升至 95.2%[[6]](https://sre.google/sre-book/handling-overload/)。Envoy `admission_control` 过滤器实现了同一思路的公式（默认滑窗 30 s、成功率门槛 95%、最大拒绝概率 80% 留探测流量，健康检查流量不计入成功率统计）[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)。
 2. **WeChat DAGOR 响应捎带水位**：下游在每次响应包头捎带当前复合准入水线，紧邻上游缓存该水线并在发包前本地淘汰低优请求——下游拍板，上游零成本执勤[[16]](https://arxiv.org/abs/1806.04075)。
 3. **Breakwater 服务端信用授权**：面向几十微秒的极短 RPC，被动滑窗太慢（1.4x 突发下 SEDA 恢复需 1.58 s、DAGOR 需 500 ms）；Breakwater 由服务端按排队时延主动签发并超发信用（credit）捎带在 RPC 包头中，辅以服务端 AQM 兜底，20 ms 内无崩溃收敛[[17]](https://www.usenix.org/conference/osdi20/presentation/cho)。
 
@@ -163,7 +163,7 @@ $$P_{\text{reject}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{acc
 
 ### 4.1 抑制弃载振荡：死区、斜率限幅、渐进缩放与 PID 双环
 
-刚丢掉低优流量机器瞬间空闲、控制器随即全放回来又被打爆，是单阈值弃载器的经典拍振[[11]](https://stripe.com/blog/rate-limiters)。Uber 压测对比过两代方案（两台实例总容量约 1,300 req/s、空载时延 120 ms、超时 1 s，`t1` 与 `t5` 各占一半）：基于 CoDel 的前代 QALM 在 3,000 req/s 入站下剧烈振荡，好吞吐跌至 552 req/s（容量的 40%），4,000 req/s 下每秒成功数在 0 与 500 间跳变；新一代 Cinnamon 拆成类 TCP Vegas 动态调并发上限与 PID 平稳调优先队列拒绝率两个闭环（配 33% 超时兜底），2,000 req/s 下稳拿 1,302 req/s 好吞吐，推广到 Docstore 后过载吞吐从 3,000 升至 5,400 req/s（+80%），写 `p99` 从 3.1 s 降至 1.0 s（-70%），峰值 goroutine 从 150,000 降至 10,000（-93%），堆峰值从 5–6 GB 降至 1 GB[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
+刚丢掉低优流量机器瞬间空闲、控制器随即全放回来又被打爆，是单阈值弃载器的经典拍振[[11]](https://stripe.com/blog/rate-limiters)。Uber 压测对比过两代方案（两台实例总容量约 1,300 req/s、空载时延 120 ms、超时 1 s，`t1` 与 `t5` 各占一半）：基于 CoDel 的前代 QALM 在 3,000 req/s 入站下连高优 `t1` 请求也大量超时，好吞吐跌至 552 req/s（容量的 40%），4,000 req/s 下每秒成功数在 0 与 500 间跳变；新一代 Cinnamon 拆成类 TCP Vegas 动态调并发上限与 PID 平稳调优先队列拒绝率两个闭环（配 33% 超时兜底），2,000 req/s 下稳拿 1,302 req/s 好吞吐，推广到 Docstore、替换此前的令牌桶限流器后，过载吞吐从 3,000 升至 5,400 req/s（+80%），写 `p99` 从 3.1 s 降至 1.0 s（-70%），峰值 goroutine 从 150,000 降至 10,000（-93%），堆峰值从 5–6 GB 降至 1 GB[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
 
 除完整 PID 外（振荡理论见 [CTL-04](./04-oscillation-stability.md)），还有两套轻量防抖模式：
 
@@ -221,8 +221,8 @@ Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语
 - [ ] **2. 核查 100 ms 窗口最小排队逗留时间**：检查执行器 `minDelay`（如 Folly `Codel::getMinDelay()`）。若连续 100 ms 最小排队超 5 ms，立即开启自适应 LIFO 与过载出队剥离（排队超 10 ms 或客户端超时 33% 直接淘汰）。
 - [ ] **3. 豁免健康检查与隔离控制面心跳**：检查后端健康主机数与 `etcd`/Consul 租约过期计数。若过载期实例被探针摘除，立即对探针监听器设 `ignore_global_conn_limit: true`，并将服务发现心跳移出业务共享连接池。
 - [ ] **4. 核对 Overload Manager 压力与容器模式**：执行 `curl -s 'http://127.0.0.1:9901/stats?filter=^overload\.'` 查看 `pressure`、`scale_percent` 与 `shed_load_count`。容器 CPU 打满而 `cpu_utilization` 压力偏低时，检查是否漏设 `mode: CONTAINER`。
-- [ ] **5. 核算拒绝成本系数并前移弃载点**：运行 `python3 -c 'm=6.0; a=0.20; print("M_max=", round(1/a,1), "goodput=", round(max(0,(1-m*a)/(1-a)),3))'`。若入站倍数 `m > 0.5 / a`，立即把拦截点从应用层前移至 Envoy `http_connection_manager_decode_headers`、`http2_server_reset_stream_on_begin_headers` 或宿主机 `iptables`（全局连接上限不超 `ulimit -n` 的一半，白名单放行探针网段）。
-- [ ] **6. 先砍低优批处理与高内存单流**：检查 `priority_load_shed` 各桶 `shed` 与 `header_invalid` 计数，确认边界已剥离外部伪造优先级头；内存告急时启用 `reset_high_memory_stream`（`minimum_account_to_track_power_of_two: 20`，在 85%–95% 堆区间从 `>= 128` MiB 流起逐桶重置）。
+- [ ] **5. 核算拒绝成本系数并前移弃载点**：运行 `python3 -c 'm=6.0; a=0.20; print("M_max=", round(1/a,1), "goodput=", round(max(0,(1-m*a)/(1-a)),3))'`。若入站倍数 `m > 0.5 / a`，立即把拦截点从应用层前移至 Envoy `http_connection_manager_decode_headers`、`http2_server_reset_stream_on_begin_headers` 或宿主机 `iptables`（白名单放行探针网段；Envoy 的全局下游连接上限按文档设在文件描述符上限的一半以下）。
+- [ ] **6. 先砍低优批处理与高内存单流**：检查 `priority_load_shed` 过滤器的 `shed`、`bucket_unmatched` 与 `header_invalid` 计数，确认边界已剥离外部伪造优先级头；内存告急时启用 `reset_high_memory_stream`（`minimum_account_to_track_power_of_two: 20`，在 85%–95% 堆区间从 `>= 128` MiB 流起逐桶重置）。
 - [ ] **7. 多跳链路开启 128 用户分群透传**：若单跳弃载 30%–50% 而端到端成功率跌破 10%，改为在入口按用户 ID（禁用会话 ID）哈希打 0–127 分群号并每小时轮换盐值，全链路对齐淘汰同一批低分群请求。
 - [ ] **8. 切断弃载触发的立即重试**：确认单租户超限回 `429`、系统过载回 `503` + `Retry-After`；内部全局过载回「过载勿重试」标志，并在上游开启客户端自适应限流（`K` 取 `1.1–2.0` 或开 Envoy `admission_control`）。
 - [ ] **9. 加死区与区间缩放消除拍振**：若弃载率呈几十秒周期锯齿跳变，将单点 `threshold` 改为 `[0.80, 0.95]` 的 `scaled` 触发器，或引入 0.70–0.80 利用率死区与 120 s 满量程斜率限制。
