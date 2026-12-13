@@ -10,7 +10,7 @@
 
 - **多层独立重试呈指数放大，单点重试加预算才能锁住常数增益**：每层最多重试 $`r`$ 次时，$`k`$ 层调用栈在底层全败时的最坏尝试倍数为 $`(r+1)^k`$。三层各重试 3 次（4 次尝试）在数据库层产生 $`4^3 = 64`$ 倍尝试[[2]](https://sre.google/sre-book/addressing-cascading-failures/)，五层升至 $`4^5 = 1,024`$ 倍；五层各做 3 次尝试也达 $`3^5 = 243`$ 倍[[1]](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)。即便每层各配 10% 预算，五层连乘仍有 $`1.1^5 \approx 1.61`$ 倍；全链路只在单点重试并配 10% 预算，稳态放大一般可压到约 `1.1` 倍[[3]](https://sre.google/sre-book/handling-overload/)。
 - **指数退避只推迟波峰，打散同步碰撞靠全抖动（Full Jitter）**：外部以 `1,000 req/s` 持续到达的开放回路中，三次重试按 `1 s -> 2 s -> 4 s` 退避，下游全挂 `7 s` 后承受的总速率仍爬满 `4,000 req/s`。按 Brooker 开源仿真器同参数复算 `100` 客户端乐观并发争用，纯指数退避平均需 `1,855` 次调用、耗时 `63,391 ms`，全抖动降至 `796` 次（削减 `57.1%`）、耗时 `4,916 ms`[[4]](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)[[5]](https://github.com/aws-samples/aws-arch-backoff-simulator/blob/master/src/backoff_simulator.py)。
-- **重试预算限制额外尝试，客户端自适应限流封顶全量出站流量**：令牌桶预算（如 gRPC `retryThrottling` 在单次失败率超 `9.1%` 时净消耗，AWS SDK 2026 版重试在瞬时失败率超 `21.5%` 时净消耗）只能把重试压到 0，拦不住首次请求本身超载[[6]](https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html)[[10]](https://github.com/grpc/proposal/blob/master/A6-client-retries.md)。Google SRE 自适应限流按 $`\max(0, (\text{requests} - K \cdot \text{accepts})/(\text{requests} + 1))`$ 本地拒单：后端接受能力 `300 req/s`、应用层发起 `3,000 req/s` 时，$`K=2.0`$ 本地拦掉 `80.0%`，把发往后端的网络流量钳在 `600 req/s`；$`K=1.1`$ 钳在 `330 req/s`，后端每秒仅拒 `30` 个请求[[3]](https://sre.google/sre-book/handling-overload/)。
+- **重试预算限制额外尝试，客户端自适应限流封顶全量出站流量**：令牌桶预算（如 gRPC `retryThrottling` 取示例 `tokenRatio = 0.1` 时在单次失败率超 `9.1%` 时净消耗，AWS SDK 2026 版重试在瞬时失败率超 `21.5%` 时净消耗）只能把重试压到 0，拦不住首次请求本身超载[[6]](https://docs.aws.amazon.com/sdkref/latest/guide/feature-retry-behavior.html)[[10]](https://github.com/grpc/proposal/blob/master/A6-client-retries.md)。Google SRE 自适应限流按 $`\max(0, (\text{requests} - K \cdot \text{accepts})/(\text{requests} + 1))`$ 本地拒单：后端接受能力 `300 req/s`、应用层发起 `3,000 req/s` 时，$`K=2.0`$ 本地拦掉 `80.0%`，把发往后端的网络流量钳在 `600 req/s`；$`K=1.1`$ 钳在 `330 req/s`，后端每秒仅拒 `30` 个请求[[3]](https://sre.google/sre-book/handling-overload/)。
 - **透传扣减后的剩余截止时间，避免下游白跑过期请求**：各跳写死静态超时会让排队吃光上游时间窗，下游出队时调用方早已离开[[20]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。本文第 3 章三跳 `1,000 ms` 算例中，静态 `1 s` 超时让下游 C 服务 `57.8%` 的 CPU 花在超时请求上；开启剩余时间透传并在出队与执行中途响应取消后，好吞吐保持 `44.0%`，C 平均总 CPU 从 `205.7 ms/req` 降到 `125.0 ms/req`。此外，下游熔断器不能因上游透传的短 `ctx.Done()` 跳闸[[21]](https://engineering.grab.com/context-deadlines-and-how-to-set-them)。
 - **对冲削尾受集群利用率硬约束，需与重试共享同一预算**：BigTable 跨 `100` 台机器读 `1,000` 键的基准中，`10 ms` 延迟对冲仅增 `2%` 请求就把 `p99.9` 从 `1,800 ms` 压到 `74 ms`[[22]](https://doi.org/10.1145/2408776.2408794)。但在 `M/M/1` 队列且不中断在途执行时，基础利用率超过 `77.8%` 后，`5%` 滚动 `p95` 对冲反而推高 `p99`（`90%` 利用率下从 `46.1 ms` 升至 `69.1 ms`），因此对冲与重试要共用同一配额桶[[15]](https://twitter.github.io/finagle/guide/MethodBuilder.html)。
 
@@ -24,7 +24,7 @@
 | 第 2 章 · 重试预算与客户端限流 | 怎样在调用方把额外重试与总出站流量双封顶 | 令牌桶平衡点、Google SRE 滑窗拒单、AWS CUBIC 限速器、服务端推回 | gRPC `retryThrottling`、Envoy `retry_budget`、AWS SDK 2026 版重试 |
 | 第 3 章 · 截止时间与取消传播 | 为何上游早就断开，下游还在队列和库里空转 | 相对剩余时间透传、双峰延迟占满线程、出队丢弃、熔断解耦 | `grpc-timeout`、Envoy `per_try_timeout`、`ctx.Err()` |
 | 第 4 章 · 对冲请求与共享预算 | 何时发 hedging 削长尾，何时反而推垮集群 | 生存函数平方削尾、`M/M/1` 反转点 `77.8%`、绑定请求与提交态取消 | Finagle `maxExtraLoad`、gRPC `hedgingPolicy` |
-| 第 5 章 · 公开事故与示意算例 | 生产环境里惊群重连、认证放大与超时级联如何演化 | 无抖动重连、边车饱和唤醒重试缺陷、慢查询打满共享 Envoy 池 | Cloudflare / GitHub / DoorDash 官方复盘 |
+| 第 5 章 · 公开事故与示意算例 | 生产环境里惊群重连、认证放大与超时级联如何演化 | 重启后集中重新认证的惊群、边车饱和唤醒重试缺陷、慢查询打满共享 Envoy 池 | Cloudflare / GitHub / DoorDash 官方复盘 |
 | 第 6 章 · Runbook | 值班遇到重试风暴或下游白跑时怎么止血 | 12 条量化检查项与开关 | Envoy 管理接口、SDK 配额指标、边缘限流 |
 
 ## 第 1 章 · 重试放大算术与退避抖动：指数乘积、时间推迟与去同步
@@ -235,15 +235,15 @@ $$\rho^*(q, b) = \frac{-\ln(1 - q) + \ln b}{-\ln(1 - q)\cdot(1 + 2b) + \ln b}$$
 
 ## 第 5 章 · 典型故障与公开事故：惊群重连、认证重试放大与超时级联
 
-DynamoDB 2015-09-20 与 AWS `us-east-1` 2021-12-07 两起重试维持案例已在 [CTL-03](./03-metastable-failures.md) 详述。本章选取另外三起聚焦于调用侧机制缺陷的公开事故——无抖动重连惊群、认证端点重试放大、慢查询超时打满共享 Envoy 池——及一个串联超时与对冲的示意算例。
+DynamoDB 2015-09-20 与 AWS `us-east-1` 2021-12-07 两起重试维持案例已在 [CTL-03](./03-metastable-failures.md) 详述。本章选取另外三起聚焦于调用侧机制缺陷的公开事故——重启后集中重新认证的惊群、认证端点重试放大、数据库延迟升高叠加重试打满共享 Envoy 池——及一个串联超时与对冲的示意算例。
 
-### 5.1 【公开事故】Cloudflare 2025-09-12：前端循环调用叠加无抖动重连惊群打垮租户授权服务
+### 5.1 【公开事故】Cloudflare 2025-09-12：前端循环调用叠加重启后集中重新认证的惊群打垮租户授权服务
 
 2025 年 9 月 12 日，Cloudflare 控制台与多项公共 API 发生历时 `75` 分钟（`17:57`–`19:12 UTC`）的服务降级[[23]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。当日 `16:32 UTC` 上线的新版 Dashboard 在一段 React `useEffect` 依赖数组里混入了每次重渲染都会重建的对象引用，导致客户端在后台循环高频请求 Tenant Service 的 `/organizations` 接口并在报错时重试。`78` 分钟后（`17:50 UTC`）后端部署新版 Tenant API Service，仅过 `7` 分钟（`17:57 UTC`）服务容量即被打满；因该服务负责 API 授权校验，大量外部 API 连带返回 `5xx`，控制台不可用。
 
 扩容 Pod 后，外部 API 可用性在 `18:17 UTC` 回升至 `98%`，但控制台没有恢复：复盘指出，重启 Tenant Service 时所有人的控制台同时重新向 API 认证，形成惊群（Thundering Herd）使 API 再次失稳，控制台的循环调用缺陷又放大了这一惊群；同时遥测指标未区分重试尝试与新请求，干扰了根因定位。`18:58 UTC` 为恢复控制台而移除部分报错代码路径、发布新版 Tenant Service，这次修补反而让 API 再次受损；`19:01 UTC` 发布临时限流规则以减轻打向 Tenant API Service 的流量，`19:12 UTC` 回滚有问题的 Tenant API Service 变更，控制台可用性恢复到 100%[[23]](https://blog.cloudflare.com/deep-dive-into-cloudflares-sept-12-dashboard-and-api-outage/)。事后改进除热修复控制台循环调用缺陷、给 Tenant Service 补容量并迁到 Argo Rollouts 自动回滚外，也包括在控制台重试中加入随机延迟，以及在 API 调用中标注请求是重试还是新请求。
 
-![前端循环调用叠无抖动重连，令授权服务持续过载](assets/07-retry-budget-deadline/fig-08.svg)
+![前端循环调用叠重启后集中重新认证，令授权服务持续过载](assets/07-retry-budget-deadline/fig-08.svg)
 
 ### 5.2 【公开事故】GitHub 2026-08-17：边车并发饱和叠加客户端重试放大，拖住认证与令牌恢复
 
@@ -251,7 +251,7 @@ DynamoDB 2015-09-20 与 AWS `us-east-1` 2021-12-07 两起重试维持案例已�
 
 复盘还指出，一个潜伏的客户端重试缺陷让打向某个内部认证端点的流量急剧放大，拖慢了 Copilot Token Service 的恢复；复盘把边车未扩容、重试行为和客户端约束不足一并列为核心弱点。工程团队通过将部分流量切到另一数据中心、调低网关重试、停掉流表耗尽节点的负载均衡进程，并直接封禁触发重试风暴的内部端点请求立即止血，待底座恢复后再分阶段缓慢放回剩余带重试放大的客户端流量[[24]](https://github.blog/news-insights/company-news/github-availability-report-august-2026/)。
 
-### 5.3 【公开事故】DoorDash 2022-05-12：数据库慢查询引发超时重试，打满共享 Envoy 并发上限
+### 5.3 【公开事故】DoorDash 2022-05-12：数据库缩容推高查询延迟引发超时重试，打满共享 Envoy 并发上限
 
 2022 年 5 月 12 日，DoorDash 遭遇持续约三个半小时的全局故障（复盘时间线：`15:57` 再次收到一批延迟告警，`16:04` 值班被呼叫排查错误，`19:30` 服务恢复健康稳定）[[25]](https://careersatdoordash.com/blog/doordashs-may-12th-outage/)。上午 `09:40` 例行缩容配送数据库集群后，查询延迟的上升超出以往同类操作的预期（`10:29` 起陆续有 p99 延迟告警），配送服务响应变慢。依赖它的服务出现超时并返回错误；延迟升高的请求占住连接，叠加重试带来的额外流量，迅速推高东西向共享 Envoy 网格集群的活跃连接与在途请求数。
 
@@ -299,9 +299,9 @@ DynamoDB 2015-09-20 与 AWS `us-east-1` 2021-12-07 两起重试维持案例已�
 
 [1] Marc Brooker. Timeouts, retries, and backoff with jitter. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 
-[2] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[2] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
-[3] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[3] Google. Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [4] Marc Brooker. Exponential Backoff And Jitter. AWS Architecture Blog (2015) [https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/](https://aws.amazon.com/blogs/architecture/exponential-backoff-and-jitter/)
 

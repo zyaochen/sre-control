@@ -1,20 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 646" width="1200" height="646">
-<rect x="0" y="0" width="1200" height="646" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单进程错过广播且无看门狗致 384 卡空转逾 3 小时</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">BigScience BLOOM-176B（2022-04-30，第 45,000 步评估阶段）跨节点死锁与整改路径复盘</text>
-<line x1="180" y1="186" x2="180" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 666" width="1200" height="666">
+<rect x="0" y="0" width="1200" height="666" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">DataLoader 死锁且未触发超时致 384 卡空转逾 3 小时</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">BigScience BLOOM-176B（2022-04-30 至 05-18，评估阶段）跨节点死锁与整改路径复盘</text>
+<line x1="180" y1="186" x2="180" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="80" y="128" width="200" height="58" rx="8" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="actor"/>
-<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">其余 383 进程</text>
-<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">正常计算节点</text>
-<line x1="460" y1="186" x2="460" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="180" y="153" font-size="14" fill="#245BDB" font-weight="bold" text-anchor="middle">其余训练进程</text>
+<text x="180" y="172" font-size="12" fill="#646A73" text-anchor="middle">集合通信等待方</text>
+<line x1="460" y1="186" x2="460" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="360" y="128" width="200" height="58" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="actor"/>
-<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">Node 48 进程</text>
-<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">异常滞后进程</text>
-<line x1="740" y1="186" x2="740" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="460" y="153" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">卡死进程</text>
+<text x="460" y="172" font-size="12" fill="#646A73" text-anchor="middle">DataLoader 队列阻塞</text>
+<line x1="740" y1="186" x2="740" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="640" y="128" width="200" height="58" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="actor"/>
 <text x="740" y="153" font-size="14" fill="#D46B08" font-weight="bold" text-anchor="middle">NCCL 通信环</text>
 <text x="740" y="172" font-size="12" fill="#646A73" text-anchor="middle">集合通信内核</text>
-<line x1="1020" y1="186" x2="1020" y2="582" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
+<line x1="1020" y1="186" x2="1020" y2="602" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="920" y="128" width="200" height="58" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="actor"/>
 <text x="1020" y="153" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">Slurm 调度步</text>
 <text x="1020" y="172" font-size="12" fill="#646A73" text-anchor="middle">srun 监管层</text>
@@ -24,7 +24,7 @@
 <text x="190" y="254.6" font-size="13" fill="#1F2329">跑完首个评估集后进入集合通信等待</text>
 <polyline points="180,263 728,263" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="728,257 738,263 728,269" fill="#8F959E"/>
-<text x="470" y="295.6" font-size="13" fill="#1F2329">DataLoader 锁竞态致进程同步错位</text>
+<text x="470" y="295.6" font-size="13" fill="#1F2329">DataLoader 锁竞态卡在队列取数</text>
 <polyline points="460,304 486,304 486,322 474,322" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="474,316 464,322 474,328" fill="#8F959E"/>
 <text x="730" y="362.6" font-size="13" fill="#1F2329" text-anchor="end">CUDA 内核持续自旋，GPU 利用率显示</text>
@@ -37,12 +37,13 @@
 <rect x="40" y="448" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="108.2" y="464.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">事后补齐的联动护栏</text>
 <line x1="184.5" y1="460" x2="1160" y2="460" stroke="#EFF0F1" stroke-width="1"/>
-<text x="750" y="498.6" font-size="13" fill="#1F2329">补异步错误检测，验证集设</text>
-<text x="750" y="518.5" font-size="13" fill="#1F2329">num_workers=0</text>
+<text x="750" y="498.6" font-size="13" fill="#1F2329">验证集设 num_workers=0，另补异步错</text>
+<text x="750" y="518.5" font-size="13" fill="#1F2329">误检测</text>
 <polyline points="740,527 1008,527" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="1008,521 1018,527 1008,533" fill="#8F959E"/>
-<text x="1010" y="559.5" font-size="13" fill="#1F2329" text-anchor="end">联动既有 KillOnBadExit=1 强杀清场</text>
-<polyline points="1020,568 192,568" fill="none" stroke="#8F959E" stroke-width="2"/>
-<polygon points="192,562 182,568 192,574" fill="#8F959E"/>
-<text x="40" y="622" font-size="12" fill="#646A73" data-role="source">来源：BigScience BLOOM-176B 公开训练日志 chronicles.md</text>
+<text x="1010" y="559.5" font-size="13" fill="#1F2329" text-anchor="end">崩溃场景联动既有 KillOnBadExit=1 强杀</text>
+<text x="1010" y="579.5" font-size="13" fill="#1F2329" text-anchor="end">清场</text>
+<polyline points="1020,588 192,588" fill="none" stroke="#8F959E" stroke-width="2"/>
+<polygon points="192,582 182,588 192,594" fill="#8F959E"/>
+<text x="40" y="642" font-size="12" fill="#646A73" data-role="source">来源：BigScience BLOOM-176B 公开训练日志 chronicles.md</text>
 </svg>

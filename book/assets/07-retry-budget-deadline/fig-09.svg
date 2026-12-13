@@ -22,11 +22,11 @@
 <text x="144" y="247.6" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">下游慢响应</text>
 <text x="144" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">DB 缩容或流表耗尽</text>
 <rect x="344" y="177.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">静态超时滞留</text>
+<text x="448" y="205.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">慢请求滞留</text>
 <text x="448" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">长尾占住连接不释放</text>
 <rect x="344" y="262.2" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1.5" data-role="node"/>
-<text x="448" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">无预算重试</text>
-<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">客户端倍增发起调用</text>
+<text x="448" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">重试放大</text>
+<text x="448" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">客户端重试推高流量</text>
 <rect x="648" y="219.7" width="208" height="65" rx="8" fill="#FEF1F1" stroke="#F54A45" stroke-width="2" data-role="node"/>
 <text x="752" y="247.6" font-size="14" fill="#D83931" font-weight="bold" text-anchor="middle">共享层打满</text>
 <text x="752" y="267.4" font-size="12" fill="#646A73" text-anchor="middle">Envoy 熔断或 LB 流表上限</text>
@@ -35,7 +35,7 @@
 <text x="1056" y="224.9" font-size="12" fill="#646A73" text-anchor="middle">无关站点被连带拒绝</text>
 <rect x="952" y="262.2" width="208" height="65" rx="8" fill="#F0FBEF" stroke="#8EE085" stroke-width="1.5" data-role="node"/>
 <text x="1056" y="290.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">边缘切流排空</text>
-<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">关网关重试逐级放量</text>
+<text x="1056" y="309.9" font-size="12" fill="#646A73" text-anchor="middle">调低网关重试逐级放量</text>
 <text x="311.5" y="200.7" font-size="12" fill="#646A73" text-anchor="middle">慢响应</text>
 <text x="301" y="277.4" font-size="12" fill="#646A73">超时</text>
 <text x="576.5" y="200.7" font-size="12" fill="#646A73" text-anchor="middle">占并发</text>

@@ -22,7 +22,7 @@
 <rect x="298.4" y="278" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="298.4" y="278" width="790.3" height="20" rx="4" fill="#3370FF" data-role="bar"/>
 <text x="1096.7" y="292.5" font-size="13" fill="#646A73">100%</text>
-<text x="284.4" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">默认带抖动 (min=3, 20ms, 60s)</text>
+<text x="284.4" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">默认带抖动 (min=3, 20ms, 例 60s)</text>
 <rect x="298.4" y="318" width="861.6" height="20" rx="4" fill="#F2F3F5" data-role="track"/>
 <rect x="298.4" y="318" width="553.2" height="20" rx="4" fill="#F54A45" data-role="bar"/>
 <text x="859.6" y="332.5" font-size="13" fill="#646A73">70%</text>

@@ -8,7 +8,7 @@
       "id": "①",
       "icon": "✗",
       "title": "无隔离双层盲目重启",
-      "subtitle": "torchrun --max-restarts=3 叠加 K8s backoffLimit=6",
+      "subtitle": "torchrun --max-restarts=3 叠加 K8s backoffLimitPerIndex=6",
       "tone": "risk",
       "verdict": "空耗 5,913.6 GPU·h",
       "rows": [

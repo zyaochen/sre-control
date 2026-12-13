@@ -10,7 +10,7 @@
     {"title": "常规采样窗", "lines": ["每 100 ms 聚合 sampleRTT", "丢弃跨纪元旧请求"], "metric": "buffer=25%", "tone": "base"},
     {"title": "梯度算新窗", "lines": ["g 截断在 [0.5, 2.0]", "L_new = L·g + √(L·g)"], "metric": "CAS 准入拦截", "tone": "good", "emph": true},
     {"title": "触底保护判据", "lines": ["上限连续 5 窗卡在底线", "说明旧 minRTT 已失真"], "metric": "提前重测", "tone": "risk"},
-    {"title": "周期重测窗", "lines": ["默认 60 s 加 15% 抖动", "暂存旧上限并压回 3"], "metric": "排空测真值", "tone": "contrast"},
+    {"title": "周期重测窗", "lines": ["每 interval（例 60 s）加 15% 抖动", "暂存旧上限并压回 3"], "metric": "排空测真值", "tone": "contrast"},
     {"title": "恢复工作窗", "lines": ["写回新 minRTT 基线", "恢复暂存的并发上限"], "metric": "开启新纪元", "tone": "base"}
   ],
   "callout": {

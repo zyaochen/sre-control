@@ -63,30 +63,30 @@
       ]
     },
     {
-      "name": "3. 位图与累计计数器",
+      "name": "3. 位图与时长计数器",
       "nodes": [
         {
           "id": "m04",
           "title": "0x04 SwPowerCap",
-          "sub": "字段 1420 累计纳秒",
+          "sub": "字段 1420 区间纳秒",
           "tone": "good"
         },
         {
           "id": "m20",
           "title": "0x20 SwThermal",
-          "sub": "字段 1422 累计纳秒",
+          "sub": "字段 1422 区间纳秒",
           "tone": "contrast"
         },
         {
           "id": "m48",
           "title": "0x48 HwThermal",
-          "sub": "字段 1423 累计纳秒",
+          "sub": "字段 1423 区间纳秒",
           "tone": "risk"
         },
         {
           "id": "m88",
           "title": "0x88 PowerBrake",
-          "sub": "字段 1424 累计纳秒",
+          "sub": "字段 1424 区间纳秒",
           "tone": "risk"
         }
       ]

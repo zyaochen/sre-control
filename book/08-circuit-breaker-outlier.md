@@ -1,6 +1,6 @@
 # CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动
 
-> **一句话**：服务级状态机熔断与主机级被动异常摘除（Outlier Detection）作用在两个不同粒度上，却受同一条反馈约束：隔离故障节点会压缩负载均衡分母，把存活实例利用率按 $`1/(1-e)`$ 放大；恢复阶段则用空载探针猜测满载容量，极易与自动缩容、冷缓存和多客户端同步探测锁成持续数小时的开合振荡。
+> **一句话**：服务级状态机熔断与主机级被动异常摘除（Outlier Detection）作用在两个不同粒度上，却受同一条反馈约束：隔离故障节点会压缩负载均衡分母，把存活实例利用率按 $`1/(1-e)`$ 放大；恢复阶段则用空载探针猜测满载容量，可能与自动缩容、冷缓存和多客户端同步探测锁成持续数小时的开合振荡。
 >
 > 🎯 **这篇文档解决什么问题**：线上有五个常见反常现象。单台下游磁盘卡死，客户端熔断器却把整个下游切到 `0%` 可用；上游扩到 `100` 个副本后，下游偶发 `20%` 错误率就会频繁误跳闸；把 Envoy `max_ejection_percent` 调到 `80%` 想摘净坏机器，摘过半数却触发 `50%` 恐慌阈值，坏机器重新接流；熔断打开期间后端缩到最小 `3` 个副本，半开探针 `2 ms` 通过，闭合后 `3 s` 内再次超时跳开；把健康检查超时从 `4 s` 拉长到 `59 s` 止住了级联摘除，随后却暴露出粘滞会话把老实例单机压垮。
 >
@@ -72,7 +72,7 @@ $$P_{\text{trip}}(n, p) = \sum_{k = \lceil \theta n \rceil}^{n} \binom{n}{k} p^k
 固定总流量 `1,000 req/s` 与 `1 s` 观测周期，对比两种客户端规模（`calc/08.py` 第 2 节）：
 
 - **`10` 个客户端（单机 `100 req/s`，窗口 $`n = 100`$）**：在真实错误率 `10%`、`20%`、`25%` 下，至少 `1` 台误跳闸的概率均接近 `0.0%`；即便真实错误率升至 `30%`，集群误跳闸概率也仅 `0.02%`。
-- **`100` 个客户端（单机 `10 req/s`，为维持 `1 s` 响应将窗口缩至 $`n = 10`$）**：真实错误率仅 `10%` 时，每轮已有 `15.1%` 概率至少误跳闸 `1` 台；真实错误率 `20%` 时，单客户端误跳闸率 `3.28%`，`100` 台至少跳闸 `1` 台的概率高达 `96.4%`；真实错误率 `25%` 或 `30%` 时，集群每轮误跳闸概率达到 `100.0%`。
+- **`100` 个客户端（单机 `10 req/s`，为维持 `1 s` 响应将窗口缩至 $`n = 10`$）**：真实错误率仅 `10%` 时，每轮已有 `15.1%` 概率至少误跳闸 `1` 台；真实错误率 `20%` 时，单客户端误跳闸率 `3.28%`，`100` 台至少跳闸 `1` 台的概率高达 `96.4%`；真实错误率 `25%` 或 `30%` 时，集群每轮误跳闸概率均超过 `99.9%`（`25%` 时为 `99.97%`），按一位小数取整显示为 `100.0%`。
 
 ![拆成 100 个小窗口后，20% 错误率下有 96.4% 概率误跳闸](assets/08-circuit-breaker-outlier/fig-03.svg)
 
@@ -84,14 +84,14 @@ $$P_{\text{drop}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{accep
 
 ## 第 2 章 · 被动异常摘除（Outlier Detection）：单机隔离、离群失明区与线性退避
 
-Envoy 与 gRPC xDS（gRFC A50）在单个上游端点粒度执行被动异常摘除，通过真实业务调用结果隔离坏实例[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)[[13]](https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md)。其检测算子分为行内即时触发与周期扫描（默认 `interval = 10 s`）两类。
+Envoy 与 gRPC xDS（gRFC A50）在单个上游端点粒度执行被动异常摘除，通过真实业务调用结果隔离坏实例[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)[[13]](https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md)。Envoy 的检测算子分为行内即时触发与周期扫描（默认 `interval = 10 s`）两类；gRPC 按 A50 只实现成功率与失败率两种周期扫描算子，不支持下文的连续 `5xx` 与连续网关失败检测[[13]](https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md)。
 
 ### 2.1 行内连续失败检测与本地起源错误拆分
 
 每当某主机返回错误，连续计数器加 `1`；穿插任意 `1` 次成功即归零；触及阈值当次立即摘除。Envoy `outlier_detection.proto` 有三项关键默认配置[[11]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)：
 
 - **`consecutive_5xx`**：默认阈值 `5`，`enforcing_consecutive_5xx = 100%`（默认生效）。
-- **`consecutive_gateway_failure`**（仅 `502`/`503`/`504`）：默认阈值 `5`，但 `enforcing_consecutive_gateway_failure = 0%`（默认只统计不执行）。
+- **`consecutive_gateway_failure`**（`502`/`503`/`504`，默认非拆分模式下还计入超时、连接重置等本地起源错误）：默认阈值 `5`，但 `enforcing_consecutive_gateway_failure = 0%`（默认只统计不执行）。
 - **`split_external_local_origin_errors`**：默认 `false`，即连接超时、TCP Reset 等本地传输错误全部混入 `consecutive_5xx`；设为 `true` 后拆出独立的 `consecutive_local_origin_failure`（默认阈值 `5`，`enforcing = 100%`），纯 TCP 或非 HTTP 协议集群依赖本地起源错误识别断连[[7]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)[[11]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
 
 由吸收马尔可夫链可得，单机报错率为 $`p`$ 时凑齐连续 $`C`$ 次错误的期望请求数为 $`E[N] = (1 - p^C) / [p^C(1 - p)]`$（`calc/08.py` 第 4 节）。对 `100%` 必现报错的死机，`5` 个请求即可摘除；但对报错率 `50%` 的半坏实例，平均需放过 `62` 个请求才凑够五连败；报错率 `20%` 时平均需 `3,905` 个请求。部分退化节点需要靠周期百分比统计捕捉。
@@ -136,7 +136,7 @@ $$T_{\text{eject}}(k) = \min\!\big(k \cdot T_{\text{base}},\; \max(T_{\text{base
 
 $$\rho(e) = \frac{\rho_0}{1 - e}, \qquad e_{\text{safe}} = 1 - \frac{\rho_0}{\rho_{\text{crit}}} \le 1 - \rho_0$$
 
-一旦 $`\rho(e)`$ 越过饱和拐点 $`\rho_{\text{crit}}`$（理论极限 `100%`，尾延迟安全线约 `85%`，见 [CTL-02](./02-queueing-for-controllers.md)），存活节点排队超时，触发更多被动摘除，形成正反馈雪崩[[14]](https://sre.google/sre-book/addressing-cascading-failures/)。按 `calc/08.py` 第 7 节复算：基线 $`\rho_0 = 60.0\%`$ 时，理论极限摘除比例为 `40.0%`（按 `85%` 安全线算仅 `29.4%`）；基线 `75.0%` 时摘除 `25.0%` 即满载；基线 `85.0%` 时摘除 `20%` 已达 `106.2%`。Envoy 默认 `max_ejection_percent = 10%` 正是限制负载转移倍数的护栏（Envoy 按「(已摘除数 + 1) / 主机数 ≤ 上限」判断，小于 `10` 台的小集群摘第 `1` 台即超过 `10%`，一台也摘不掉，需配 `always_eject_one_host = true`）[[11]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
+一旦 $`\rho(e)`$ 越过饱和拐点 $`\rho_{\text{crit}}`$（理论极限 `100%`，尾延迟安全线约 `85%`，见 [CTL-02](./02-queueing-for-controllers.md)），存活节点排队超时，触发更多被动摘除，形成正反馈雪崩[[14]](https://sre.google/sre-book/addressing-cascading-failures/)。按 `calc/08.py` 第 7 节复算：基线 $`\rho_0 = 60.0\%`$ 时，理论极限摘除比例为 `40.0%`（按 `85%` 安全线算仅 `29.4%`）；基线 `75.0%` 时摘除 `25.0%` 即满载；基线 `85.0%` 时摘除 `20%` 已达 `106.3%`。Envoy 默认 `max_ejection_percent = 10%` 正是限制负载转移倍数的护栏（Envoy 按「(已摘除数 + 1) / 主机数 ≤ 上限」判断，小于 `10` 台的小集群摘第 `1` 台即超过 `10%`，一台也摘不掉，需配 `always_eject_one_host = true`）[[11]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
 
 ### 3.2 恐慌阈值（Panic Threshold / Fail-Open）的分段跳变
 
@@ -172,7 +172,7 @@ Istio 默认开启 `localityLbSetting`，但在未配 `OutlierDetection` 时并�
 
 ![半开轻载探针欺骗熔断器闭合，与自动缩容锁成振荡环](assets/08-circuit-breaker-outlier/fig-07.svg)
 
-图 `07` 展示了 Zalando 2026 年公开事故中的五步互锁环[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)：① 熔断打开挡住约 `95%` 请求，后端仅剩约 `5 req/s/Pod`；② 基于 CPU 的 HPA 看到空闲，将后端缩至最小值 `3` 个 Pod；③ 半开少量探针在空载下服务端仅耗时 `2 ms` 通过，触发全量闭合；④ 闭合瞬间单 Pod 承受 `10` 倍流量，服务端处理耗时虽仍为 `3 ms`，但排队逾 `100 ms`，请求纷纷超时；⑤ 熔断器在 `3 s` 内再次跳开，`3 s` 尖峰被 `1 min` CPU 均值抹平，HPA 始终不扩容。
+图 `07` 展示了 Zalando 2026 年公开事故中的五步互锁环[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)：① 熔断打开挡住约 `95%` 请求，后端仅剩约 `5 req/s/Pod`；② 基于 CPU 的 HPA 看到空闲，将后端缩至最小值 `3` 个 Pod；③ 半开少量探针在空载下服务端仅耗时 `2 ms` 通过，触发全量闭合；④ 闭合瞬间单 Pod 承受 `10` 倍流量，服务端处理耗时虽仍为 `3 ms`，但排队逾 `100 ms`，请求纷纷超时；⑤ 熔断器在 `3 s` 内再次跳开，这 `3 s` 尖峰在按分钟级窗口平均的 CPU 里只是一个小波动，HPA 停在 `3` 个 Pod，循环反复。
 
 ### 4.2 被动摘除到期恢复为什么不触发 Envoy 慢启动（Slow Start）
 
@@ -180,7 +180,7 @@ Istio 默认开启 `localityLbSetting`，但在未配 `OutlierDetection` 时并�
 
 $$w_{\text{eff}}(t) = w \cdot \max\!\left(w_{\min},\; \left(\frac{t}{W_{\text{slow}}}\right)^{1/\alpha}\right)$$
 
-默认 $`w_{\min} = 10\%`$、$`\alpha = 1.0`$（线性爬坡；$`\alpha > 1`$ 前快后慢，$`\alpha < 1`$ 前慢后快）。`10` 台集群配 `60 s` 窗口时，归队节点在 `0–6 s` 仅分担 `1.10%` 流量，`30 s` 分担 `5.26%`，`60 s` 回到 `10.00%`（`calc/08.py` 第 9 节）。AWS ALB 目标组亦支持 `slow_start.duration_seconds`（默认 `0 s`，可配 `30–900 s`，但与 `least_outstanding_requests` 互斥）[[24]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html)。
+默认 $`w_{\min} = 10\%`$、$`\alpha = 1.0`$（线性爬坡；$`\alpha > 1`$ 前快后慢，$`\alpha < 1`$ 前慢后快）。`10` 台集群配 `60 s` 窗口时，归队节点在 `0–6 s` 仅分担 `1.10%` 流量，`30 s` 分担 `5.26%`，`60 s` 回到 `10.00%`（`calc/08.py` 第 9 节）。AWS ALB 目标组亦支持 `slow_start.duration_seconds`（默认 `0 s`，可配 `30–900 s`）[[24]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/load-balancer-target-groups.html)；AWS 的目标组属性说明另写明，慢启动不能与 `least_outstanding_requests` 路由算法同时使用（见 [Edit target group attributes](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html)）。
 
 关键盲区在于：Envoy 官方文档列出的 `slow_start` 进入条件只有两种：未配主动健康检查时端点刚加入集群，或配了主动健康检查时端点经主动检查从 `unhealthy` 转为 `healthy`；被动异常摘除到期恢复不在其中，因此主机到期后直接按原权重接流，不经过慢启动爬坡[[23]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。
 
@@ -200,7 +200,7 @@ $$w_{\text{eff}}(t) = w \cdot \max\!\left(w_{\min},\; \left(\frac{t}{W_{\text{sl
 
 ### 5.1 【公开事故】Zalando（2026-10-08 披露）：半开探测与 HPA 缩容互锁数小时
 
-2026 年 10 月，Zalando 披露了一起客户端熔断器与 Kubernetes HPA 互锁导致约 `95%` 流量持续数小时被拒的事故[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)。早高峰批处理叠加自然流量引发短暂超时打开客户端熔断器后，下游流量掉到约 `5 req/s/Pod`，CPU HPA 将副本缩至最小值 `3` 个 Pod。每到半开期，少量探针在空载下跑出客户端 `15 ms`、反向代理 `10 ms`、服务端 `2 ms` 的低延迟令熔断器合闸；合闸瞬间单 Pod 流量跃升 `10` 倍，服务端纯执行虽仍为 `3 ms`，但队列等待超过 `100 ms` 且服务端继续处理已超时作废的请求，约 `3 s` 内熔断器重开，`1 min` CPU 均值始终触发不了扩容。第一次发生时团队强行合闸，流量涌回后 Pod 迅速扩容，扩容期间出现短暂错误尖峰后趋于稳定；几周后再次发生，团队先手动扩容，准备强行合闸时发现熔断器已自行闭合。复盘列出的改进方向是按队列深度或并发而非 CPU 扩缩、加长或加重半开探测窗口、合闸前预扩容、在服务边界做背压或弃载，以及传播取消信号让服务端停止处理客户端已超时的请求，原文未说明这些改进是否已落地[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)。
+2026 年 10 月，Zalando 披露了一起客户端熔断器与 Kubernetes HPA 互锁导致约 `95%` 流量持续数小时被拒的事故[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)。早高峰批处理叠加自然流量引发短暂超时打开客户端熔断器后，下游流量掉到约 `5 req/s/Pod`，CPU HPA 将副本缩至最小值 `3` 个 Pod。每到半开期，少量探针在空载下跑出客户端 `15 ms`、反向代理 `10 ms`、服务端 `2 ms` 的低延迟令熔断器合闸；合闸瞬间单 Pod 流量跃升 `10` 倍，服务端纯执行虽仍为 `3 ms`，但队列等待超过 `100 ms` 且服务端继续处理已超时作废的请求，约 `3 s` 内熔断器重开；按分钟级窗口平均的 CPU 抓不到这种秒级尖峰，服务一直停在 `3` 个 Pod、循环反复。第一次发生时团队强行合闸，流量涌回后 Pod 迅速扩容，扩容期间出现短暂错误尖峰后趋于稳定；几周后再次发生，团队先手动扩容，准备强行合闸时发现熔断器已自行闭合。复盘列出的改进方向是按队列深度或并发而非 CPU 扩缩、加长或加重半开探测窗口、合闸前预扩容、在服务边界做背压或弃载，以及传播取消信号让服务端停止处理客户端已超时的请求，原文未说明这些改进是否已落地[[22]](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)。
 
 ### 5.2 【公开事故】HubSpot 2024-08-27：健康检查阻塞引发 `11` 倍连接冲击
 
@@ -212,7 +212,7 @@ $$w_{\text{eff}}(t) = w \cdot \max\!\left(w_{\min},\; \left(\frac{t}{W_{\text{sl
 
 ### 5.3 【公开事故】Miro 2023–2024：拉长健康检查超时揭开的粘滞会话偏斜
 
-Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 健康检查超时引发的级联摘除，而集群平均 CPU 很低[[26]](https://miro.com/articles/engineering/a-sticky-post-mortem/)。团队把健康检查超时拉长到 `59 s` 后止住了摘除，当天却因请求超时与线程池耗尽被迫全量冷重启，此后连续 `6` 周每天午后仍有单机 CPU 冲上 `100%` 崩溃。2024 年 1 月 3 日把各实例 CPU 单独画在一张图上后发现，存活越久的实例 CPU 越高，部分实例承载的用户数达到其他实例的 `2–3` 倍：ALB `10 min` 持续时间粘滞 Cookie 被浏览器后台持续请求不断续期，将重度用户永久钉在老实例上；此前 `4 s` 超时摘除意外充当了打断粘滞、重平衡负载的泄压阀，改成 `59 s` 等于焊死了泄压阀。最终通过恢复 `4 s` 超时、将粘滞时长从 `10 min` 降至 `1 min` 再至 `10 s`、改 `round_robin` 为 `least_outstanding_requests`，并引入 CPU 负载与请求队列两项饱和度健康检查，负载分布明显收紧，但原文也写明部署期间仍不完美[[26]](https://miro.com/articles/engineering/a-sticky-post-mortem/)。
+Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 健康检查超时引发的级联摘除，而集群平均 CPU 很低[[26]](https://miro.com/articles/engineering/a-sticky-post-mortem/)。团队把健康检查超时拉长到 `59 s` 后止住了摘除，当天却因请求超时与线程池耗尽被迫全量冷重启，此后连续 `6` 周每天午后仍有单机 CPU 冲上 `100%` 崩溃。2024 年 1 月 3 日把各实例 CPU 单独画在一张图上后发现，存活越久的实例 CPU 越高，部分实例承载的用户数达到其他实例的 `2–3` 倍：ALB `10 min` 持续时间粘滞 Cookie 被浏览器后台持续请求不断续期，只要标签页开着、实例不下线，长时间在线的用户就一直钉在同一台老实例上（粘滞可持续数小时甚至数天）；此前 `4 s` 超时摘除意外充当了打断粘滞、重平衡负载的泄压阀，改成 `59 s` 等于焊死了泄压阀。最终通过恢复 `4 s` 超时、将粘滞时长从 `10 min` 降至 `1 min` 再至 `10 s`、改 `round_robin` 为 `least_outstanding_requests`，并引入 CPU 负载与请求队列两项饱和度健康检查，负载分布明显收紧，但原文也写明部署期间仍不完美[[26]](https://miro.com/articles/engineering/a-sticky-post-mortem/)。
 
 ### 5.4 【示意】网格同区路由、异常摘除与无预算重试的叠加推演
 
@@ -270,7 +270,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [8] Marc Brooker. Will circuit breakers solve my problems? Marc's Blog (2022) [https://brooker.co.za/blog/2022/02/16/circuit-breakers.html](https://brooker.co.za/blog/2022/02/16/circuit-breakers.html)
 
-[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2017) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[9] Google. Site Reliability Engineering, Chapter 21: Handling Overload (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
 [10] Damian Polan (Shopify Engineering). Your Circuit Breaker is Misconfigured (2020) [https://shopify.engineering/circuit-breaker-misconfigured](https://shopify.engineering/circuit-breaker-misconfigured)
 
@@ -280,7 +280,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [13] gRPC Authors. gRFC A50: xDS Outlier Detection Support (2022) [https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md](https://github.com/grpc/proposal/blob/master/A50-xds-outlier-detection.md)
 
-[14] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2017) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[14] Google. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 [15] Envoy Project. Architecture Overview: Panic Threshold (2026) [https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)
 
@@ -294,7 +294,7 @@ Miro 在单区域最多 `150` 台实例的 API 集群上曾遭遇 AWS ALB `4 s` 
 
 [20] Istio Project. Locality Load Balancing (2026) [https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/](https://istio.io/latest/docs/tasks/traffic-management/locality-load-balancing/)
 
-[21] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (2017) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
+[21] Google. Site Reliability Engineering, Chapter 20: Load Balancing in the Datacenter (2016) [https://sre.google/sre-book/load-balancing-datacenter/](https://sre.google/sre-book/load-balancing-datacenter/)
 
 [22] Zalando Engineering. Thundering Herd of Circuit Breakers (2026-10-08) [https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html](https://engineering.zalando.com/posts/2026/10/thundering-herd-of-circuit-breakers.html)
 

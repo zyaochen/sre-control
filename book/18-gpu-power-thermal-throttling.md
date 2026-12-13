@@ -4,11 +4,11 @@
 >
 > 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。第一，满载训练集群几乎每张卡的 `CLOCKS_EVENT_REASONS` 位图都非零（`0x04 SwPowerCap`），直接按“位图大于零”告警会被正常满载淹没，而单机温度与软件请求上限 `power.limit` 全正常时，平台边角异常激活 `HW Power Brake`（`0x88`，经升级 BIOS/CPLD/iDRAC 消除）却能把整机算力砍半以上。第二，主动下调功率上限或锁频在右端甜点区能以 `6.5%` 至 `11.8%` 的速度代价换取 `15.0%` 至 `23.9%` 的节电，但一旦压过最低能耗频率 $`f^*`$（如 Perlmutter A100 从 `200 W` 再压到 `150 W`），运行时间膨胀从 `7%` 跳到 `41%`，单步总焦耳数反而回升。第三，BigScience BLOOM 384 卡训练中单节点独立基准仅慢 `2.39%`，放到 3D 并行同步屏障里却把全集群吞吐拉低 `5.37%`；即便全无故障卡，`3%` 的组间耗时抖动在 `2048` 个同步组（`16,384` 卡）下也会常态吃掉 `8.26%` 算力。第四，温和的带外锁频生效要 `40 s`，而硬件电源刹车 `5 s` 就会把 A100 砸到 `288 MHz`，若机柜用无死区单阈值在 `89 kW` 切入切出，`180 s` 内会打出 `90` 次乒乓振荡。
 >
-> 使用方式：第 1 章拆解板级功率仲裁、温度裕度 `T.Limit` 与位图/计数器判读；第 2 章推导功耗—频率—吞吐凸曲线并核验公开超算实测；第 3 章计算同步训练慢卡爆炸半径、次序统计量税与外生能量膨胀；第 4 章给出机柜与板级多环协同的双阈值迟滞设计；第 5 章复盘四起公开案例与一则合成推演。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 使用方式：第 1 章拆解板级功率仲裁、温度裕度 `T.Limit` 与位图/计数器判读；第 2 章推导功耗—频率—吞吐凸曲线并核验公开超算实测；第 3 章计算同步训练慢卡爆炸半径、次序统计量税与外生能量膨胀；第 4 章给出机柜与板级多环协同的双阈值迟滞设计；第 5 章复盘三起公开案例与一则合成推演。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
 
 ## 导读 · 先给结论
 
-- **位图判读先剥离 `0x04`，只对 `0xE8` 异常位与生效上限差值告警**：满载触顶功率墙触发 `0x04 SwPowerCap` 属于受控稳态 [[2]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)；真正代表散热退化或外部供电故障的是掩码 `0xE8`（`0x08 | 0x20 | 0x40 | 0x80`）[[6]](https://docs.nvidia.com/health-validation/reference/checks/gpu)，且需同时比对 `enforced.power.limit == power.limit` 以防带外残留限幅暗降算力 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。
+- **位图判读先剥离 `0x04`，只对 `0xE8` 异常位与生效上限差值告警**：满载触顶功率墙触发 `0x04 SwPowerCap` 属于受控稳态 [[2]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)；真正代表散热退化或外部供电故障的是由 NVML 软硬件保护位组合的掩码 `0xE8`（`0x08 | 0x20 | 0x40 | 0x80`）[[2]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)（NVIDIA `gpu_sensor_throttle` 规范对其中的三项硬件保护位 `0x08`/`0x40`/`0x80` 置 `CRITICAL` [[6]](https://docs.nvidia.com/health-validation/reference/checks/gpu)），且需同时比对 `enforced.power.limit == power.limit` 以防带外残留限幅暗降算力 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。
 - **能耗曲线严格呈凸形，适度封顶省电，越过最低能耗点 $`f^*`$ 反噬**：在 `700 W`（`220 W` 底噪 + `480 W` 三次方动态功耗）模型下，SM 频率从 `1980 MHz` 降至 `1680 MHz` 可降功耗 `26.7%`、省能 `16.9%` 而吞吐仅损 `11.8%`；但越过 $`f^* = 1115.5\text{ MHz}`$（步时 $`T^* = 1.581\text{ s}`$）继续压至 `300 MHz`，单步能耗反升至基线的 `164.7%` [[9]](https://arxiv.org/abs/2312.06902)。
 - **同步屏障把单点降频改写为全局空转，协同降频可消除外生能量膨胀**：512 卡 H100 同步训练中，仅 1 张卡因软件热降频跌至 `1320 MHz`，集群步时即拉长 `40.0%`（等效浪费 `146.3` 张卡）；在慢卡恢复前将其余 511 张健康卡同步锁频至 `1320 MHz`，步时不变却能省下 `26.9%` 单步电能 [[9]](https://arxiv.org/abs/2312.06902)。
 - **自然温差与昼夜波动在大规模集群中是一笔巨额算力税**：即便无硬件故障，`3%` 的组间耗时标准差在 `16,384` 卡下会产生 `8.26%` 均值与 `10.61%` `P99` 步时膨胀；Meta Llama 3 405B 风冷 `700 W` H100 万卡集群因正午高温触发 DVFS 产生 `1%` 至 `2%` 昼夜吞吐波动 [[13]](https://arxiv.org/abs/2407.21783)；按 `16,384` 卡正午 `8` 小时高温窗口折算，单日折损 `1,310.72` 至 `2,621.44` 个 GPU 小时（若按全天对称正弦均值 `0.5%`–`1%` 折算则为 `1,966.08` 至 `3,932.16` 卡时）。
@@ -58,7 +58,7 @@ $$
 
 同时，新一代数据中心 GPU 引入了带符号的相对温度裕度传感器 `T.Limit`，直接给出当前距最高工作温度的剩余摄氏度 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。随结温上升，热保护按三级递进：
 
-- **软件热控线（`Max Operating Temp` / `T.Limit <= 0 °C`）**：`T.Limit` 倒数至 `0 °C` 或负值时，固件按 `15 MHz` 步进平滑降频，守住核心与显存最高工作温度 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。
+- **软件热控线（`Max Operating Temp` / `T.Limit <= 0 °C`）**：`T.Limit` 倒数至 `0 °C` 或负值时，固件启动软件热控平滑下调时钟 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)（现代数据中心 GPU 离散频率步进为 `15 MHz` [[9]](https://arxiv.org/abs/2312.06902)），守住核心与显存最高工作温度 [[4]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。
 - **硬件慢速保护线（`GPU Slowdown Temp` / `Slowdown T.Limit`）**：结温突破软件调节范围，片上硬件分频器直接将核心时钟削减 `2` 倍（`2x`）及以上 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[2]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)。
 - **硬件关断线（`GPU Shutdown Temp` / `Shutdown T.Limit`）**：硅片自保关断，表现为整卡掉线（见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)）。
 
@@ -181,7 +181,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 - **生产大模型训练集群**：峰值功率利用率达 `97%`，且因全集群同步迭代每隔数秒产生协同功率摆动，`2 s` 内最大功率尖峰达配电容量的 `37.5%` [[10]](https://arxiv.org/abs/2308.12908)。
 - **生产交互式推理集群**：随日间流量平滑起伏，峰值利用率为 `79%`；请求天然去同步化，`2 s`、`5 s` 与 `40 s` 窗口内的最大功率尖峰仅分别为 `9%`、`9.1%` 与 `11.8%` [[10]](https://arxiv.org/abs/2308.12908)。
 
-按 `calc/18.py` 核算，`16,384` 张 `700 W` H100 的纯 GPU 铭牌功率为 `11.47 MW`；按 Seren 生产集群中 GPU 占整机平均功耗 `65.7%`（CPU `11.2%`、其余组件 `13.5%`、电源损耗 `9.6%`）折算 [[15]](https://www.usenix.org/system/files/nsdi24-hu.pdf)，整机 IT 负载达 `17.46 MW`。一旦在集合通信或 Checkpoint 边界出现 `37.5%` 的 `2 s` 同步跳变，GPU 侧瞬时摆动达 `4.30 MW`，整机 IT 侧达 `6.55 MW`；在 `24,576` 卡园区多作业叠加下即形成 Meta Llama 3 报告记录的“数十兆瓦级瞬时电网冲击”[[13]](https://arxiv.org/abs/2407.21783)（Frontier 2048 节点运行 SCREAM 时的迭代低谷亦造成超 `2 MW` 波动 [[12]](https://www.osti.gov/servlets/purl/3403162)）。因此，交互式推理集群可凭 `21%` 裕量实施约 `30%` 的功率超配 [[10]](https://arxiv.org/abs/2308.12908)；而同步训练集群峰值已顶在 `97%`，重点应放在板级功率平滑（DCGM 字段 `1425` `DCGM_FI_DEV_PWR_SMOOTHING_ENABLED` [[4]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)）、异步分层 Checkpoint 与作业分批启停以限制 `dP/dt` 斜率。
+按 `calc/18.py` 核算，`16,384` 张 `700 W` H100 的纯 GPU 铭牌功率为 `11.47 MW`；按 Seren 生产集群中 GPU 占整机平均功耗 `65.7%`（CPU `11.2%`、其余组件 `13.5%`、电源损耗 `9.6%`）折算 [[15]](https://www.usenix.org/system/files/nsdi24-hu.pdf)，整机 IT 负载达 `17.46 MW`。一旦在集合通信或 Checkpoint 边界出现 `37.5%` 的 `2 s` 同步跳变，GPU 侧瞬时摆动达 `4.30 MW`，整机 IT 侧达 `6.55 MW`；在 `24,576` 卡园区 [[14]](https://engineering.fb.com/2024/06/12/data-infrastructure/training-large-language-models-at-scale-meta/) 万卡级训练同步等待（如 Checkpoint、集合通信）或整作业启停时，即会形成 Meta Llama 3 报告记录的“数十兆瓦级瞬时电网冲击”[[13]](https://arxiv.org/abs/2407.21783)（Frontier 2048 节点运行 SCREAM 时的迭代低谷亦造成超 `2 MW` 波动 [[12]](https://www.osti.gov/servlets/purl/3403162)）。因此，交互式推理集群可凭 `21%` 裕量实施约 `30%` 的功率超配 [[10]](https://arxiv.org/abs/2308.12908)；而同步训练集群峰值已顶在 `97%`，重点应放在板级功率平滑（DCGM 字段 `1425` `DCGM_FI_DEV_PWR_SMOOTHING_ENABLED` [[4]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)）、异步分层 Checkpoint 与作业分批启停以限制 `dP/dt` 斜率。
 
 ### 4.2 时间尺度倒挂：40 s 慢速带外链路与 5 s 硬件电源刹车
 
@@ -223,7 +223,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 ### 5.3 【公开事故】BigScience BLOOM-176B（Jean Zay 超算，2022-04-28）：单卡慢 2.39% 拖低 384 卡吞吐 5.37%
 
 - **来源与对账**：BigScience 官方训练编年史 `chronicles.md` [[17]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。2022 年 4 月 28 日，48 节点（`384` 张 A100，全局批大小 `2048`）运行至第 `42,780`–`42,784` 步时，无重启情况下步时突从 `105.16 s`（`149.10 TFLOPs`）退化至 `111.14 s`（`141.09 TFLOPs`，随后停在约 `140 TFLOPs`）。按 `calc/18.py` 核算，步时膨胀 `+5.69%`，吞吐下跌 `5.37%`（浪费 `20.66` 张 A100 等效算力）。
-- **二分排查与超线性放大**：全节点网络基准测试完全一致；因周末缺乏逐卡算力探针且仅余 `3` 台备机，工程师只得靠 `sbatch --exclude=...` 每次剔除 3 节点加二分查找定位罪魁节点 [[17]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。单机复测发现该节点独立基准耗时 `303.6 s`（正常节点约 `296.5 s`），单机仅慢 `2.39%`（原文记约 `2.5%`），却因延误流水线微批次激活与梯度传递、将原本重叠的通信暴露到关键路径，在 384 卡全局放大超一倍；更换该慢速 GPU 后恢复 `149 TFLOPs`（原文未披露该慢卡底层属热限幅还是硬件退化，此处按原文事实记载）。
+- **二分排查与超线性放大**：全节点网络基准测试完全一致；因周末缺乏逐卡算力探针且仅余 `3` 台备机，工程师只得靠 `sbatch --exclude=...` 每次剔除 3 节点加二分查找定位罪魁节点 [[17]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。单机复测发现该节点独立基准耗时 `303.6 s`（正常节点约 `296.5 s`），单机仅慢 `2.39%`（原文记约 `2.5%`），但在 384 卡全局训练中吞吐跌幅达 `5.37%`（原文未解释跨倍放大机理，亦未披露该慢卡底层属热限幅还是硬件退化，可能与单机基准和 176B 流水线并行负载差异及同步等待放大有关）；更换该慢速 GPU 后恢复 `149 TFLOPs`。
 
 ### 5.4 【示意】机柜无死区封顶切入 512 卡训练与三步根因分流树
 
@@ -238,7 +238,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 - [ ] **1. 持久模式常驻校验**：执行 `nvidia-smi --query-gpu=index,persistence_mode --format=csv,noheader`，确认 `100%` 为 `Enabled`（启用 `nvidia-persistenced`），防止容器退出驱动卸载令 `-pl` 与 `-lgc` 回退至出厂默认值 [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[3]](https://docs.nvidia.com/deploy/nvml-api/latest/api/group__nvmlDeviceCommands.html)。
 - [ ] **2. Prolog 双重功率上限与 P0 态准入**：作业启动前执行 `nvidia-smi --query-gpu=index,pstate,power.limit,enforced.power.limit --format=csv,noheader,nounits`，核验两项上限均等于预期值（H100 `700 W`、GB200 `1200 W`、GB300 `1400 W`）且活跃态为 `P0`；若 `enforced < requested`，立即 `DRAIN` 节点并重置 BMC SMBPBI 残留限幅 [[6]](https://docs.nvidia.com/health-validation/reference/checks/gpu)。
 - [ ] **3. 按 `0xE8` 异常掩码过滤位图告警**：避免配置 `DCGM_FI_DEV_CLOCKS_EVENT_REASONS > 0`；改用按位与 `(DCGM_FI_DEV_CLOCKS_EVENT_REASONS & 232) > 0`（`232 = 0xE8`），屏蔽 `0x01` 空闲与 `0x04` 常态功率封顶噪音 [[2]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)[[6]](https://docs.nvidia.com/health-validation/reference/checks/gpu)。
-- [ ] **4. 纳秒累计计数器捕捉瞬态限幅**：采集 DCGM 字段 `1422`（`SW_THERM_SLOWDOWN_NS`）、`1423`（`HW_THERM_SLOWDOWN_NS`）与 `1424`（`HW_POWER_BRAKE_SLOWDOWN_NS`）[[4]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)；当 `1 min` 滑动占空比在 `1423`/`1424` 上 `> 0.1%`（`> 60 ms/min`）或在 `1422` 上连续 `5 min > 2.0%` 时告警，堵住 `15 s` 瞬时轮询 `88.0%` 的单点漏检漏洞。
+- [ ] **4. 纳秒时长计数器捕捉瞬态限幅**：采集 DCGM 采样区间时长字段 `1422`（`SW_THERM_SLOWDOWN_NS`）、`1423`（`HW_THERM_SLOWDOWN_NS`）与 `1424`（`HW_POWER_BRAKE_SLOWDOWN_NS`）[[4]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)；当 `1 min` 滑动占空比在 `1423`/`1424` 上 `> 0.1%`（`> 60 ms/min`）或在 `1422` 上连续 `5 min > 2.0%` 时告警，堵住 `15 s` 瞬时轮询 `88.0%` 的单点漏检漏洞。
 - [ ] **5. 核心、HBM 显存与 `T.Limit` 三路温度联控**：通过 `nvidia-smi -q -d TEMPERATURE` 同时监控核心温度、`Memory Current Temp` 与 `GPU Current T.Limit Temp` [[1]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[15]](https://www.usenix.org/system/files/nsdi24-hu.pdf)；`T.Limit <= 5 °C` 触发风道/冷板压差排查，`T.Limit <= 0 °C` 持续 `3 min` 排空节点。
 - [ ] **6. 启用 DCGM 被动热与电源守护**：执行 `dcgmi health --set pmitnd --group <gid> --update-interval 30 --max-keep-age 600`（启动后需约 `60 s` 采样窗口），并在作业 Epilog 运行 `dcgmi health --check --group <gid>`，检出 `DCGM_FR_CLOCKS_EVENT_THERMAL`、`DCGM_FR_THERMAL_VIOLATIONS` 或 `DCGM_FR_POWER_UNREADABLE` 即自动隔离 [[5]](https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/health-monitoring.html)。
 - [ ] **7. `0x88` 外部电源刹车固件与供电核查**：出现 `HW Power Brake Slowdown : Active` 且温度正常时，先查 BMC/HMC 电源事件日志，再核对主板 CPLD、iDRAC/BMC 与 BIOS 版本（如 Dell XE8640 升级 CPLD 至 `1.2.2`、iDRAC 至 `7.10.30`），修复后执行 AC 断电冷重启并以满载 `700 W` 压测验收 [[18]](https://www.dell.com/support/kbdoc/en-us/000220508/poweredge-xe8640)[[19]](https://pubs.lenovo.com/gb300-nvl72/GPU-PWBRAKE-THROTTLE-EVENT)。
@@ -261,7 +261,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 
 ## 参考文献
 
-[1] NVIDIA. NVIDIA System Management Interface (nvidia-smi) Documentation (2025) [https://docs.nvidia.com/deploy/nvidia-smi/index.html](https://docs.nvidia.com/deploy/nvidia-smi/index.html)
+[1] NVIDIA. NVIDIA System Management Interface (nvidia-smi) Documentation (2026) [https://docs.nvidia.com/deploy/nvidia-smi/index.html](https://docs.nvidia.com/deploy/nvidia-smi/index.html)
 
 [2] NVIDIA. NVML API Reference Guide (R550): NvmlClocksEventReasons (2024) [https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)
 
@@ -271,7 +271,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 
 [5] NVIDIA. NVIDIA DCGM Documentation: Health Monitoring (2026) [https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/health-monitoring.html](https://docs.nvidia.com/datacenter/dcgm/latest/learn/modules/health-monitoring.html)
 
-[6] NVIDIA. NVIDIA Health Validation Reference: GPU Checks (gpu_power_limit, gpu_power_state, gpu_sensor_throttle) (2026) [https://docs.nvidia.com/health-validation/reference/checks/gpu](https://docs.nvidia.com/health-validation/reference/checks/gpu)
+[6] NVIDIA. NVIDIA Health Validation Reference: GPU Checks (gpu_power_limit, gpu_performance_state, gpu_sensor_throttle) (2026) [https://docs.nvidia.com/health-validation/reference/checks/gpu](https://docs.nvidia.com/health-validation/reference/checks/gpu)
 
 [7] NVIDIA. NVIDIA A100 Tensor Core GPU Datasheet (2021) [https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf)
 

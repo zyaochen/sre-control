@@ -48,8 +48,8 @@
 <line x1="441.3" y1="407" x2="758.7" y2="407" stroke="#EFF0F1" stroke-width="1"/>
 <text x="441.3" y="431" font-size="14" fill="#646A73">高优均/低吞吐</text>
 <text x="758.7" y="431" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">97.2% / 92.0%</text>
-<text x="441.3" y="468.7" font-size="12" fill="#646A73">封顶后功率跌破 89 kW 立即解封，形成极限环抖</text>
-<text x="441.3" y="487.7" font-size="12" fill="#646A73">动并冲击 BMC</text>
+<text x="441.3" y="468.7" font-size="12" fill="#646A73">封顶后功率跌破 89 kW 立即解封，形成每秒跳变</text>
+<text x="441.3" y="487.7" font-size="12" fill="#646A73">的极限环抖动</text>
 <rect x="802.7" y="128" width="357.3" height="381" rx="12" fill="#F0FBEF" stroke="#C9CDD4" stroke-width="1.5" data-role="card"/>
 <rect x="814.7" y="127" width="333.3" height="3" rx="1.5" fill="#34C724" data-role="colorline"/>
 <circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>

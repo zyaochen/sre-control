@@ -9,10 +9,10 @@
 ## 导读 · 先给结论
 
 - **每个自动化机制都能拆成同一组要素**：Kubernetes 文档用恒温器解释控制器，设定温度是期望状态，室温是当前状态，恒温器靠开关设备把两者拉近[[1]](https://kubernetes.io/docs/concepts/architecture/controller/)。HPA、Envoy 异常摘除、TCP 拥塞控制都能按传感器、控制器、执行器、时延、死区与迟滞、限幅逐格对上。Jacobson 在 1988 年把拥塞避免拆成两部分：网络发出拥塞信号，端点按有无信号减少或增加负载[[2]](https://doi.org/10.1145/52324.52356)。
-- **时延决定增益的上限**：在离散模型 $`e_{k+1} = e_k - K e_{k-d}`$ 里，没有时延时增益上限是 2，时延 1 拍时是 1，2 拍时是 0.618，4 拍时是 0.347；时延 1 拍以上时大致等于 $`\pi/(2d+1)`$。HPA 扩容链路按最坏情况相加约 115 s，其中 HPA 同步周期 15 s 是默认值[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，指标采集周期 15 s 是 metrics-server 官方部署清单里的设置（程序自身的 `--metric-resolution` 默认 60 s）[[3]](https://github.com/kubernetes-sigs/metrics-server)[[24]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/cmd/metrics-server/app/options/options.go)[[25]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/manifests/base/deployment.yaml)，折合约 7.7 个同步周期。
+- **时延决定增益的上限**：在离散模型 $`e_{k+1} = e_k - K e_{k-d}`$ 里，没有时延时增益上限是 2，时延 1 拍时是 1，2 拍时是 0.618，4 拍时是 0.347；时延 1 拍以上时大致等于 $`\pi/(2d+1)`$。HPA 扩容链路按最坏情况相加约 115 s（其中调度与拉镜像 30 s、应用启动 45 s 是示意值），HPA 同步周期 15 s 是默认值[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，指标采集周期 15 s 是 metrics-server 官方部署清单里的设置（程序自身的 `--metric-resolution` 默认 60 s）[[3]](https://github.com/kubernetes-sigs/metrics-server)[[24]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/cmd/metrics-server/app/options/options.go)[[25]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/manifests/base/deployment.yaml)，折合约 7.7 个同步周期。
 - **控制器要把在途的动作算进去**：一个比值规则如果用晚一个周期的指标，副本数会按 10、20、40、40、20、10 循环，周期 6 拍即 90 s。HPA 在扩容时把未就绪 Pod 按 0% 用量计算，缩容时取过去 300 s 内的最高建议[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，这两条规则正好补偿了这种时延。
 - **死区和迟滞的宽度按噪声来定**：HPA 默认容忍度 0.1，比值落在 0.9 到 1.1 之间不动作[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。示意噪声下，死区从 0 放到 0.1，噪声触发的动作从每小时 240 次降到 10.9 次。HAProxy 默认连续 3 次失败判死、2 次成功判活、检查间隔 2000 ms[[5]](https://docs.haproxy.org/3.2/configuration.html)，在 10% 的误报率下误摘约每小时 1.6 次，代价是真故障要 6 s 才被摘除。
-- **公开事故里坏的是回路**：Slack 2021-01-04 的网络丢包让线程等待、CPU 下降，自动扩缩先缩容，又在 7:01 到 7:15 之间尝试加 1,200 台服务器，结果把负责装机的 provision-service 压垮[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。GitHub 2018-10-21 一次 43 秒的连接中断让 Orchestrator 把主库切到美国西海岸，服务降级 24 小时 11 分钟[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
+- **公开事故里坏的是回路**：Slack 2021-01-04 的网络丢包让线程等待、CPU 下降，自动扩缩先缩容，又在太平洋时间 7:01 到 7:15 之间尝试加 1,200 台服务器，结果把负责装机的 provision-service 压垮[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。GitHub 2018-10-21 一次 43 秒的连接中断让 Orchestrator 把主库切到美国西海岸，服务降级 24 小时 11 分钟[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
 
 本篇是全书的词汇表。四个维度在这里第一次出现：信号与时延对应第 2 章，增益与稳定对应第 2 章的离散模型和第 3 章的增益，执行与爆炸半径对应第 3 章的限幅与速率限制，护栏与回退对应第 3 章的人工开关和第 4 章的死区与迟滞。后续各篇直接使用这里的七个词：传感器、控制器、执行器、时延、增益、死区、迟滞。
 
@@ -161,7 +161,7 @@ Jacobson 讨论过拥塞窗口该怎么增长[[2]](https://doi.org/10.1145/52324
 限幅给每次动作设一个上界，控制器算出再大的值也不执行超出的部分：
 
 - HPA 的默认扩容策略是每 15 s 最多增加 4 个 Pod 或当前数量的 100%，取较大者；缩容默认每 15 s 最多减少 100%，但先受 300 s 稳定窗口约束[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。从 2 个副本出发，15 s、30 s、45 s、60 s 后最多分别到 6、12、24、48 个。策略里的 `periodSeconds` 是回看窗口，最长 1800 s；`selectPolicy` 设为 `Disabled` 可以完全关闭某个方向的扩缩[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
-- Envoy 的 `max_ejection_percent` 默认 10%，被摘主机达到这个比例后，新判定的异常主机不再被摘除[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。负载均衡层还有一个更粗的护栏：可用主机比例低于 panic 阈值（默认 50%）时，Envoy 不再理会健康状态，在全部主机之间均衡，或者不路由到任何主机，目的是避免主机故障随负载上升在整个集群里级联[[19]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)。Slack 那次事故里，到 9:15 web 层已有足够可用的主机，但负载均衡层的健康检查失败率仍然极高，负载均衡器的 panic 模式让请求分散到所有实例上，加上重试和熔断，服务恢复到降级但可用[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
+- Envoy 的 `max_ejection_percent` 默认 10%，被摘主机达到这个比例后，新判定的异常主机不再被摘除[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。负载均衡层还有一个更粗的护栏：可用主机比例低于 panic 阈值（默认 50%）时，Envoy 不再理会健康状态，在全部主机之间均衡，或者不路由到任何主机，目的是避免主机故障随负载上升在整个集群里级联[[19]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)。Slack 那次事故里，到太平洋时间 9:15 web 层已有足够可用的主机，但负载均衡层的健康检查失败率仍然极高，负载均衡器的 panic 模式让请求分散到所有实例上，加上重试和熔断，服务恢复到降级但可用[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
 - TCP 的慢启动阈值有下限 2 个 SMSS[[14]](https://www.rfc-editor.org/rfc/rfc5681)，窗口不会因为连续丢包被压到零。
 
 ![默认扩容策略下，2 个副本 60 秒最多到 48 个](assets/01-feedback-loop-anatomy/fig-06.svg)
@@ -216,7 +216,7 @@ Kubernetes 探针的默认值是不对称的：连续失败 3 次、周期 10 s�
 
 ![失败门槛从 1 次提到 3 次，误摘从每小时 146 次降到 1.6 次](assets/01-feedback-loop-anatomy/fig-08.svg)
 
-门槛为 1 时，每小时误摘约 146 次，近似公式给出 162 次，差别来自实例被摘期间不再累计误报。门槛 2 时约 15.9 次，门槛 3（HAProxy 默认）约 1.6 次，门槛 5 时约 0.015 次，平均 67 小时一次。对应地，一台真正死掉的服务器被摘除所需的时间从 2 s 增加到 4 s、6 s、10 s。每多一次门槛，误摘降一个数量级（因为 $`p = 0.1`$），发现时延只增加一个检查间隔。
+门槛为 1 时，每小时误摘约 146 次，近似公式给出 162 次，差别来自实例被摘期间不再累计误报。门槛 2 时约 16 次，门槛 3（HAProxy 默认）约 1.6 次，门槛 5 时约 0.016 次，平均约 62 小时一次。对应地，一台真正死掉的服务器被摘除所需的时间从 2 s 增加到 4 s、6 s、10 s。每多一次门槛，误摘降一个数量级（因为 $`p = 0.1`$），发现时延只增加一个检查间隔。
 
 这类取舍可以写成一条规则：迟滞的驻留时间要长于常见瞬态的持续时间，短于故障造成显著损失所需的时间。检查间隔、失败门槛、恢复门槛三个数，在系统里通常是三处不同的配置，排查抖动时要一起看。动作越难撤销，驻留时间越要长，第 5.2 节的 GitHub 事故是反例：一个 43 秒的瞬态触发了一个几乎无法回退的动作。
 
@@ -226,7 +226,7 @@ Kubernetes 探针的默认值是不对称的：连续失败 3 次、周期 10 s�
 
 ### 5.1 【公开事故】Slack 2021-01-04：CPU 下降触发缩容，扩容又压垮执行链路（简述）
 
-网络丢包让 web 层线程等待、CPU 利用率下降，按 CPU 扩缩的控制器先缩容；线程利用率随后上升，7:01 到 7:15 之间系统尝试给 web 层加 1,200 台服务器，负责配置新实例的 provision-service 在同一张退化的网络上撞到 Linux 打开文件数上限和一项 AWS 配额，大量未完成配置的实例把自动扩缩组占到上限[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。按回路要素读，扰动是网络丢包，CPU 这个传感器的读数方向与负载压力相反，执行链路的容量接不住控制器下发的动作；完整经过、时间线与整改项见 [CTL-02](./02-queueing-for-controllers.md) 第 5.1 节。
+网络丢包让 web 层线程等待、CPU 利用率下降，按 CPU 扩缩的控制器先缩容；线程利用率随后上升，太平洋时间 7:01 到 7:15 之间系统尝试给 web 层加 1,200 台服务器，负责配置新实例的 provision-service 在同一张退化的网络上撞到 Linux 打开文件数上限和一项 AWS 配额，大量未完成配置的实例把自动扩缩组占到上限[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。按回路要素读，扰动是网络丢包，CPU 这个传感器的读数方向与负载压力相反，执行链路的容量接不住控制器下发的动作；完整经过、时间线与整改项见 [CTL-02](./02-queueing-for-controllers.md) 第 5.1 节。
 
 ### 5.2 【公开事故】GitHub 2018-10-21：43 秒的分区触发跨区域切主
 
@@ -234,7 +234,7 @@ GitHub 的复盘由 Jason Warner 发布[[7]](https://github.blog/news-insights/c
 
 GitHub 用 Orchestrator 管理 MySQL 集群拓扑和自动故障转移，它基于 Raft 达成共识。网络分区期间，原本在主数据中心活跃的 Orchestrator 按 Raft 进入领导者退选；美国西海岸数据中心与美国东海岸公有云中的 Orchestrator 节点组成了多数派，开始把集群的写入切到西海岸。连接恢复后，应用层立即把写流量导向西海岸的新主库[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。东海岸的数据库里有一小段写入没有复制到西海岸，两边都有对方没有的写入，主库无法安全地切回东海岸。到 23:02，工程师确认大量数据库集群的拓扑处于意外状态。之后的恢复包括从备份恢复、同步两地副本、回到原拓扑、处理积压任务；恢复阶段积压了超过 500 万个 webhook 事件和 8 万个 Pages 构建[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
 
-对照回路要素：传感器是 Orchestrator 节点之间以及与数据库之间的连通性，扰动是 43 秒的网络分区；控制器按配置正确地做了决定，复盘原文写的是 Orchestrator 的动作符合配置，尽管应用层无法支持这种拓扑变化[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)；执行器是跨区域提升主库，这个动作一旦让新写入落地就难以撤销。复盘没有给出 Orchestrator 的检测阈值和用时，所以无法判断驻留时间设了多长；能确定的是，从中断到恢复的 43 秒里，一个几乎不可逆的动作已经完成。降级时长是扰动时长的约 2,025 倍。
+对照回路要素：传感器是 Orchestrator 节点之间以及与数据库之间的连通性，扰动是 43 秒的网络分区；控制器按配置正确地做了决定，复盘原文写的是 Orchestrator 的动作符合配置，尽管应用层无法支持这种拓扑变化[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)；执行器是跨区域提升主库，这个动作一旦让新写入落地就难以撤销。复盘没有给出 Orchestrator 的检测阈值和用时，所以无法判断驻留时间设了多长；能确定的是，切主在 43 秒的中断期间就已开始，连接一恢复，应用层立即把写流量导向西海岸的新主库，一个几乎不可逆的动作就此落地。降级时长是扰动时长的约 2,025 倍。
 
 GitHub 的第一条改进项是调整 Orchestrator 配置，禁止跨区域边界提升主库；复盘的说法是区域内的领导者选举通常是安全的，突然引入的跨国时延是这次事故的一个主要促成因素，这是此前没有见过这种规模内部网络分区时的涌现行为[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。这条改进没有改传感器，也没有改阈值，它缩小了执行器的动作范围。用第 4 章的语言说，动作越难撤销，越需要更长的驻留时间或更窄的动作范围；这里选择的是后者。
 

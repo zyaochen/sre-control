@@ -31,7 +31,7 @@
 <text x="571.2" y="333.6" font-size="13" fill="#245BDB" font-weight="bold">13:43</text>
 <text x="571.2" y="361.1" font-size="16" fill="#1F2329" font-weight="bold">上游收紧创建限流</text>
 <text x="571.2" y="382.6" font-size="13" fill="#646A73">压低同步器生成速率并重启</text>
-<text x="571.2" y="402.6" font-size="13" fill="#646A73">Holster 池化连接恢复可用</text>
+<text x="571.2" y="402.6" font-size="13" fill="#646A73">仍反复积压，仅部分实例恢复</text>
 <line x1="880" y1="269" x2="880" y2="249" stroke="#C9CDD4" stroke-width="1.5" stroke-dasharray="6 4"/>
 <rect x="741.9" y="128" width="276.2" height="121" rx="12" fill="#FFFFFF" stroke="#8EE085" stroke-width="1" data-role="milestone"/>
 <circle cx="880" cy="277" r="7" fill="#34C724" stroke="#FFFFFF" stroke-width="2"/>
