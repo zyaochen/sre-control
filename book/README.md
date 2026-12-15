@@ -85,6 +85,9 @@
 | WAF 规则的正则引擎、灰度与熔断 | CTL-13、CTL-16 从推送回路和开关的角度讲同几起事故 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-17 |
 | 遥测数学、PromQL 窗口与规则评估延迟、变更事件接入与对照窗口检验 | CTL-02、CTL-09 只算窗口带来的信号年龄；CTL-15 讲判定的功效、序贯检验与偷看问题 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-01、OBS-09、OBS-16 |
 | 配电层级、断路器跳闸曲线、机柜功率预算、高密液冷、柴发带载、硬件故障统计与固件管理 | CTL-17、CTL-18、CTL-19 只讲封顶、降频与作业级控制器 | 姊妹书 [SRE-Facility](https://zyaochen.github.io/sre-facility/) FAC-02、FAC-03、FAC-07、FAC-16、FAC-17、FAC-18 |
+| GPU 算力池化、万卡训练编排、在线推理显存与 PD 分离、模型网关与 Agent 防失控 | CTL-18、CTL-19 只讲热限频与步级作业控制环，AI 平台全栈运维外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
+| JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与活体取证 | CTL-05–08 聚焦跨服务自适应并发与熔断控制器，单进程内部运行时外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
+| IaC 状态切分与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 | CTL-13–16 只讲推送与发布控制回路，底层平台工程与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 
 ## 限制
 
