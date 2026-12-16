@@ -1,20 +1,18 @@
 # CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速
 
-> **一句话**：Kubernetes 控制面是一组反馈回路的公共执行器，成千上万个 Informer 和控制器通过同一组 API Server 读写状态。它过载时，最先坏掉的往往是客户端与服务端之间的流控：断线后的重新 LIST 把内存放大约 5 倍，同时失败的客户端在同一个抖动窗口里重试，APF 按席位排队却拦不住内存，客户端令牌桶又把恢复拖成几十分钟。
+> Kubernetes 控制面是众多反馈回路的公共执行器，成千上万个 Informer 与控制器共享同一组 API Server。一台实例重启牵连其余两台在低 CPU 下 OOM、APF 仍有余席但内存见底、故障恢复后控制器积压半小时追不平、运维删除肇事 DaemonSet 时 `kubectl` 拿不到席位，根源都在断线重列引发的约 5 倍内存放大、同步重试、APF 仅按席位排队以及客户端令牌桶限速。
 >
-> 🎯 **这篇文档解决什么问题**：线上常见四个反直觉现象。一台 API Server 重启后，另外两台跟着 OOM，CPU 却并不高；APF 开着，`workload-low` 还剩一半席位，内存已经见底；集群恢复后，自研控制器要半小时以上才追平积压，加 worker 没有用；运维想删掉肇事的 DaemonSet，`kubectl` 自己也拿不到席位。
->
-> 使用方式：第 1 章讲 List-Watch 怎样续接、何时退回全量 LIST；第 2 章算重新 LIST 的内存和同步重试；第 3 章拆 APF 的席位、队列和拒绝；第 4 章讲客户端 QPS、工作队列和并发度；第 5 章是三起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月，源码行为以 Kubernetes v1.37.0 与 client-go v0.37.0 为准。
+> 公开资料核对于 2026 年 12 月，源码行为以 Kubernetes v1.37.0 与 client-go v0.37.0 为准。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **Watch 断开后先原地续接，历史过期才退回 LIST**：API Server 默认保留约 5 分钟的变更历史，更早的 `resourceVersion` 返回 `410 Gone` [[1]](https://kubernetes.io/docs/reference/using-api/api-concepts/)，Reflector 这时才重新 LIST [[2]](https://github.com/kubernetes/client-go/blob/v0.37.0/tools/cache/reflector.go)。退避从 0.8 s 起翻倍、抖动系数 1.0，同时失败的 5,000 个客户端第一轮挤在 [0.8, 1.6) s 里，到达率 6,250 req/s；退到 30 s 上限后才降到 166.7 req/s。
-- **重新 LIST 先打穿的是内存**：一次 LIST 的临时内存约为响应体积的 5 倍，APF 和 Go 的垃圾回收都挡不住 [[3]](https://github.com/kubernetes/enhancements/blob/master/keps/sig-api-machinery/3157-watch-list/README.md)。400 MiB 的集合有 100 个客户端同时全量重列，需要 195.31 GiB；流式 WatchList 每路约 2 MiB。官方测试里开启流式后 API Server 内存约 2 GB，关闭时约 20 GB [[4]](https://kubernetes.io/blog/2024/12/17/kube-apiserver-api-streaming/)。
-- **APF 分的是并发席位，内存只能间接限住**：默认 400 + 200 = 600 席按份额向上取整分给 7 个受限优先级，合计 602 席；`workload-low` 名义 245 席，借出后下限 24 席 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[6]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_controller.go)。1.34 起 LIST 按字节估席 [[7]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/request/list_work_estimator.go)，`workload-low` 里一个大 LIST 最多占 37 席，走 etcd 的 400 MiB 大 LIST 并发从 24 个降到 6 个（走 watch cache 时两种算法都是 10 席），内存上限从 46.88 GiB 降到 11.72 GiB，5,000 次重列的排空时间则从 416.7 s 拉长到 1666.7 s。
+- **重新 LIST 先耗尽的是内存**：一次 LIST 的临时内存约为响应体积的 5 倍，APF 和 Go 的垃圾回收都挡不住 [[3]](https://github.com/kubernetes/enhancements/blob/master/keps/sig-api-machinery/3157-watch-list/README.md)。400 MiB 的集合有 100 个客户端同时全量重列，需要 195.31 GiB；流式 WatchList 每路约 2 MiB。官方测试里开启流式后 API Server 内存约 2 GB，关闭时约 20 GB [[4]](https://kubernetes.io/blog/2024/12/17/kube-apiserver-api-streaming/)。
+- **APF 分的是并发席位，内存只能间接限住**：默认 400 + 200 = 600 席按份额向上取整分给 7 个受限优先级，合计 602 席；`workload-low` 名义 245 席，借出后下限 24 席 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[6]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_controller.go)。1.34 起 LIST 按字节估席 [[7]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/request/list_work_estimator.go)，`workload-low` 里一个大 LIST 最多占 37 席，走 etcd 的 400 MiB 大 LIST 并发从 24 个降到 6 个（走 watch cache 时两种算法都是 10 席）。对应地，内存上限从 46.88 GiB 降到 11.72 GiB，5,000 次重列的排空时间则从 416.7 s 拉长到 1666.7 s。
 - **洗牌分片隔离少数吵闹流，挡不住一群**：128 个队列、每流抽 6 个时，1 个吵闹流占满一个小流全部队列的概率是 1/5,423,611,200，16 个时是 2.21%，64 个时是 75.18%。同一个 ServiceAccount 的所有 Pod 默认算一个流 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go)。
 - **客户端限速按进程计，恢复时间由最慢的一层决定**：client-go 默认 5 QPS、Burst 10 [[8]](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/config.go)，kube-controller-manager 是 20 / 30 [[9]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)，controller-runtime 从 v0.21.0 起默认不限 [[10]](https://github.com/kubernetes-sigs/controller-runtime/releases/tag/v0.21.0)。排空 10,000 个键（每键 2 次 API 调用）三种配置分别要 3998.0 s、998.5 s 和 100.0 s；工作队列的全局重试桶把 5,000 个同时失败的键摊到 490.0 s 里 [[11]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)。
 
-本篇在全书四个维度上的落点：信号与时延，是 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定，是 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后会不会自激；执行与爆炸半径，是一次 LIST 占多少席位和内存；护栏与回退，是豁免级、watch cache 初始化期间的 429，以及控制面锁死时谁还能进来。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。etcd 本身见 [DATA-08](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)，本篇只讲 API Server 与客户端这一层的流控。
+按全书四个控制维度看，信号与时延对应 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定对应 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后的稳定性。执行与爆炸半径对应一次 LIST 占用的席位与内存；边界与回退对应豁免级、watch cache 初始化期间的 429，以及控制面锁死时的应急入口。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。etcd 本身见 [DATA-08](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)，此处聚焦 API Server 与客户端这一层的流控。
 
 ![客户端三道闸与服务端 APF 串成一条反馈回路](assets/11-k8s-control-plane-overload/fig-01.svg)
 
@@ -62,7 +60,7 @@ Reflector 的 `resyncPeriod` 常被误当成「定期重新拉取」。它只是
 
 ## 第 2 章 · 重新 LIST 风暴：内存放大、同步重试与自激
 
-重新 LIST 风暴可以写成一条正反馈：一台 API Server 失效，它上面的 watch 全部断开，客户端连到其他实例；部分客户端版本过期而重新 LIST；LIST 的临时内存把下一台实例推向 OOM；它的 watch 又全部断开。这一章先算单次 LIST 的内存，再算同步重试的到达率，最后列出服务端这几年补上的几道护栏。
+重新 LIST 风暴可以写成一条正反馈：一台 API Server 失效，它上面的 watch 全部断开，客户端连到其他实例；部分客户端版本过期而重新 LIST；LIST 的临时内存把下一台实例推向 OOM；它的 watch 又全部断开。拆解这条环路需要量化单次 LIST 的内存与同步重试的到达率，再对照服务端近年补上的防线。
 
 ### 2.1 为什么先坏的是内存
 
@@ -113,7 +111,7 @@ $$
 
 ![重新 LIST 的内存峰值能把自己再触发一次](assets/11-k8s-control-plane-overload/fig-04.svg)
 
-### 2.4 服务端这几年补上的护栏
+### 2.4 服务端近年补上的防线
 
 打断这条环有三个位置：减少重新 LIST 的客户端，降低每次 LIST 的内存，在 API Server 没准备好时拒绝昂贵请求。下表按官方特性开关页整理 [[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/) [[21]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates-removed/)：
 
@@ -147,7 +145,7 @@ APF 是 API Server 入口处的准入控制器。它的执行器有三档：立�
 
 各优先级可以把一部分席位借给忙的优先级，名义席位减去可借出部分是动态上限的下限 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`workload-low` 可借出 90%，下限 24 席；`leader-election` 可借出 0%，25 席始终保底；`node-high` 和 `system` 的名义席位是 98 和 74，下限是 73 和 50。默认配置没设借入上限，源码这时把可借入数设为服务器总并发 [[6]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_controller.go)。这是一个按近期需求周期调整的控制器，1.25 及以前没有。
 
-默认 FlowSchema 的分法 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`system:masters` 进豁免级；节点心跳进 `node-high`，kubelet 其他请求进 `system`；内置控制器的选主进 `leader-election`；kube-controller-manager、kube-scheduler 和 kube-system 的 ServiceAccount 进 `workload-high`；其余 ServiceAccount 进 `workload-low`；剩下的进 `global-default`；兜底的 `catch-all` 13 席、不排队。选主单独隔离的理由是：选主失败会让控制器重启，新控制器同步 Informer 又带来更贵的流量。
+默认 FlowSchema 的分法如下 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`system:masters` 进豁免级；节点心跳进 `node-high`，kubelet 其他请求进 `system`；内置控制器的选主进 `leader-election`。同时，kube-controller-manager、kube-scheduler 和 kube-system 的 ServiceAccount 进 `workload-high`；其余 ServiceAccount 进 `workload-low`；剩下的进 `global-default`；兜底的 `catch-all` 13 席、不排队。选主单独隔离的理由是：选主失败会让控制器重启，新控制器同步 Informer 又带来更贵的流量。
 
 ### 3.2 一个请求占几个席位、占多久
 
@@ -241,7 +239,7 @@ $$
 
 ### 5.1 【公开事故】OpenAI 2024-12-11：控制面被压垮，删除肇事服务也要经过它
 
-OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务（复盘正文写部署于太平洋时间 15:12，时间线写变更在 14:51 到 15:20 推到所有集群）。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
+OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务，复盘正文记录部署时间为太平洋时间 15:12，时间线则显示变更于 14:51 到 15:20 推送至所有集群。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
 
 从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 [SRE-23](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 的复盘 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
@@ -259,7 +257,7 @@ Pinterest 在 2021 年的工程博客里回顾了 2020 年的两次控制面故�
 
 Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（超过 200 个节点）的故障 [[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)：Cilium 的 Pod 大量发 LIST 请求，API Server 内存最高到 50 GB，一台耗尽崩溃后请求转到另一台，再崩一次，生产环境实际不可用。临时止血是把控制面节点从 8 核 16 GB 扩到 16 核 64 GB，第一次扩容不够，又扩了一次才稳定。
 
-根治手段是 APF。他们为 Cilium 的 ServiceAccount 组建了一个 FlowSchema，只匹配 `cilium.io` API 组的 `list` 动词、按用户区分，指向一个新的 PriorityLevelConfiguration：份额 5，16 个队列，手牌 4，队列长度 50，超限排队 [[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)。之后重启 Cilium 代理不再引起明显的内存变化，控制面节点恢复了原来的规格。用 3.1 节的算法复算：默认 245 份加上 5 份是 250 份，新优先级的名义席位是 $`\lceil 600 \times 5 / 250 \rceil = 12`$；单个流最多排 4 × 50 = 200 个请求。其他优先级都忙时，Cilium 的 LIST 只能在这 12 席里排队，同时跑的大 LIST 有了上限，内存峰值随之受限，排不上队的变成 429 交给客户端退避；按 1.26 起的借用机制，其他级空闲时它还能借到席位；Palark 的清单用的是 `flowcontrol.apiserver.k8s.io/v1beta1`（1.26 起不再提供），当时的集群还没有借用。代价是 Cilium 同步变慢，网络策略随之滞后，这一点要另行监控。
+根治手段是 APF。他们为 Cilium 的 ServiceAccount 组建了一个 FlowSchema，只匹配 `cilium.io` API 组的 `list` 动词、按用户区分，指向一个新的 PriorityLevelConfiguration：份额 5，16 个队列，手牌 4，队列长度 50，超限排队 [[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)。之后重启 Cilium 代理不再引起明显的内存变化，控制面节点恢复了原来的规格。用 3.1 节的算法复算：默认 245 份加上 5 份是 250 份，新优先级的名义席位是 $`\lceil 600 \times 5 / 250 \rceil = 12`$；单个流最多排 4 × 50 = 200 个请求。其他优先级都忙时，Cilium 的 LIST 只能在这 12 席里排队，同时跑的大 LIST 有了上限，内存峰值随之受限，排不上队的变成 429 交给客户端退避。按 1.26 起的借用机制，其他级空闲时它还能借到席位；Palark 的清单用的是 `flowcontrol.apiserver.k8s.io/v1beta1`（1.26 起不再提供），当时的集群还没有借用。代价是 Cilium 同步变慢，网络策略随之滞后，这一点要另行监控。
 
 ### 5.4 【示意】API Server 滚动升级后的重新 LIST 风暴
 
@@ -269,15 +267,15 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 16 个客户端同时进入全量 LIST，按 2.2 节的系数需要 31.25 GiB 临时内存，超过了某一台 API Server 的上限，它 OOM 重启，上面的 watch 又全部断开，这次退避计时器同时起跑，第一轮重试集中在 0.8 s 里。所有代理在 `workload-low` 里是同一个流，最多排 300 个请求，其余收到 429；`Retry-After` 与 Reflector 退避一起翻倍，重试要到 30 到 60 s 的区间才稳定。如果 5,000 个代理都要重新 LIST，按 10 席一个、每个 2 s，这一级同时只能跑 24 个、每秒完成 12 个，全部重新同步要 416.7 s 以上，这期间代理看到的都是断线前的数据。
 
-打断这条环的办法：升级 etcd 让一致读走缓存；在 1.34 及以上版本保持 `WatchList` 与流式编码开启，代理改用支持 `WatchListClient` 的 client-go，单路内存降到约 2 MiB；给代理单独的 FlowSchema 和优先级，席位按内存预算倒推；升级时等新实例 `/readyz` 就绪后再摘下一台；能用字段选择器只取本节点对象的，就不整包拉取。
+打断这条环的办法包括：升级 etcd 让一致读走缓存；在 1.34 及以上版本保持 `WatchList` 与流式编码开启，代理改用支持 `WatchListClient` 的 client-go，单路内存降到约 2 MiB。同时，给代理单独配置 FlowSchema 和优先级，席位按内存预算倒推；升级时等新实例 `/readyz` 就绪后再摘下一台；能用字段选择器只取本节点对象的，就不整包拉取。
 
 ## 第 6 章 · Runbook：控制面过载时逐项检查
 
 - [ ] **确认是不是 APF 在拒绝**：`kubectl get --raw /metrics | grep apiserver_flowcontrol_rejected_requests_total`，按 `priority_level` 和 `reason` 看增量 [[28]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。只有一个优先级在拒绝，查该级的客户端；多个优先级同时拒绝而请求量没有明显变化，按 3.2 节转查 API Server 和 etcd 的耗时 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。
 - [ ] **看排队和等待**：`apiserver_flowcontrol_current_inqueue_requests` 与 `apiserver_flowcontrol_request_wait_duration_seconds` 的 p99 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。等待超过 1 s 且持续上升，该级席位已长期满载；`apiserver_request_duration_seconds` 对照官方 SLO：单对象调用 p99 ≤ 1 s，命名空间或集群范围的只读调用 p99 ≤ 30 s（按集群·天）[[31]](https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md)。
 - [ ] **定位占席的流**：`kubectl get --raw /debug/api_priority_and_fairness/dump_priority_levels`，再用 `dump_queues` 和 `dump_requests?includeRequestDetails=1` 找到排队最多的流和用户 [[32]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
-- [ ] **确认某个请求落在哪一级**：`kubectl get pods -v=8` 看响应头 `X-Kubernetes-PF-FlowSchema-UID` 和 `X-Kubernetes-PF-PriorityLevel-UID`，再用 `kubectl get flowschemas -o custom-columns=uid:{metadata.uid},name:{metadata.name}` 对照名称 [[32]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
-- [ ] **识别重新 LIST 风暴**：`rate(apiserver_request_total{verb="LIST"}[1m])` 相对平时超过 10 倍，同时 `apiserver_longrunning_requests{verb="WATCH"}` 下跌，即有大批 watch 断开后在重新 LIST。`apiserver_storage_list_total{storage="etcd"}` 上升说明 LIST 穿透到了 etcd（1.37 起这个指标同时统计 watch cache 提供的 LIST，用 `storage` 标签区分）。
+- [ ] **确认某个请求落在哪一级**：用 `kubectl get pods -v=8` 看响应头 `X-Kubernetes-PF-FlowSchema-UID` 和 `X-Kubernetes-PF-PriorityLevel-UID`。再用 `kubectl get flowschemas -o custom-columns=uid:{metadata.uid},name:{metadata.name}` 对照名称 [[32]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
+- [ ] **识别重新 LIST 风暴**：`rate(apiserver_request_total{verb="LIST"}[1m])` 相对平时超过 10 倍，同时 `apiserver_longrunning_requests{verb="WATCH"}` 下跌，即有大批 watch 断开后在重新 LIST。`apiserver_storage_list_total{storage="etcd"}` 上升说明 LIST 穿透到了 etcd；1.37 起这个指标同时统计 watch cache 提供的 LIST，需用 `storage` 标签区分。
 - [ ] **看内存而不只看 CPU**：API Server 内存几十秒内涨幅超过上限的 30% 而 CPU 不高，按内存问题处理，扩容优先加内存，APF 对内存的保护有限 [[4]](https://kubernetes.io/blog/2024/12/17/kube-apiserver-api-streaming/)。
 - [ ] **核对特性开关**：按 2.4 节表格确认 API Server 版本与各开关状态 [[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)；etcd 低于 v3.4.31 / v3.5.13 时一致读会退回 etcd [[13]](https://kubernetes.io/blog/2024/08/15/consistent-read-from-cache-beta/)。
 - [ ] **检查 watch cache 初始化**：`apiserver_watch_cache_initializations_total` 在故障窗口内增加，说明有实例重建了缓存，这段时间内的 WATCH 与不分页 LIST 会收到 429 [[1]](https://kubernetes.io/docs/reference/using-api/api-concepts/)。
@@ -288,13 +286,13 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 ## 延伸阅读
 
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：席位数、到达率与服务时间的关系。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：重新 LIST 风暴为何在触发消失后还能自我维持。
-- 📎 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：429 重试与 `Retry-After` 的放大算术。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：协调循环的热循环、选主与级联驱逐。
-- 📎 [DATA-08｜共识与协调｜元数据控制面高可用：etcd BoltDB 配额锁死、碎片压缩、Watch 内存风暴与 ZooKeeper 会话闪断](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)：etcd 一侧的配额、压缩与 watch 实现。
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与声明式的运维方法论。
-- 📎 [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：OpenAI 2024-12-11 事故的完整经过。
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：席位数、到达率与服务时间的关系。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：重新 LIST 风暴为何在触发消失后还能自我维持。
+- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：429 重试与 `Retry-After` 的放大算术。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：协调循环的热循环、选主与级联驱逐。
+- [DATA-08｜共识与协调｜元数据控制面高可用：etcd BoltDB 配额锁死、碎片压缩、Watch 内存风暴与 ZooKeeper 会话闪断](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)：etcd 一侧的配额、压缩与 watch 实现。
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与声明式的运维方法论。
+- [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：OpenAI 2024-12-11 事故的完整经过。
 
 ## 参考文献
 

@@ -1,20 +1,16 @@
 # CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞
 
-> **一句话**：全局切流是一条时延以分钟计、执行器一次动一整个区域的控制回路：健康检查和错误率是传感器，自动规则或值班人员是控制器，DNS 权重、Anycast 通告、边缘权重和 GSLB 容量系数是执行器，被控对象是目标区的缓存、连接和容量。它出事有四种方式：切得太猛，冷缓存和建连成本一起倒进目标区；执行时延和长尾没算进去，以为切完了其实没切完；健康信号翻转，执行器跟着来回切；切回时一步到位，把刚恢复的区再压垮一次。设计上要守住四个数：每步步长按目标区的回源余量算，步间观察窗口长于执行时延，切回门槛高于切走门槛并带驻留时间，自动摘除有比例上限。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。DNS 权重改完、TTL 也过了，旧区仍有一成流量；目标区 CPU 只有一半，一次切过去 30% 流量它的数据库就被打满；故障区恢复后切回，偏偏在切回那几分钟出第二次故障；健康检查本身出问题时，自动故障转移在好坏之间来回翻转，把健康的容量也摘掉。
->
-> 使用方式：第 1 章把切流拆成传感、决策、执行三段，算执行时延和长尾；第 2 章算切流速率：步长、观察窗口和目标区余量；第 3 章算冷缓存、建连惊群和冷实例三种冷启动；第 4 章讲切回的迟滞、阻尼、摘除上限和容量检查；第 5 章读三起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 全局切流是一条时延以分钟计、执行器一次动一整个区域的控制回路：健康检查和错误率是传感器，自动规则或值班人员是控制器，DNS 权重、Anycast 通告、边缘权重和 GSLB 容量系数是执行器，被控对象是目标区的缓存、连接和容量。设计上需要守住四个数：每步步长按目标区回源余量算，步间观察窗口长于执行时延，切回门槛高于切走门槛并带驻留时间，自动摘除设比例上限。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **执行时延要按四段相加，最慢的一段常常在目标区**：Netflix 在 2018 年拆过自己旧的区域切换流程，约 50 分钟里，决定要不要切 5 分钟，申请资源 3–5 分钟，服务启动 25 分钟，分批代理流量 10 分钟以上，DNS 切换 5 分钟[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。Route 53 的健康检查默认连续 3 次失败才改状态，按 30 s 间隔算，光检测就要 90 s[[2]](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover-determining-health-of-endpoints.html)。
 - **切流速率受目标区的冷缓存限制，切回比切走慢得多**：Facebook 的 Maelstrom 把网页流量从一个数据中心切走约 10 分钟，切回要 50 分钟，原因是要避免冷缓存让后端过载[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)；Taiji 每 5 分钟最多把一个数据中心的利用率抬高 0.04，让下游缓存有时间预热[[4]](https://doi.org/10.1145/3341301.3359655)。本文示意模型里，一次把 50,000 req/s 冷流量切进目标区，数据库回源峰值到容量的 3.43 倍；按命中率反馈放量，峰值不超过 0.9 倍，代价是 55 分钟才切完。
 - **惊群来自同步：重连、重试和会话重建挤在同一秒**：Maelstrom 切粘滞会话流量时要给作业重启限速，避免会话建立的惊群[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)；Facebook 2021 年那次故障里，Cloudflare 看到 1.1.1.1 上的请求激增，并写道全球的 DNS 解析器要处理比平时多 30 倍的查询[[5]](https://blog.cloudflare.com/october-2021-facebook-outage/)。示意算例里 200 万条连接在 1 s 内重连，是目标区建连能力的 50 倍，摊到 60 s 的抖动窗口里才降到 0.83 倍。
 - **切回需要迟滞、阻尼和上限**：ALB 默认连续 2 次失败摘除、连续 5 次成功才加回[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)；GCP 的自动排空在健康比例低于 25% 时触发，要回到 35% 并保持 60 s 才恢复，而且只在可排空的候选后端占全部后端不到一半时才动作[[7]](https://cloud.google.com/load-balancing/docs/service-lb-policy)；Taiji 小于 1% 的调整不做，每次只走目标的 80%[[4]](https://doi.org/10.1145/3341301.3359655)。示意算例里，健康信号一半时间失败时，对称的 3/3 门槛（10 s 间隔）每小时切换 25.7 次，ALB 默认门槛（30 s 间隔）加 600 s 驻留降到 2.7 次。
-- **本篇读的公开事故里，出问题的多是切流控制器自身，而不是切得慢**：AWS 2025-10-20 的 NLB 健康检查好坏交替，节点被反复从 DNS 摘除又加回，最后触发可用区级的 DNS 故障转移，9:36 工程师关掉自动故障转移才止住，整改是给单个 NLB 能摘除的容量加速率控制[[8]](https://aws.amazon.com/message/101925/)；Azure Front Door 2025-10-29 的恢复先手工把流量放到少数健康边缘站点，1 小时 50 分钟后才交回自动调度[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
+- **本篇读的公开事故里，出问题的多是切流控制器自身，而不是切得慢**：AWS 2025-10-20 的 NLB 健康检查好坏交替，节点被反复从 DNS 摘除又加回，最后触发可用区级的 DNS 故障转移，9:36 工程师关掉自动故障转移才止住，整改是给单个 NLB 能摘除的容量加速率控制[[8]](https://aws.amazon.com/message/101925/)。Azure Front Door 2025-10-29 的恢复先手工把流量放到少数健康边缘站点，1 小时 50 分钟后才交回自动调度[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
 
-本篇在全书四个维度里的位置：执行与爆炸半径是主线，切流的执行器一次动一个区域，步长、速率和切回方式决定了它会不会把一处故障变成两处；信号与时延对应健康检查的检测时间、DNS 缓存和长连接造成的执行长尾；增益与稳定对应切回时的迟滞、死区和阻尼；护栏与回退对应摘除比例上限、全部不健康时的退路和切回前的容量检查。切流的机制（Anycast、GSLB、BGP）见 [NET-11](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)，切流的指挥流程和每层的生效时间见 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)，本篇只讲控制动态。
+本篇在全书四个维度里的位置：执行与爆炸半径是主线，切流的执行器一次动一个区域，步长、速率和切回方式决定了它会不会把一处故障变成两处；信号与时延对应健康检查的检测时间、DNS 缓存和长连接造成的执行长尾；增益与稳定对应切回时的迟滞、死区和阻尼；安全边界与回退对应摘除比例上限、全部不健康时的退路和切回前的容量检查。切流的机制（Anycast、GSLB、BGP）见 [NET-11](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)，切流的指挥流程和每层的生效时间见 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)，本篇只讲控制动态。文中公开资料核对于 2026 年 12 月。
 
 ![切流回路的时延以分钟计，执行器一次动一整个区域](assets/20-global-traffic-shift-control/fig-01.svg)
 
@@ -85,7 +81,7 @@ RFC 1035 把 TTL 定义为资源记录在被丢弃之前可以缓存的秒数[[1
 - Anycast 通告只有撤与不撤两个状态，撤掉以后流量去哪里由其他网络的路由决定，机制见 [NET-11](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)。
 - 边缘负载均衡的权重能精确按比例调：Maelstrom 用一个 0.0 到 1.0 之间的乘数改目标数据中心的边缘权重，流量几乎即时跟随乘数变化[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)。
 - GSLB 的容量系数：GCP 后端服务的容量系数取 0 表示完全排空，0.1 到 1.0 表示使用后端容量的比例[[17]](https://cloud.google.com/load-balancing/docs/backend-service)；默认的 `WATERFALL_BY_REGION` 算法里，离用户最近的区域的后端都到了配置的容量上限后，流量才溢出到下一个最近的区域[[7]](https://cloud.google.com/load-balancing/docs/service-lb-policy)。
-- Envoy 的优先级溢出是按健康比例自动执行的比例控制器：P0 的健康分数是健康主机比例乘以过量配置系数 1.4，上限 100，健康主机低于约 71.4% 才开始溢出；P0 健康 71% 时 99% 的流量留在 P0、1% 去 P1，健康 50% 时是 70% 对 30%；文档同时提醒，这套算法假设每个优先级都能承接 100% 乘以过量系数的流量，P0 有 10 台而 P1 只有 2 台时，这个假设大概不成立[[18]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)。
+- Envoy 的优先级溢出是按健康比例自动执行的比例控制器：P0 的健康分数是健康主机比例乘以过量配置系数 1.4，上限 100，健康主机低于约 71.4% 才开始溢出。P0 健康 71% 时 99% 的流量留在 P0、1% 去 P1，健康 50% 时是 70% 对 30%。文档同时提醒，这套算法假设每个优先级都能承接 100% 乘以过量系数的流量，P0 有 10 台而 P1 只有 2 台时，这个假设大概不成立[[18]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/priority)。
 
 比例式执行器在控制上更友好，它把一次大跳变拆成随健康度连续变化的小调整。全有或全无的执行器（撤路由、整条 DNS 记录摘除）只能靠控制器自己分步，或者靠更上层的执行器分步。
 
@@ -95,9 +91,9 @@ RFC 1035 把 TTL 定义为资源记录在被丢弃之前可以缓存的秒数[[1
 
 ### 2.1 一次切多少：目标区的容量约束
 
-最直接的约束是目标区的稳态容量。SRE Book 的例子：两个集群各自承接流量，集群 A 的前端在 1,000 req/s 时正常；集群 B 故障后，发往 A 的请求涨到 1,200 req/s，A 的前端撑不住，开始崩溃、错过截止时间，成功处理的请求降到远低于 1,000 req/s；更糟的是，一个集群的本地过载导致服务器崩溃以后，负载均衡控制器把请求发往其他集群，把它们的服务器也压垮，最后变成整个服务的过载[[19]](https://sre.google/sre-book/addressing-cascading-failures/)。这是切流控制器把一处故障扩散成多处的基本路径。多可用区下疏散一个区后其余区的利用率是 $`u \cdot N/(N-1)`$，核对方法见 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)。
+最直接的约束是目标区的稳态容量。SRE Book 举了一个例子：两个集群各自承接流量，集群 A 的前端在 1,000 req/s 时正常；集群 B 故障后，发往 A 的请求涨到 1,200 req/s，A 的前端撑不住，开始崩溃、错过截止时间，成功处理的请求降到远低于 1,000 req/s。更糟的是，一个集群的本地过载导致服务器崩溃以后，负载均衡控制器把请求发往其他集群，把它们的服务器也压垮，最后变成整个服务的过载[[19]](https://sre.google/sre-book/addressing-cascading-failures/)。这是切流控制器把一处故障扩散成多处的基本路径。多可用区下疏散一个区后其余区的利用率是 $`u \cdot N/(N-1)`$，核对方法见 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)。
 
-稳态容量只是上限。切流的瞬间，目标区还要付冷启动的成本：缓存里没有新用户的数据，回源量按未命中率放大；新连接要握手；扩出来的实例还没预热。这些成本都在切流后的头几分钟到几小时里集中出现，稳态容量够用的目标区，可能在切流的那一刻被压垮。
+稳态容量只是上限。切流刚发生时，目标区还要付冷启动的成本：缓存里没有新用户的数据，回源量按未命中率放大；新连接要握手；扩出来的实例还没预热。这些成本都在切流后的头几分钟到几小时里集中出现，稳态容量够用的目标区，可能在切流初期被压垮。
 
 ### 2.2 冷缓存把步长再砍一刀
 
@@ -112,7 +108,7 @@ RFC 1035 把 TTL 定义为资源记录在被丢弃之前可以缓存的秒数[[1
 - 五步各 20%，间隔 5 分钟：峰值 1.19 倍，越限 1,245 s。每步 20% 是 Maelstrom 论文里举的步长[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)，固定步长在这个余量下仍然过大。
 - 按命中率反馈放量：每 60 s 读一次 A 区流量的实测命中率，把放量上限设在数据库负载不超过容量 90% 的位置，第一步只放 5,800 req/s（11.6%），之后随命中率上升逐步加大，峰值 0.9 倍，没有越限，3,300 s（55 分钟）切完。
 
-把数据库容量换成 15,000 req/s 再算一遍，五步各 20% 的峰值降到 0.95 倍，不越限，反馈放量 20 分钟切完。固定步长的计划在余量充足时可以用，余量一变就失效；反馈放量在任何余量下都守住上限，只是余量越小越慢。Maelstrom 的设计正是这样：执行器按步长和步间等待时间分步切流，运行手册用以往演练和事故里的参数作为初值，实际执行时再根据下游系统的健康状况调得更激进或更保守，每一步都让任何数据中心的健康指标不越界；论文特别说明，一步把网页流量从 100% 切到 0 可能带来大量缓存未命中这样的连锁反应，分步是为了让缓存和其他系统在平滑增加的负载下预热[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)。
+把数据库容量换成 15,000 req/s 再算一遍，五步各 20% 的峰值降到 0.95 倍，不越限，反馈放量 20 分钟切完。固定步长的计划在余量充足时可以用，余量一变就失效；反馈放量在任何余量下都守住上限，只是余量越小越慢。Maelstrom 的设计正是这样：执行器按步长和步间等待时间分步切流，运行手册用以往演练和事故里的参数作为初值，实际执行时再根据下游系统的健康状况调得更激进或更保守，每一步都让任何数据中心的健康指标不越界。论文特别说明，一步把网页流量从 100% 切到 0 可能带来大量缓存未命中这样的连锁反应，分步是为了让缓存和其他系统在平滑增加的负载下预热[[3]](https://www.usenix.org/system/files/osdi18-veeraraghavan.pdf)。
 
 这个模型有两处简化：把数据库当作超过容量就出错的硬上限，没有建模过载后的排队和超时；假设缓存容量够大，预热期间不淘汰。实际系统里，回源超时会让缓存填不回去，冷缓存因此可能变成亚稳态，机制见 [CTL-03](./03-metastable-failures.md)。
 
@@ -142,7 +138,7 @@ Taiji 把这一节的约束写成了两个参数：路由表每 5 分钟更新�
 
 ![冷缓存 20 s 回到 52.3% 命中率，最后两个点要几个小时](assets/20-global-traffic-shift-control/fig-05.svg)
 
-在 50,000 req/s 下，2 s 时整体命中率 35.9%，20 s 时 52.3%，200 s 时 72.2%，2,000 s 时 88.2%，20,000 s（约 5.6 小时）时到 90.0% 的稳态。热门键几秒内就进了缓存，长尾的键要等它们各自被请求一次。前半段决定切流瞬间的回源峰值，后半段决定回源要多久才回到平时水平。这条曲线对请求数而言是固定的，流量越大走得越快；所以切流的第一步要小（回源峰值小），之后的步可以越来越大（缓存已经替后来的流量预热了热门键）。
+在 50,000 req/s 下，2 s 时整体命中率 35.9%，20 s 时 52.3%，200 s 时 72.2%，2,000 s 时 88.2%，20,000 s（约 5.6 小时）时到 90.0% 的稳态。热门键几秒内就进了缓存，长尾的键要等它们各自被请求一次。前半段决定切流初期的回源峰值，后半段决定回源要多久才回到平时水平。这条曲线对请求数而言是固定的，流量越大走得越快；所以切流的第一步要小（回源峰值小），之后的步可以越来越大（缓存已经替后来的流量预热了热门键）。
 
 SRE Book 列出了冷缓存的几种来源：新上线的集群、维护后重新投入服务的集群、重启的任务；它的建议是给集群加负载时慢慢加，最初的小流量让缓存预热，缓存热了再加流量，并且让所有集群平时都承接一定的名义负载，保持缓存是热的[[19]](https://sre.google/sre-book/addressing-cascading-failures/)。Facebook 的 Cold Cluster Warmup 换了一个思路：冷集群里的客户端未命中时去热集群的缓存取数据，不直接回源数据库，冷集群因此能在几个小时而不是几天内恢复到满负荷[[20]](https://www.usenix.org/system/files/conference/nsdi13/nsdi13-final170_update.pdf)。这相当于在预热期间临时借用另一个区的缓存，代价是要处理两边缓存之间的一致性竞争，论文用删除时的 2 s 拒绝写入期来规避。
 
@@ -168,7 +164,7 @@ Maelstrom 切粘滞会话流量分两步：先改边缘权重，让新会话去�
 
 ### 3.4 冷的不只是缓存：实例和容量
 
-Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例、下载运行所需的资源、建立后端连接、注册服务发现、应用配置、注册到负载均衡器；分批切流也是因为实例要一段时间才进入最佳状态，例如 JIT 预热[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。Nimble 把切换时间从接近一小时降到 10 分钟以内，办法是在隐藏的影子 Auto Scaling 组里预先放好实例，切流时直接挂进正在运行的服务组，所需数量按时段和预计切过来的流量计算[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。AWS 的可用区自动切流也把预置容量当作前提：它是为在所有可用区都预先扩好容量的应用设计的，切流或演练开始时不要依赖按需扩容[[22]](https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-autoshift.how-it-works.start-stop-auto.html)。
+Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例、下载运行所需的资源、建立后端连接、注册服务发现、应用配置、注册到负载均衡器。分批切流也是因为实例要一段时间才进入最佳状态，例如 JIT 预热[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。Nimble 把切换时间从接近一小时降到 10 分钟以内，办法是在隐藏的影子 Auto Scaling 组里预先放好实例，切流时直接挂进正在运行的服务组，所需数量按时段和预计切过来的流量计算[[1]](https://netflixtechblog.com/project-nimble-region-evacuation-reimagined-d0d0568254d4)。AWS 的可用区自动切流也把预置容量当作前提：它是为在所有可用区都预先扩好容量的应用设计的，切流或演练开始时不要依赖按需扩容[[22]](https://docs.aws.amazon.com/r53recovery/latest/dg/arc-zonal-autoshift.how-it-works.start-stop-auto.html)。
 
 实例级的慢启动帮不上区域级切流。Envoy 的慢启动在一个窗口内逐步抬高新端点的权重，文档写明，它在少数新端点上线时最有效，比如一次扩容；所有端点都比较新时（比如一次全新部署），慢启动的效果不大，因为所有端点最终拿到的请求量一样[[23]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/slow_start)。区域切流后整个目标区的新增流量都是冷的，限速要放在切流执行器上。预测与预置容量的算术见 [CTL-10](./10-predictive-scaling-headroom.md)，那里的 Pokémon GO 迁移 GCLB 一案还说明了被拒绝的连接不进入监控时，预测输入会被截断。
 
@@ -192,20 +188,20 @@ Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例�
 
 ### 4.2 死区与阻尼：小的调整不做，大的调整不做满
 
-自动调度的切流控制器每个周期都在算目标分配，它面对的是两种噪声：流量本身的波动，以及负载与利用率之间线性模型的误差。Taiji 用两层保护防止不必要的振荡：调整量小于最小切流量（论文举的例子是不到 1% 的流量）时跳过，因为这种小调整价值不大却会引起振荡；再用一个阻尼系数，每次只走向目标的 80%，因为线性模型不完美，精确切到目标可能过冲[[4]](https://doi.org/10.1145/3341301.3359655)。
+自动调度的切流控制器每个周期都在算目标分配，它面对的是两种噪声：流量本身的波动，以及负载与利用率之间线性模型的误差。Taiji 用两层保护防止不必要的振荡：调整量小于最小切流量（论文举的例子是不到 1% 的流量）时跳过，因为这种小调整价值不大却会引起振荡；再用一个阻尼系数，每次只走向目标的 80%，因为线性模型存在误差，精确切到目标可能过冲[[4]](https://doi.org/10.1145/3341301.3359655)。
 
 阻尼的效果可以直接算：每个周期剩余差距乘 0.2，1 个周期后剩 20%，2 个周期后剩 4%，3 个周期后剩 0.8%，低于 1% 的死区就停下，按 5 分钟一个周期是 15 分钟。在模型准确时，阻尼让收敛多花了两个周期；在模型偏差 20% 时，阻尼避免了第一个周期就越过目标，再在下一个周期反向修正。多控制器互扰和阻尼的一般讨论见 [CTL-04](./04-oscillation-stability.md)。
 
 ### 4.3 摘除上限与全部不健康时的退路
 
-自动切流的最坏情况是信号共模失效：所有区域的健康检查同时变坏，可能是检查器自己出了问题，也可能是所有区域共同依赖的东西坏了。这时如果照单摘除，就会把全部容量都摘掉。几种现成的护栏：
+自动切流的最坏情况是信号共模失效：所有区域的健康检查同时变坏，可能是检查器自己出了问题，也可能是所有区域共同依赖的东西坏了。这时如果照单摘除，就会把全部容量都摘掉。几种现成的保护边界：
 
 - 按比例停手。GCP 的自动排空只在被判为可排空的后端占全部后端的比例低于 50% 时才动作[[7]](https://cloud.google.com/load-balancing/docs/service-lb-policy)。
 - 恐慌阈值。Envoy 集群里可用主机比例低于恐慌阈值（默认 50%）时，忽略健康状态，在所有主机之间分配流量，或者全部拒绝（可配置），用来避免主机故障随负载上升在集群里级联[[27]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)。
 - 全部不健康视为全部健康。Route 53 的一组记录里如果没有一条健康，它没有依据选哪一条，于是把这组记录全部视为健康，照常返回[[28]](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/health-checks-how-route-53-chooses-records.html)。
 - 限制摘除速率。AWS 在 2025-10-20 事故复盘里列出的整改是给 NLB 加速率控制机制：健康检查失败导致可用区故障转移时，限制单个 NLB 可以摘除的容量[[8]](https://aws.amazon.com/message/101925/)。完整经过见第 5.2 节。
 
-这些护栏的共同点是承认传感器会错：当传感器报告大部分容量都坏了时，控制器更可能面对的是传感器自己的问题，继续执行的代价比停手大。速率护栏的一般设计见 [CTL-12](./12-reconcile-automation-blast-radius.md)。
+这些保护边界的共同点是承认传感器会错：当传感器报告大部分容量都坏了时，控制器更可能面对的是传感器自己的问题，继续执行的代价比停手大。速率限制的一般设计见 [CTL-12](./12-reconcile-automation-blast-radius.md)。
 
 ### 4.4 切回前的检查与演练
 
@@ -219,7 +215,7 @@ Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例�
 
 ## 第 5 章 · 典型故障与公开事故：共模信号、健康检查翻转与恢复期放量
 
-三起事故的复盘都没有把切流写成控制器，下面按原文的经过读，再对照第 1–4 章。本书其他篇已有的相关案例只简述：Google Compute Engine 2016-04-11 的配置推送让站点逐个停止通告 IP 段，Anycast 的冗余把前面的撤回掩盖了，直到最后一个站点收到配置才全网中断，完整经过见 [CTL-13](./13-config-push-poison-pill.md) 第 5.1 节；Facebook Altoona 恢复期流量回灌叠加服务器同时启动造成的功率浪涌，见 [CTL-17](./17-power-capping-control.md) 第 5.1 节。
+三起事故的复盘都没有把切流写成控制器，这里先按原文的经过还原，再对照第 1–4 章分析。本书其他篇已有的相关案例只简述：Google Compute Engine 2016-04-11 的配置推送让站点逐个停止通告 IP 段，Anycast 的冗余把前面的撤回掩盖了，直到最后一个站点收到配置才全网中断，完整经过见 [CTL-13](./13-config-push-poison-pill.md) 第 5.1 节。Facebook Altoona 恢复期流量回灌叠加服务器同时启动造成的功率浪涌，见 [CTL-17](./17-power-capping-control.md) 第 5.1 节。
 
 ### 5.1 【公开事故】Facebook 2021-10-04：每个站点的撤路由判断同时成立，恢复时不敢一次全开
 
@@ -229,7 +225,7 @@ Netflix 旧流程里最长的一段是服务启动的 25 分钟：启动实例�
 
 对照第 1–4 章：
 
-- 撤路由规则是一个本地控制器，传感器是能否连上数据中心。这个信号对单个站点故障有效，对骨干网整体故障是共模的，所有站点同时得出同一个结论，执行器（撤通告）的作用范围就从一个站点变成了全部站点。4.3 节的护栏（比例上限、全部不健康时保持原状）正是针对这种情形；按 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/) 第 9.1 节的说法，这是一次没有下限的全体误判。
+- 撤路由规则是一个本地控制器，传感器是能否连上数据中心。这个信号对单个站点故障有效，对骨干网整体故障是共模的，所有站点同时得出同一个结论，执行器（撤通告）的作用范围就从一个站点变成了全部站点。4.3 节的保护边界（比例上限、全部不健康时保持原状）正是针对这种情形；按 [SRE-13](https://zyaochen.github.io/sre-runbook/13-traffic-failover/) 第 9.1 节的说法，这是一次没有下限的全体误判。
 - 恢复期的放量要同时顾及三处风险：流量激增引发新一轮崩溃，功耗骤增冲击电气系统，缓存被突然压上负载。复盘只给出几十兆瓦这个量级，没有给出放量的步长和用时，本文不推断。
 - storm 演练对应 4.4 节的切回演练：演练覆盖到的路径恢复得快，没覆盖到的（全球骨干网下线）要靠临场判断。
 
@@ -250,7 +246,7 @@ NLB 用一个独立的健康检查子系统定期检查架构里的所有节点�
 
 ### 5.3 【公开事故】Azure Front Door 2025-10-29：恢复期先手工放少数站点，再交回自动调度
 
-Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 15:41 UTC 到 10 月 30 日 00:05 UTC，使用 Azure Front Door 和 Azure CDN 的客户与 Microsoft 服务出现连接超时和 DNS 解析问题[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。触发是一组跨两个控制面版本的客户配置变更生成了不兼容的元数据，数据面异步处理这份元数据时崩溃；配置保护系统按阶段推进、每阶段等约一分钟，崩溃在约五分钟后才异步出现，配置因此通过了保护并传播到大部分边缘站点，最后已知良好（LKG）快照也被更新成了这份配置。15:45 影响扩散到全球所有边缘站点，托管在边缘站点上的 AFD 内部 DNS 服务也受影响[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。推送和 LKG 的问题属于 [CTL-13](./13-config-push-poison-pill.md) 的主题，这里只读恢复阶段。
+Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 15:41 UTC 到 10 月 30 日 00:05 UTC，使用 Azure Front Door 和 Azure CDN 的客户与 Microsoft 服务出现连接超时和 DNS 解析问题[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。触发是一组跨两个控制面版本的客户配置变更生成了不兼容的元数据，数据面异步处理这份元数据时崩溃。配置保护系统按阶段推进、每阶段等约一分钟，崩溃在约五分钟后才异步出现，配置因此通过了保护并传播到大部分边缘站点，最后已知良好（LKG）快照也被更新成了这份配置。15:45 影响扩散到全球所有边缘站点，托管在边缘站点上的 AFD 内部 DNS 服务也受影响[[9]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。推送和 LKG 的问题属于 [CTL-13](./13-config-push-poison-pill.md) 的主题，这里只读恢复阶段。
 
 ![Azure Front Door 先手工放少数站点，1 h 50 min 后才交回自动调度](assets/20-global-traffic-shift-control/fig-09.svg)
 
@@ -287,25 +283,25 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 - [ ] **7. 看健康检查是否在翻转**：`aws route53 get-health-check-status --health-check-id <id>`、`aws elbv2 describe-target-health --target-group-arn <arn>`、`gcloud compute backend-services get-health <name> --global`，Envoy 用 `curl -s localhost:9901/clusters | grep health_flags`。同一目标 10 分钟内状态变化超过 3 次，按传感器失真处理：先冻结自动切换，再查检查器本身。
 - [ ] **8. 检查摘除比例**：被摘除或排空的容量超过全部容量的 50% 时，暂停自动摘除，按「全部不健康视为全部健康」的思路保留容量，并确认 Envoy 是否已进入恐慌阈值。
 - [ ] **9. 客户端重连加抖动**：确认客户端重连和重试使用带抖动的退避；抖动窗口 ≥ 待迁移连接数 ÷ 目标区建连能力（示意 200 万 ÷ 40,000 = 50 s）。
-- [ ] **10. 切回前过四道关**：原区健康信号连续达标 ≥ 60 s（或你配置的驻留时间）；各区健康容量均衡（AWS 用 `aws arc-zonal-shift list-autoshifts` 和 `list-zonal-shifts` 查看自动切流和手工切流的状态）；第一步按第 3 条重新算；之后每步利用率增幅不超过上限（Taiji 的生产值是每 5 分钟 0.04，上限要用自己的灵敏度测试定）或回源余量允许的量。
-- [ ] **11. 给切回设迟滞**：切回门槛高于切走门槛（例如 2 次失败切走、5 次成功切回），加 5–10 分钟驻留；调整量小于 1% 不执行，每次只走目标的 80%。GCP 后端可用 `gcloud compute backend-services update-backend <name> --instance-group=<ig> --instance-group-zone=<zone> --capacity-scaler=0.2 --global`（实例组是区域级的就改用 `--instance-group-region`） 这类命令按比例逐步放回。
+- [ ] **10. 切回前过四道关**：原区健康信号连续达标 ≥ 60 s（或你配置的驻留时间），并确认各区健康容量均衡，AWS 可用 `aws arc-zonal-shift list-autoshifts` 和 `list-zonal-shifts` 查看自动与手工切流状态。第一步按第 3 条重新计算，之后每步利用率增幅不超过上限（Taiji 生产值是每 5 分钟 0.04，具体上限需按自身灵敏度测试确定）或回源余量允许的量。
+- [ ] **11. 给切回设迟滞**：切回门槛高于切走门槛（例如 2 次失败切走、5 次成功切回），加 5–10 分钟驻留；调整量小于 1% 不执行，每次只走目标的 80%。GCP 后端可用 `gcloud compute backend-services update-backend <name> --instance-group=<ig> --instance-group-zone=<zone> --capacity-scaler=0.2 --global` 按比例逐步放回（区域级实例组改用 `--instance-group-region`）。
 - [ ] **12. 复盘记录四个数**：检测、决策、下发、生效四段各用了多久；每一步的步长和等待时间；回源和建连的峰值相对容量的倍数；切回比切走慢了多少。下一次演练用这些数作为步长和等待时间的初值。
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素、死区与迟滞的一般定义，第 4 章的切回门槛是它的特例。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：冷缓存回源超时为什么会锁住系统，恢复时的逐级放量。
-- 📎 [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：阻尼与采样周期的一般讨论。
-- 📎 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：主机级的摘除上限、恐慌阈值与慢启动。
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：目标区扩容的时延构成，Spotify 恢复期的登录惊群。
-- 📎 [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)：为切流预置多少容量。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化的速率护栏与过快过广熔断。
-- 📎 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：逐站点撤回被 Anycast 冗余掩盖的完整案例。
-- 📎 [SRE-13｜韧性｜流量调度与故障切换：DNS、Anycast、全局负载均衡与切流](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：切流的指挥流程、每层生效时间与疏散前的容量核对。
-- 📎 [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：切流与切回演练怎么设计。
-- 📎 [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)：Anycast、GSLB 和 BGP 的机制。
-- 📎 [NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](https://zyaochen.github.io/sre-network/12-multi-dc-ha/)：跨地域切流的网络时延与各层撤回时间。
-- 📎 [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：缓存击穿、雪崩与回源保护的工程细节。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素、死区与迟滞的一般定义，第 4 章的切回门槛是它的特例。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：冷缓存回源超时为什么会锁住系统，恢复时的逐级放量。
+- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：阻尼与采样周期的一般讨论。
+- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：主机级的摘除上限、恐慌阈值与慢启动。
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：目标区扩容的时延构成，Spotify 恢复期的登录惊群。
+- [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)：为切流预置多少容量。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化的速率限制与过快过广熔断。
+- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：逐站点撤回被 Anycast 冗余掩盖的完整案例。
+- [SRE-13｜韧性｜流量调度与故障切换：DNS、Anycast、全局负载均衡与切流](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：切流的指挥流程、每层生效时间与疏散前的容量核对。
+- [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：切流与切回演练怎么设计。
+- [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)：Anycast、GSLB 和 BGP 的机制。
+- [NET-12｜多数据中心｜多活与跨地域网络：光速时延下限、同城双活、异地单元化与流量逃逸](https://zyaochen.github.io/sre-network/12-multi-dc-ha/)：跨地域切流的网络时延与各层撤回时间。
+- [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：缓存击穿、雪崩与回源保护的工程细节。
 
 ## 参考文献
 

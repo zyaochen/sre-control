@@ -1,26 +1,22 @@
 # CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关
 
-> **一句话**：配置推送是一个控制器：分发系统是执行器，数据面的健康信号是传感器，推送编排按阶段决定继续、停止还是回退。配置几秒传遍全网、发现问题却要几分钟时，这个控制器等于开环，一份格式合法却让数据面崩溃的配置（本篇称为毒丸）会在第一个告警响起前到达每一台机器。防护分四层：提交前做格式与语义校验，在真实数据面的一小部分上预加载，数据面拒收坏配置并停在最后已知良好版本（LKG），再加一个不依赖故障路径的全局开关。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。一个新功能的二进制按区域走完了分阶段发布，两周后一条策略数据几秒内复制到全球，同一个二进制在所有区域一起崩溃；金丝雀正确判定新配置不安全，推送仍然一个站点接一个站点地推完了；5xx 每隔几分钟好一阵、坏一阵，值班人员先怀疑是攻击；为关掉一个内部测试工具按下的熔断开关本身是一次秒级配置推送，按下它带来了一次 25 分钟的故障。
->
-> 使用方式：第 1 章把配置推送拆成回路，比较传播时延和检测时延；第 2 章算阶段计划、烘焙时间与金丝雀规模；第 3 章讲格式校验、语义校验和真实数据面预加载各挡住哪类错误；第 4 章讲数据面的最后已知良好版本、放行与拒绝的取舍、全局开关和恢复放量；第 5 章读四起公开事故。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 配置推送是一条由分发系统执行、数据面健康信号观测、编排器分阶段推进的控制回路。当秒级全网传播快于分钟级故障发现时，回路退化为开环，一份语法合法却触发数据面崩溃的毒丸配置会在首个告警响起前到达所有节点；防护需要提交校验、真实数据面预加载、本地最后已知良好版本（LKG）与独立于故障路径的全局开关四层协作。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **配置推送是第二大故障触发**：Google 对 2010–2017 年数千份复盘的统计里，配置推送占故障触发的 31%，仅次于二进制推送的 37%[[1]](https://sre.google/workbook/postmortem-analysis/)。Facebook 人工分析三个月的高影响事故，16% 与配置管理有关[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 - **传播比发现快近两个数量级**：Cloudflare 的 Quicksilver 把一次变更推到全球每台机器的 p99 是 2.29 s，2019-07-02 那条 WAF 规则推出 3 分钟后才响第一个告警，发现比传播慢 78.6 倍[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。阶段计划的烘焙时间短于检测时延就会失效：本文示意算例里，检测要 15 分钟时，每 2 分钟翻倍一次的计划已推到 100%，每 10 分钟翻倍一次的计划停在 2%。
 - **金丝雀的规模决定它能看见什么**：毒丸只在 1% 的实例上触发时，20 台金丝雀里至少一台触发的概率是 18.2%，要 299 台才有 95%。Facebook 的自动金丝雀先上 20 台，再上一个几千台的集群，后一阶段是为了抓小规模测不出的负载问题加的[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 - **合法配置暴露代码缺陷，格式校验拦不住，要靠与数据面同一份契约的校验和真实数据面预加载**：Facebook 统计的配置相关事故里，这一类占 22%[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。CrowdStrike 的内容校验器按 21 个输入字段检查新内容，传感器代码只提供 20 个，通过校验的文件让 Windows 主机越界读取后崩溃[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。
-- **退路要放在数据面本地，开关要绕开故障路径**：Envoy 拒收一次配置更新时在 NACK 里带上自己仍在使用的旧版本，文件订阅的文档写明上一份有效配置继续生效[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)；Cloudflare 2025-11-18 的代理遇到超出上限的特征文件直接 panic[[6]](https://blog.cloudflare.com/18-november-2025-outage/)，整改后先用旧配置，旧配置也没有时放行流量[[7]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。2019 年 Cloudflare 从提议使用全局开关到真正执行用了 5 分钟，因为登录内部控制台的认证服务也在故障里[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
+- **退路要放在数据面本地，开关要绕开故障路径**：Envoy 拒收一次配置更新时在 NACK 里带上自己仍在使用的旧版本，文件订阅的文档写明上一份有效配置继续生效[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。Cloudflare 2025-11-18 的代理遇到超出上限的特征文件直接 panic[[6]](https://blog.cloudflare.com/18-november-2025-outage/)，整改后先用旧配置，旧配置也没有时放行流量[[7]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。2019 年 Cloudflare 从提议使用全局开关到真正执行用了 5 分钟，因为登录内部控制台的认证服务也在故障里[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
 
-本篇在全书四个维度里的位置：执行与爆炸半径是主线，推送批次、每批暴露比例和推到全量的时间都是执行器参数；信号与时延决定烘焙时间的下限，传播时延与检测时延的比值说明控制器是开环还是闭环；护栏与回退对应最后已知良好版本、放行或拒绝的默认行为和全局开关；增益与稳定出现在两处，一是生成器周期性地交替推出好坏两版文件让错误率来回摆动，二是回退以后大批任务同时重启形成的惊群。回路要素见 [CTL-01](./01-feedback-loop-anatomy.md)，自动化执行动作的范围护栏见 [CTL-12](./12-reconcile-automation-blast-radius.md)，二进制的渐进发布控制器见 [CTL-14](./14-progressive-delivery-controllers.md)，金丝雀的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，开关系统本身的设计见 [CTL-16](./16-feature-flags-kill-switch.md)。WAF 规则的灰度与熔断在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)，网络变更护栏在 [NET-13](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)，本篇只讲推送控制器。
+本篇以执行与爆炸半径为主线，推送批次、每批暴露比例和推到全量的时间都是执行器参数；信号与时延决定烘焙时间的下限，传播时延与检测时延的比值说明控制器是开环还是闭环；安全边界与回退对应最后已知良好版本、放行或拒绝的默认行为和全局开关。增益与稳定出现在两处：生成器周期性地交替推出好坏两版文件让错误率来回摆动，以及回退以后大批任务同时重启形成的惊群。回路要素见 [CTL-01](./01-feedback-loop-anatomy.md)，自动化执行动作的范围限制见 [CTL-12](./12-reconcile-automation-blast-radius.md)，二进制的渐进发布控制器见 [CTL-14](./14-progressive-delivery-controllers.md)，金丝雀的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，开关系统本身的设计见 [CTL-16](./16-feature-flags-kill-switch.md)。WAF 规则的灰度与熔断在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)，网络变更保护在 [NET-13](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)，本篇只讲推送控制器。文中公开资料核对于 2026 年 12 月。
 
 ![配置推送是一条回路，判定要回到推送器](assets/13-config-push-poison-pill/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
-| 第 1 章 · 配置推送是一个控制器 | 为什么配置比代码更容易一次打穿全网 | 传播时延与检测时延之比、开环与闭环 | 分发系统的传播时延、首个告警时间 |
+| 第 1 章 · 配置推送是一个控制器 | 为什么配置比代码更容易一次波及全网 | 传播时延与检测时延之比、开环与闭环 | 分发系统的传播时延、首个告警时间 |
 | 第 2 章 · 分阶段推送的算术 | 每批推多少、等多久、金丝雀要多大 | 线性与指数计划、烘焙时间、覆盖概率 | 部署策略配置、`calc/13.py` |
 | 第 3 章 · 校验 | 哪一层能挡住哪一类坏配置 | 格式与语义校验、契约一致、真实数据面预加载 | schema、差异检查、`envoy --mode validate` |
 | 第 4 章 · 数据面的退路 | 坏配置到了以后数据面停在哪里，谁来止血 | 拒收与 LKG、fail-open 与 fail-closed、全局开关、重启抖动 | xDS 拒收计数、本地缓存、开关演练 |
@@ -29,7 +25,7 @@
 
 ## 第 1 章 · 配置推送是一个控制器：传播快过检测时，它等于开环
 
-配置系统最受欢迎的特性是快，这个特性也让它成为全网动作范围最大的执行器。这一章先把推送拆成回路要素，再用两个时延的比值判断回路是否闭合。
+配置系统最受欢迎的特性是快，这个特性也让它成为全网动作范围最大的执行器。判断一次配置推送是否可控，先拆清它的回路要素，再比较传播时延与检测时延的比值。
 
 ### 1.1 回路要素：执行器是分发系统，传感器是数据面健康
 
@@ -43,7 +39,7 @@
 | 传感器 | 数据面健康：崩溃数、5xx、拒收计数、合成测试 | 检测时延 $`T_{\text{det}}`$ |
 | 扰动 | 新配置本身，人工提交或生成器产出 | 触发比例 $`q`$ |
 
-执行器一侧，两个公开描述过的分发系统都以秒计。Facebook 的 Configerator 以 git 仓库为准，Git Tailer 把变更写进 Zeus（ZooKeeper 的分支），再经过 leader、observer、proxy 三级扇出树推到每台服务器；提交约 5 s、Git Tailer 取变更约 5 s、Zeus 推到分布在多个大洲的几十万台服务器约 4.5 s，生产中测得的基线端到端时延约 14.5 s[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 的 Quicksilver 是自研的键值存储，2019 年时复制到 180 多个城市，平均每秒分发约 350 次变更，一次变更到达全球每台机器的 p99 是 2.29 s；客户在控制台改设置、WAF 规则更新、Workers 代码分发都走它[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。到 2025 年，Cloudflare 的描述是新建一条 DNS 记录或安全规则，几秒内到达网络上 90% 的服务器[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
+执行器一侧，两个公开描述过的分发系统都以秒计。Facebook 的 Configerator 以 git 仓库为准，Git Tailer 把变更写进 Zeus（ZooKeeper 的分支），再经过 leader、observer、proxy 三级扇出树推到每台服务器。其中提交约 5 s、Git Tailer 取变更约 5 s、Zeus 推到分布在多个大洲的几十万台服务器约 4.5 s，生产中测得的基线端到端时延约 14.5 s[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 的 Quicksilver 是自研的键值存储，2019 年时复制到 180 多个城市，平均每秒分发约 350 次变更，一次变更到达全球每台机器的 p99 是 2.29 s，客户在控制台改设置、WAF 规则更新、Workers 代码分发都走它[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。到 2025 年，Cloudflare 的描述是新建一条 DNS 记录或安全规则，几秒内到达网络上 90% 的服务器[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
 
 传感器一侧要慢得多。崩溃要先被计数、聚合、越过阈值，告警才响；值班人员还要判断是哪一次变更。Configerator 的自动金丝雀测一次新配置约需 10 分钟，论文的解释是需要这么长时间才能可靠判断应用在新配置下是否健康[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
@@ -63,7 +59,7 @@ Configerator 的设计把慢的那一步放在快的那一步前面：金丝雀�
 
 代码发布普遍有分阶段流程，配置推送却常常直达全网，原因有四个。
 
-第一是对抗速度。Cloudflare 2019 年的复盘写到，WAF 托管规则团队 60 天处理了 476 个变更请求，平均约 3 小时一个；规则变更的标准操作流程明确允许全局推送，软件发布则要先经过员工流量的 DOG 站点、免费用户流量的 PIG 站点、三个金丝雀站点，再到全球，整个过程可能要几小时到几天，而 WAF 按设计不走这个流程，因为要快速响应威胁[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。Bot 管理的特征文件每隔几分钟刷新一次并发布到全网，Cloudflare 认为频繁快速发布它很关键，攻击者的手法变得很快[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。
+第一是对抗速度。Cloudflare 2019 年的复盘写到，WAF 托管规则团队 60 天处理了 476 个变更请求，平均约 3 小时一个。规则变更的标准操作流程明确允许全局推送；相比之下，软件发布要先经过员工流量的 DOG 站点、免费用户流量的 PIG 站点、三个金丝雀站点，再到全球，整个过程可能耗时几小时到几天，而 WAF 为快速响应威胁按设计跳过了这套流程[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。Bot 管理的特征文件每隔几分钟刷新一次并发布到全网，Cloudflare 认为频繁快速发布它很关键，攻击者的手法变得很快[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。
 
 第二是习惯。配置被看成软件的参数值，改值可以立即生效，Cloudflare 把同样的能力交给了客户：客户改一个设置，几秒内全球生效[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
 
@@ -112,7 +108,7 @@ $$E = P(t_0 + T_{\text{det}})$$
 
 ### 2.3 金丝雀要多大：触发比例与覆盖概率
 
-第一批小，暴露面才小，导读配图里金丝雀单元示意为 0.1%–1% 的实例；第一批太小，又可能看不见毒丸。很多毒丸只在一部分实例上触发：只有某种硬件、某个内核版本、某类请求或某个配置组合会走到出错的代码路径。设会触发的实例比例为 $`q`$，金丝雀有 $`n`$ 个相互独立的实例，至少一个触发的概率是：
+第一批小，暴露面才小，开篇配图里金丝雀单元示意为 0.1%–1% 的实例；第一批太小，又可能看不见毒丸。很多毒丸只在一部分实例上触发：只有某种硬件、某个内核版本、某类请求或某个配置组合会走到出错的代码路径。设会触发的实例比例为 $`q`$，金丝雀有 $`n`$ 个相互独立的实例，至少一个触发的概率是：
 
 $$P_{\text{catch}} = 1 - (1 - q)^n$$
 
@@ -120,7 +116,7 @@ $$P_{\text{catch}} = 1 - (1 - q)^n$$
 
 $`q = 10\%`$ 时，1、5、20 个实例的把握分别是 10.0%、41.0%、87.8%。$`q = 1\%`$ 时，1、5、20、100、300 个实例分别是 1.0%、4.9%、18.2%、63.4%、95.1%，精确地说 299 个才到 95%、459 个才到 99%。$`q = 0.1\%`$ 时，5 个 0.5%，20 个 2.0%，100 个 9.5%，300 个 25.9%，1,000 个 63.2%，3,000 个 95.0%，到 95% 至少要 2,995 个。这里的独立性假设偏乐观：金丝雀常集中在一个站点或一个集群，同质的实例要么一起触发要么都不触发，有效的 $`n`$ 比实例数小。
 
-Facebook 的经验从两个方向印证这一点。自动金丝雀第一阶段只部署 20 台生产服务器，把这 20 台的错误日志与其余生产服务器对比，曾因此发现一次日志激增并中止推送；另一次，一个配置错误把移动端请求导向一条少见的代码路径去后端存储取数，金丝雀只在少量服务器上测试，规模太小，压不出负载问题，推到全站以后时延才明显上升，此后他们加了在几千台服务器的整个集群上测试的阶段[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。一个看触发的覆盖面，一个看负载的规模，两者都需要。Google SRE Workbook 在选择金丝雀规模和时长时也列了同样的维度：样本量要能代表整体部署，请求越同质，需要的流量越少，还要考虑一天中的时段[[16]](https://sre.google/workbook/canarying-releases/)。判定用的统计方法见 [CTL-15](./15-canary-sequential-testing.md)。
+Facebook 的经验从两个方向印证这一点。自动金丝雀第一阶段只部署 20 台生产服务器，把这 20 台的错误日志与其余生产服务器对比，曾因此发现一次日志激增并中止推送。另一次，一个配置错误把移动端请求导向一条少见的代码路径去后端存储取数，金丝雀只在少量服务器上测试，规模太小、压不出负载问题，推到全站以后时延才明显上升，此后他们加了在几千台服务器的整个集群上测试的阶段[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。一个看触发的覆盖面，一个看负载的规模，两者都需要。Google SRE Workbook 在选择金丝雀规模和时长时也列了同样的维度：样本量要能代表整体部署，请求越同质，需要的流量越少，还要考虑一天中的时段[[16]](https://sre.google/workbook/canarying-releases/)。判定用的统计方法见 [CTL-15](./15-canary-sequential-testing.md)。
 
 ### 2.4 阶段闸门的两个盲区
 
@@ -190,7 +186,7 @@ Facebook 的流程覆盖了前两种：工程师可以用一条命令把新配�
 
 ![新配置过不了任何一关，数据面都停在最后已知良好版本](assets/13-config-push-poison-pill/fig-07.svg)
 
-Envoy 的 xDS 协议把这一点写进了语义。客户端对每次下发回复 ACK 或 NACK：NACK 表示响应里至少有一个资源被认为无效，用 `error_detail` 字段标明，并带上客户端当前仍在使用的版本；ACK 只表示各资源单独看有效、客户端打算应用，并不代表已经成功应用；文件系统订阅没有 ACK/NACK 机制，配置更新被拒收时，上一份有效配置继续生效[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。与管理服务器失联时，Envoy 也锁定在之前的配置上，同时在后台重试连接[[20]](https://www.envoyproxy.io/docs/envoy/latest/configuration/overview/mgmt_server)。每个订阅都有计数器：`update_rejected` 记录因 schema 或校验错误失败的更新，`update_success` 记录成功的更新，`version_text` 是最后一次成功更新的版本文本[[20]](https://www.envoyproxy.io/docs/envoy/latest/configuration/overview/mgmt_server)。
+Envoy 的 xDS 协议把这一点写进了语义。客户端对每次下发回复 ACK 或 NACK：NACK 表示响应里至少有一个资源无效，用 `error_detail` 字段标明原因，并带上客户端当前仍在使用的版本。ACK 只表示各资源单独看有效、客户端打算应用，并不代表已经成功应用；文件系统订阅没有 ACK/NACK 机制，配置更新被拒收时，上一份有效配置继续生效[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。与管理服务器失联时，Envoy 也锁定在之前的配置上，同时在后台重试连接[[20]](https://www.envoyproxy.io/docs/envoy/latest/configuration/overview/mgmt_server)。每个订阅都有计数器：`update_rejected` 记录因 schema 或校验错误失败的更新，`update_success` 记录成功的更新，`version_text` 是最后一次成功更新的版本文本[[20]](https://www.envoyproxy.io/docs/envoy/latest/configuration/overview/mgmt_server)。
 
 Configerator 在每台服务器上做了本地退路：Proxy 把配置存进磁盘缓存，Proxy 挂了，应用直接读磁盘缓存；只要磁盘缓存里有这份配置，哪怕 git 仓库、Zeus 的 leader 和 follower、observer、Proxy 全部故障，应用仍能读到它，只是可能过时[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
@@ -218,7 +214,7 @@ Cloudflare 2019 年有一个现成的全局终止机制，可以在全球范围�
 
 Google Cloud 2025-06-12 的新功能代码随附了一个关闭该策略服务路径的红色按钮。事故开始后 10 分钟内定位根因并着手启用它，约 25 分钟时准备好推出，40 分钟内推出完成，各区域开始恢复[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。红色按钮缩短了故障，没有阻止故障；复盘指出这段代码既没有恰当的错误处理，也没有功能开关保护，并解释了功能开关的作用：功能开关会按区域、按项目逐步启用新功能，从内部项目开始，若有它，问题会在预发环境被发现[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。全局开关负责止血，渐进启用负责预防，两者的分工可以在 [CTL-16](./16-feature-flags-kill-switch.md) 里看到更多。
 
-开关本身出错的例子是 Cloudflare 2025-12-05：为关掉一个内部 WAF 测试工具，团队照成熟的操作流程使用了规则集系统里的熔断开关，指令走的是不做逐步推送、几秒传遍全网的全局配置系统；开关第一次作用在动作为 `execute` 的规则上，后续处理结果的 Lua 代码访问空值报错，约占 Cloudflare 全部 HTTP 流量 28% 的请求返回 500，持续约 25 分钟[[8]](https://blog.cloudflare.com/5-december-2025-outage/)。完整经过见 [CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节。从推送控制器看，按下开关本身就是一次没有阶段闸门的全局推送，开关代码里从未执行过的分支和毒丸一样，一次就打到全网。
+开关本身出错的例子是 Cloudflare 2025-12-05：为关掉一个内部 WAF 测试工具，团队照成熟的操作流程使用了规则集系统里的熔断开关，指令走的是不做逐步推送、几秒传遍全网的全局配置系统。开关第一次作用在动作为 `execute` 的规则上，后续处理结果的 Lua 代码访问空值报错，约占 Cloudflare 全部 HTTP 流量 28% 的请求返回 500，持续约 25 分钟[[8]](https://blog.cloudflare.com/5-december-2025-outage/)。完整经过见 [CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节。从推送控制器看，按下开关本身就是一次没有阶段闸门的全局推送，开关代码里从未执行过的分支和毒丸一样，一次就打到全网。
 
 三起合起来，全局开关有四个要求：作用范围窄，只停一个模块或一条规则；访问路径独立于它要保护的系统，认证、控制台、构建系统都不能在故障路径上；对每一种被关闭对象的类型都实际执行过，包括平时很少出现的类型；定期演练，记录从决定到生效的时间。
 
@@ -230,7 +226,7 @@ Google Cloud 2025-06-12 的新功能代码随附了一个关闭该策略服务�
 
 ## 第 5 章 · 典型故障与公开事故：判定不回传、周期生成、全局复制与契约不一致
 
-下面四起事故中，后三起在 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)、[SRE-22](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/) 里从变更管理和云故障的角度讲过，Cloudflare 2025-11-18 与 CrowdStrike 2024 在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/) 里从安全规则的角度讲过；Google Compute Engine 2016 只在 [CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节简述过。这里只看推送控制器：传感器在哪，闸门在哪，退路在哪，回路断在哪一段。时间与数字都取自官方复盘。
+以下四起事故中，后三起在 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)、[SRE-22](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/) 里从变更管理和云故障的角度讲过，Cloudflare 2025-11-18 与 CrowdStrike 2024 在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/) 里从安全规则的角度讲过；Google Compute Engine 2016 只在 [CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节简述过。这里只看推送控制器：传感器在哪，闸门在哪，退路在哪，回路断在哪一段。时间与数字都取自官方复盘。
 
 ### 5.1 【公开事故】Google Compute Engine 2016-04-11：金丝雀判对了，结论没有回到推送器
 
@@ -305,7 +301,7 @@ CrowdStrike 的内容分两种：传感器内容随传感器版本发布，经�
 - [ ] **5. 回到 LKG**：数据面还活着时，通过同一通道推回上一份已知良好版本，回退走快车道、不分阶段。数据面已经崩溃或进入重启循环时，确认本地 LKG 是否存在、重启后是否会再次读到坏文件；会的话先删除或隔离本地坏文件，再重启。
 - [ ] **6. 用全局开关止血**：只停出问题的模块或规则，确认开关作用的对象类型此前执行过。从决定到生效超过 5 分钟（建议值），复盘时单列开关访问路径上的依赖，例如认证、控制台和构建系统。
 - [ ] **7. 回退后控制重启速率**：按 $`N/W`$ 估重启峰值，让它低于依赖方的连接或查询承受能力；没有内置随机退避的服务，用编排层限制任务创建速率。示意：5,000 个任务、60 秒窗口，峰值每秒 83.3 个。
-- [ ] **8. 核对阶段闸门是否闭环**：在推送系统日志里确认每个阶段的判定结果被读取；拿不到判定的阶段一律按不通过处理。抽查最近一次被金丝雀否决的推送，确认它确实停住了，且没有人工绕过记录。
+- [ ] **8. 核对阶段闸门是否接入反馈回路**：在推送系统日志里确认每个阶段的判定结果被读取；拿不到判定的阶段一律按不通过处理。抽查最近一次被金丝雀否决的推送，确认它确实停住了，且没有人工绕过记录。
 - [ ] **9. 核对烘焙时间与检测时延**：每个阶段的烘焙时间 $`b`$ 要不短于该阶段实测的检测时延加判定时间；$`b < T_{\text{det}}`$ 的计划，把阶段合并成更少、更长的阶段。烘焙期间还要等到足够的请求数，例如 AWS 文中举的 Create API 至少 100 次请求[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)，数量按各接口的流量自己定。
 - [ ] **10. 金丝雀规模**：按 $`n \ge \ln(1-P)/\ln(1-q)`$ 估金丝雀实例数，$`q = 1\%`$、$`P = 95\%`$ 时 $`n = 299`$。负载类问题另加一个集群规模的阶段，并让阶段闸门读这一阶段自己的指标。
 - [ ] **11. 生成器类配置的差异检查**：发布点对比新旧版本的条目数、大小与关键集合（例如一定要出现的 IP 段），条目数变化超过 50% 或必需条目缺失即停止发布（阈值为建议值）。校验调用数据面自己的加载代码，例如 `envoy --mode validate -c <file>`，退出码非 0 即拒绝[[19]](https://www.envoyproxy.io/docs/envoy/latest/operations/cli)。
@@ -313,20 +309,20 @@ CrowdStrike 的内容分两种：传感器内容随传感器版本发布，经�
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素和时延的一般定义，本篇的传播时延与检测时延是它在配置推送上的特例。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：Facebook 2010 年配置自修复回路的完整经过，以及恢复期放量的计算。
-- 📎 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：回退后重启与重连的退避和抖动。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化执行动作前的比例上限、速率护栏和停在原地。
-- 📎 [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：二进制的渐进发布控制器与回滚风险。
-- 📎 [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：金丝雀阶段的判定统计。
-- 📎 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：开关系统本身的一致性、依赖与故障。
-- 📎 [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：变更管理的方法论，以及 Cloudflare、CrowdStrike、Google Cloud 事故的变更视角。
-- 📎 [SRE-19｜云原生｜流量治理下沉：服务网格、网关与 Gateway API](https://zyaochen.github.io/sre-runbook/19-traffic-mesh-gateway/)：xDS 下发与 NACK 在服务网格里的位置。
-- 📎 [SRE-20｜云原生｜一切即代码：IaC、GitOps、策略即代码与平台工程](https://zyaochen.github.io/sre-runbook/20-everything-as-code/)：配置即代码与 GitOps。
-- 📎 [SRE-22｜云原生｜云也会坏：公有云事故、多区域与多云的取舍、FinOps](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/)：Google Cloud 2025 与 CrowdStrike 2024 对多区域架构的影响。
-- 📎 [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：WAF 规则的正则引擎、灰度与熔断。
-- 📎 [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)：网络变更护栏。
-- 📎 [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：把配置与开关事件接进告警定界，缩短检测时延。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素和时延的一般定义，本篇的传播时延与检测时延是它在配置推送上的特例。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：Facebook 2010 年配置自修复回路的完整经过，以及恢复期放量的计算。
+- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：回退后重启与重连的退避和抖动。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化执行动作前的比例上限、速率限制和停在原地。
+- [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：二进制的渐进发布控制器与回滚风险。
+- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：金丝雀阶段的判定统计。
+- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：开关系统本身的一致性、依赖与故障。
+- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：变更管理的方法论，以及 Cloudflare、CrowdStrike、Google Cloud 事故的变更视角。
+- [SRE-19｜云原生｜流量治理下沉：服务网格、网关与 Gateway API](https://zyaochen.github.io/sre-runbook/19-traffic-mesh-gateway/)：xDS 下发与 NACK 在服务网格里的位置。
+- [SRE-20｜云原生｜一切即代码：IaC、GitOps、策略即代码与平台工程](https://zyaochen.github.io/sre-runbook/20-everything-as-code/)：配置即代码与 GitOps。
+- [SRE-22｜云原生｜云也会坏：公有云事故、多区域与多云的取舍、FinOps](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/)：Google Cloud 2025 与 CrowdStrike 2024 对多区域架构的影响。
+- [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：WAF 规则的正则引擎、灰度与熔断。
+- [NET-13｜多数据中心｜边界防护与变更护栏：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)：网络变更保护。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：把配置与开关事件接进告警定界，缩短检测时延。
 
 ## 参考文献
 

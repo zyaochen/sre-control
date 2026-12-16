@@ -1,12 +1,8 @@
 # CTL-17｜算力与流量护栏｜功率封顶控制环：机柜与机房超额订阅、封顶时延与优先级降频
 
-> **一句话**：超额订阅把「各台服务器的峰值不会同时出现」这条统计规律换成了多放的机器，功率封顶是它的安全阀：一条要在断路器或 UPS 撑不住之前把功率压回限值以下的反馈回路。设计这条回路要回答四个问题：信号有多旧，阈值放多高，先降谁的功率，控制器自己读不到数或失联时系统停在哪里。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。超额订阅比例只从 20% 加到 30%，示意分布下封顶时间占比就从约 1% 升到 14%；阈值放在限值的 98% 可以和放在 90% 一样安全，前提是回路够快，RPP 层的回路从 3 s 拖到 30 s，阈值就要降到 88.9%；用 SIGSTOP 暂停低优先级任务 2 分钟，受影响任务的失败比例从 0.0007 升到 0.06，比留一点 CPU 份额的节流高一个数量级；同一型号的服务器有的被 11 个 `acpi_pad` 内核线程占满，监控上像是 CPU 很忙，实际是平台在要求操作系统闲置处理器以降低功耗；有的卸载这个模块后频率仍停在约 175 MHz。
->
-> 使用方式：第 1 章讲超额订阅比例怎么定、封顶会多频繁；第 2 章讲封顶回路的时间预算和阈值；第 3 章讲服务器层执行器、降频的性能代价和优先级降频；第 4 章讲稳定性、多层协调和控制器自身的失效；第 5 章读两起公开事件和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 超额订阅把「各台服务器的峰值不会同时出现」这条统计规律换成了更多机位，功率封顶则是它的安全阀：一条在断路器或 UPS 过载跳闸前把功率压回限值以下的反馈回路。设计这条回路需要确定四个量：遥测信号有多旧、触发阈值放多高、按什么优先级降频，以及表计或控制器失联时系统停在哪里。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **超额订阅能做多大，由不能削减的那部分功率决定**：Google 把超额订阅比例写成 $`1/U - 1`$，$`U`$ 是要保住的那部分负载的峰值功率利用率；按全机群观测到的最大集群峰值利用率 85% 估算，至少能做到约 17%，只保住生产负载、而生产负载峰值不超过 80% 时可以做到 25%[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。Fan 等人 2007 年的估算里，允许 1% 的时间处于封顶状态，Mapreduce 负载可多放的机器从 11.0% 升到 21.5%[[1]](https://research.google/pubs/power-provisioning-for-a-warehouse-sized-computer/)。
 - **回路要跑赢断路器，更要跑赢功率爬升**：Dynamo 的叶子控制器每 3 s 采一次、上层每 9 s 采一次，控制动作加功率稳定的设计目标是 10 s，因为 MSB 过载约 5% 最快 2 分钟就会跳闸[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)；Thunderbolt 按 5 s 做时延预算，5 s 内功率上涨不超过受保护限值的 2%，于是把高阈值放在 98%[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。
@@ -14,9 +10,9 @@
 - **执行器决定副作用**：RAPL 能把 CPU 功率压到不限制时的 0.22，但压到最低时系统管理任务反应迟钝；SIGSTOP 2 分钟让受影响任务的失败比例到 0.06，乘数 0.01 的持续节流是 0.003，基线是 0.0007[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Google 用 SIGSTOP 暂停非生产任务，恢复后通常约三分之一任务会死掉重调度[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
 - **控制器最常见的坏法是看不见**：Thunderbolt 的表计和设施网络平均可用性约 99.9%，所以另做了不依赖功率读数的开环兜底[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Flex 在生产中发现反复轮询 UPS 表计常常在长达 5 s 内拿到同一个值[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)；Dynamo 在超过 20% 的服务器读不到功率时宣布聚合值无效、不动作、叫人[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 
-本篇在全书四个维度里的位置：护栏与回退是主线，封顶就是超额订阅的护栏，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。断路器、配电层级和机柜功率预算的物理面见 SRE-Facility 的 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)，本篇只讲控制器；加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)。
+本篇在全书四个维度中以安全边界与回退为主线，封顶就是超额订阅的安全边界，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。断路器、配电层级和机柜功率预算的物理面见 SRE-Facility 的 [FAC-03](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)，本篇只讲控制器；加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)。文中公开资料核对于 2026 年 12 月。
 
-控制器跟着配电层级分层。Dynamo 论文里的典型数据中心，每台 MSB 额定 2.5 MW，向下接 1.25 MW 的 SB、每行末端 190 kW 的 RPP，机柜电源架 12.6 kW[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Dynamo 在 RPP 或 PDU 断路器上放叶子控制器、每 3 s 拉一次服务器功率，上层控制器每 9 s 拉一次，三段阈值的封顶阈值取限值的 99%；CapMaestro 在机柜一级按 A、B 两路分别封顶，控制周期 8 s[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)；最底层的执行器都在服务器上，RAPL 约 2 s 稳定。遥测一侧，卡脖子点的表计每 1 s 上报一次[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)，Dynamo 在服务器读数缺失超过 20% 时告警。
+控制器跟着配电层级分层。Dynamo 论文里的典型数据中心，每台 MSB 额定 2.5 MW，向下接 1.25 MW 的 SB、每行末端 190 kW 的 RPP，机柜电源架 12.6 kW[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Dynamo 在 RPP 或 PDU 断路器上放叶子控制器、每 3 s 拉一次服务器功率，上层控制器每 9 s 拉一次，三段阈值的封顶阈值取限值的 99%。CapMaestro 在机柜一级按 A、B 两路分别封顶，控制周期 8 s[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)；最底层的执行器都在服务器上，RAPL 约 2 s 稳定。遥测一侧，卡脖子点的表计每 1 s 上报一次[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)，Dynamo 在服务器读数缺失超过 20% 时告警。
 
 ![封顶控制按配电层级分层，越往上采样越慢、管得越宽](assets/17-power-capping-control/fig-01.svg)
 
@@ -132,11 +128,11 @@ Dynamo 论文给出了各层级、各时间窗下功率波动（时间窗内最�
 
 RAPL（Running Average Power Limit）是 Intel 处理器上的功率上报和限制接口。Intel 对它的描述是上报片上各功率域累计能耗的接口，处理器内部也用这些能耗值配合睿频的功率限制做控制[[11]](https://www.intel.com/content/www/us/en/developer/articles/technical/software-security-guidance/advisory-guidance/running-average-power-limit-energy-reporting.html)。Linux 通过 powercap 框架把它暴露在 sysfs 的 `intel-rapl` 下：每个功率区有能耗计数 `energy_uj` 和若干约束，每个约束有功率上限和时间窗；因为 RAPL 不提供瞬时功率，所以没有 `power_uw` 属性，功率要用两次能耗读数相减再除以间隔得到[[9]](https://docs.kernel.org/power/powercap/powercap.html)。内核驱动里功率区的名字是 package、core、uncore、dram 和 psys，三个约束的名字分别是 `long_term`、`short_term` 和 `peak_power`，对应 PL1、PL2 和 PL4[[10]](https://github.com/torvalds/linux/blob/master/drivers/powercap/intel_rapl_common.c)。
 
-带外的入口是 BMC。DCMI 的功率限制有四个参数：上限（W）、修正时间（ms）、统计采样周期（s），以及超限时的例外动作，`ipmitool` 里可选不动作、硬关机并记 SEL、只记 SEL 三种[[15]](https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in)。Redfish 的 `PowerLimit` 对应 `LimitInWatts`、`CorrectionInMs` 和 `LimitException`，后者的取值有 `NoAction`、`HardPowerOff`、`LogEventOnly` 和 `Oem`，语义是在若干个修正周期后仍压不到上限时采取的动作；这个 `Power` 资源已被标为弃用，由 `PowerSubsystem` 取代[[13]](https://redfish.dmtf.org/schemas/v1/Power.v1_7_3.json)。例外动作取 `HardPowerOff` 时，限值设错就会直接变成关机。
+带外的入口是 BMC。DCMI 的功率限制有四个参数：上限（W）、修正时间（ms）、统计采样周期（s），以及超限时的例外动作，`ipmitool` 里可选不动作、硬关机并记 SEL、只记 SEL 三种[[15]](https://github.com/ipmitool/ipmitool/blob/master/doc/ipmitool.1.in)。Redfish 的 `PowerLimit` 对应 `LimitInWatts`、`CorrectionInMs` 和 `LimitException`，后者的取值有 `NoAction`、`HardPowerOff`、`LogEventOnly` 和 `Oem`，语义是在若干个修正周期后仍压不到上限时采取的动作。这个 `Power` 资源已被标为弃用，由 `PowerSubsystem` 取代[[13]](https://redfish.dmtf.org/schemas/v1/Power.v1_7_3.json)。例外动作取 `HardPowerOff` 时，限值设错就会直接变成关机。
 
-软件执行器绕开硬件差异：Thunderbolt 用 Linux CFS 的 CPU 带宽控制（cgroup 的 quota 与 period）只节流吞吐型任务，功率表做负反馈[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Google MVPP 用 SIGSTOP 暂停非生产任务，端到端响应平均不到 2 s[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)；Flex 对有软件冗余的机柜直接关机，对能封顶的非冗余机柜用 RAPL 之类的手段限到预先约定的下限[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)。
+软件执行器绕开硬件差异：Thunderbolt 用 Linux CFS 的 CPU 带宽控制（cgroup 的 quota 与 period）只节流吞吐型任务，功率表做负反馈[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。Google MVPP 用 SIGSTOP 暂停非生产任务，端到端响应平均不到 2 s[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。Flex 对有软件冗余的机柜直接关机，对能封顶的非冗余机柜用 RAPL 之类的手段限到预先约定的下限[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)。
 
-Thunderbolt 在一颗 Skylake 处理器上跑功耗病毒负载，比较了三种手段能把 CPU 功率压到多低：CPU 带宽控制到 0.34，DVFS 用最低频率时仍有 0.57，RAPL 能到 0.22；三者的响应时间分别约为 1 ms、100 µs 和 100 µs，粒度分别是 cgroup、物理核和处理器插槽，RAPL 自带反馈回路，另两种要靠外部功率测量做反馈[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。100 µs 是硬件动作的量级，整颗处理器稳定到新上限要更久：Zhang 与 Hoffmann 在 20 个基准程序上测得 RAPL 的平均稳定时间是 356 ms，软件 DVFS 控制平均 7,300 ms，软件搜索资源配置的方法平均 95,000 ms[[8]](https://people.cs.uchicago.edu/~hankhoffmann/zhang-asplos2016.pdf)。服务器上从下发命令到功率稳定的实测值更长：Dynamo 从发出 RAPL 命令到目标服务器生效并稳定约 2 s，Azure 的 BMC 用 RAPL 通常在 2 s 内把功率压到上限以下[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)[[6]](https://www.usenix.org/conference/atc21/presentation/kumbhare)。
+Thunderbolt 在一颗 Skylake 处理器上跑功耗病毒负载，比较了三种手段能把 CPU 功率压到多低：CPU 带宽控制到 0.34，DVFS 用最低频率时仍有 0.57，RAPL 能到 0.22。三者的响应时间分别约为 1 ms、100 µs 和 100 µs，粒度分别是 cgroup、物理核和处理器插槽；RAPL 自带反馈回路，另两种要靠外部功率测量做反馈[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。100 µs 是硬件动作的量级，整颗处理器稳定到新上限要更久：Zhang 与 Hoffmann 在 20 个基准程序上测得 RAPL 的平均稳定时间是 356 ms，软件 DVFS 控制平均 7,300 ms，软件搜索资源配置的方法平均 95,000 ms[[8]](https://people.cs.uchicago.edu/~hankhoffmann/zhang-asplos2016.pdf)。服务器上从下发命令到功率稳定的实测值更长：Dynamo 从发出 RAPL 命令到目标服务器生效并稳定约 2 s，Azure 的 BMC 用 RAPL 通常在 2 s 内把功率压到上限以下[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)[[6]](https://www.usenix.org/conference/atc21/presentation/kumbhare)。
 
 ![RAPL 压得最低但只能整颗插槽降，cgroup 能按任务降却要外部反馈](assets/17-power-capping-control/fig-05.svg)
 
@@ -152,7 +148,7 @@ $`m`$ 是运行时间里不随核心频率变化的比例，例如等内存。
 
 ![示意模型里，整机功率降 20%，CPU 密集负载慢 15.7%](assets/17-power-capping-control/fig-06.svg)
 
-实测曲线是同一个形状。Dynamo 在 6 台 Web 服务器上做的对照实验里，功率降幅在 20% 以内时服务端时延变差得很慢，超过 20% 以后变差得快得多，论文推测此时 CPU 频率成了瓶颈[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)；Thunderbolt 的视频转码任务在 CPU 功率高于 0.85 时吞吐只受轻微影响，论文推测这一段的瓶颈可能是内存带宽，低于 0.85 以后明显下降，同样功率下 DVFS 的吞吐高于 CPU 带宽控制[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。反方向也成立：Dynamo 给一个 Hadoop 集群打开睿频，性能提升约 13%，功率增加约 20%，这部分功率规划时没有预留，是靠封顶兜底才打开的[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。轻度封顶便宜，深度封顶很贵，这就是优先级降频的经济理由：与其让所有服务器都降 20%，不如让一部分不敏感的负载降得更深。
+实测曲线是同一个形状。Dynamo 在 6 台 Web 服务器上做的对照实验里，功率降幅在 20% 以内时服务端时延变差得很慢，超过 20% 以后变差得快得多，论文推测此时 CPU 频率成了瓶颈[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Thunderbolt 的视频转码任务在 CPU 功率高于 0.85 时吞吐只受轻微影响，论文推测这一段的瓶颈可能是内存带宽，低于 0.85 以后明显下降，同样功率下 DVFS 的吞吐高于 CPU 带宽控制[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。反方向也成立：Dynamo 给一个 Hadoop 集群打开睿频，性能提升约 13%，功率增加约 20%，这部分功率规划时没有预留，是靠封顶兜底才打开的[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。轻度封顶便宜，深度封顶很贵，这就是优先级降频的经济理由：与其让所有服务器都降 20%，不如让一部分不敏感的负载降得更深。
 
 ### 3.3 优先级降频：先降谁、降到哪
 
@@ -160,7 +156,7 @@ $`m`$ 是运行时间里不随核心频率变化的比例，例如等内存。
 
 - **Dynamo 的优先级组**：服务按封顶对性能的影响分成若干优先级组，例如缓存服务器少数几台就影响大量用户，优先级高于 Web 和信息流服务器；每组有自己能接受的最低功率上限。总削减量（当前功率减去封顶目标）从最低优先级组开始分摊，不够再找次低的组。组内按「高桶优先」：服务器按当前功率分桶（桶宽 20 W），先削最高的桶，因为功率最高的更可能是应用回退或异常行为；一台当前 250 W、分到 30 W 削减量的服务器，上限就设为 220 W[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 - **Thunderbolt 的任务级节流**：在线和批处理混部在同一台机器上，所以用 cgroup 只节流吞吐型任务，豁免时延敏感任务[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。论文指出 Dynamo 和 CapMaestro 是按机器分优先级的，要区分就得把不同优先级的任务调度到不同机器上，这和混部提高利用率的目标冲突。
-- **Azure 的按虚拟机降频**：机箱管理器每 200 ms 轮询一次电源，接近预算时通知每台服务器上的控制器，控制器先把非面向用户虚拟机所在核心的频率降到最低档（最高频率的一半），再以 100 MHz 为步长、每次 4 个核心往回加，直到功率贴近预算；压不下来时由 BMC 用 RAPL 整机兜底；默认 30 s 后解除上限；上线后又加了按优先顺序的节流名单和「不许节流」名单[[6]](https://www.usenix.org/conference/atc21/presentation/kumbhare)。
+- **Azure 的按虚拟机降频**：机箱管理器每 200 ms 轮询一次电源，接近预算时通知每台服务器上的控制器。控制器先把非面向用户虚拟机所在核心的频率降到最低档（最高频率的一半），再以 100 MHz 为步长、每次 4 个核心往回加，直到功率贴近预算。压不下来时由 BMC 用 RAPL 整机兜底，默认 30 s 后解除上限；上线后又加了按优先顺序的节流名单和「不许节流」名单[[6]](https://www.usenix.org/conference/atc21/presentation/kumbhare)。
 - **Flex 的影响函数**：负载分为有软件冗余、能封顶、不能封顶三类，每个负载用影响函数描述受影响机柜比例与感知影响的关系，控制器据此挑选要关机或节流的机柜[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)。
 
 优先级只在全局范围内分配才有效。CapMaestro 的实机实验用 4 台服务器，其中一台高优先级，总预算 1240 W，低于 4 台合计的 1680 W 需求：不分优先级时，高优先级服务器吞吐比不封顶时低 18%、平均时延高 21%；只在同一个上级节点内部按优先级挪功率时吞吐低 13%；按全局优先级从整个配电树上挪功率时，吞吐与不封顶相同，代价是其他三台吞吐略降[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)。
@@ -174,7 +170,7 @@ $`m`$ 是运行时间里不随核心频率变化的比例，例如等内存。
 几种执行器的代价差别很大，Thunderbolt 和 Google MVPP 的数据可以直接比：
 
 - 乘数 0.95 的持续节流施加 20 分钟，任务失败比例 0.0007，与基线相同；乘数 0.01 的节流和 SIGSTOP 各施加 2 分钟，失败比例分别是 0.003 和 0.06，比基线高一到两个数量级。失败多数是任务没能响应健康检查被终止；乘数 0.01 时任务还留着最低 CPU 份额，一部分能活下来[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。
-- Google MVPP 用 SIGSTOP 暂停任务、功率降下来后发 SIGCONT 恢复，通常约三分之一的任务会死掉并重新调度，多数是没能回应应用层看门狗；选 SIGSTOP 是为了让一部分任务活下来、少浪费已完成的工作；有两种例外改用 SIGKILL：加速卡在宿主任务暂停后还会继续处理几秒数据，SIGKILL 能清空主机与加速卡之间的队列、更快降功率；云虚拟机的管理本身就用 SIGSTOP 和 SIGCONT，为免混淆也改用 SIGKILL[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
+- Google MVPP 用 SIGSTOP 暂停任务、功率降下来后发 SIGCONT 恢复，通常约三分之一的任务会死掉并重新调度，多数是没能回应应用层看门狗。选 SIGSTOP 是为了让一部分任务活下来、少浪费已完成的工作；有两种例外改用 SIGKILL：加速卡在宿主任务暂停后还会继续处理几秒数据，SIGKILL 能清空主机与加速卡之间的队列、更快降功率；云虚拟机的管理本身就用 SIGSTOP 和 SIGCONT，为免混淆也改用 SIGKILL[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
 - RAPL 压到最低几档时，系统管理任务反应迟钝，Thunderbolt 认为这意味着机器超时的风险更高[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)。
 
 这些副作用会被上层自动化接住：健康检查杀掉被节流的任务，调度器把它们挪到别处。Google MVPP 论文写道，从集群调度器的角度看，封顶就像另一种故障模式，和其他故障域一起处理[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。封顶事件与健康检查、重调度之间的级联，和 [CTL-12](./12-reconcile-automation-blast-radius.md) 讲的协调循环爆炸半径是同一类问题。
@@ -203,7 +199,7 @@ Dynamo 用三段阈值：封顶阈值（通常为断路器限值的 99%）、封
 
 其他系统选择减少层数。Thunderbolt 只在供电链上最先到限的卡脖子点装表计做闭环，论文认为这比从各台服务器采集再逐级汇总简单[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；CapMaestro 设想的多机柜部署用机柜级和机房级两级 worker，每 8 s 交换一次指标和预算（论文的实机原型只用一个 worker）[[7]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)。Flex 的控制器多主运行，各实例收到 UPS（约每 1.5 s）和机柜（约每 2 s）遥测的时刻不同，可能各自动作，导致过度纠正，论文写明节流和关机动作是幂等的、由各实例独立执行，这可能导致过度纠正，但不影响安全[[5]](https://doi.org/10.1109/ISCA52012.2021.00033)。
 
-封顶控制器还会和设施侧的控制器互相作用。Google MVPP 在柴发供电时按成功同步的柴发容量下调限值；柴发的负载需求响应会在一次封顶后减少运行台数，阈值随之下降，而非生产负载已经削完，下一次越限就可能让柴发过载，所以始终在需求之上保留一段柴发容量余量[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。最后一道护栏是柴发控制的负载保全：柴发过载时按行的优先级断开行级母线断路器；它由柴发频率跌到欠频限值触发，封顶由功率阈值触发，两者的阈值让封顶总是先动作，因为封顶只影响非生产负载，负载保全影响全部负载。柴发带载见 [FAC-02](https://zyaochen.github.io/sre-facility/02-ups-generator/)。
+封顶控制器还会和设施侧的控制器互相作用。Google MVPP 在柴发供电时按成功同步的柴发容量下调限值；柴发的负载需求响应会在一次封顶后减少运行台数，阈值随之下降，而非生产负载已经削完，下一次越限就可能让柴发过载，所以始终在需求之上保留一段柴发容量余量[[3]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。最后一道防线是柴发控制的负载保全：柴发过载时按行的优先级断开行级母线断路器；它由柴发频率跌到欠频限值触发，封顶由功率阈值触发，两者的阈值让封顶总是先动作，因为封顶只影响非生产负载，负载保全影响全部负载。柴发带载见 [FAC-02](https://zyaochen.github.io/sre-facility/02-ups-generator/)。
 
 ### 4.3 信号失效：读不到、读到旧值、读到错值
 
@@ -235,7 +231,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 这起事件的公开来源是 Dynamo 论文第 IV-A 节和图 12，FAC-03 第 4.4 节简述过，以下按论文原文从控制器一侧展开[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。一次影响多个 Facebook 数据中心的计划外站点故障之后，恢复中的操作问题让艾奥瓦州 Altoona 的一个数据中心接到明显高于平时的流量，又叠加大量服务器同时启动：一台 SB 的功率升到日常峰值的 1.3 倍，逼近断路器限值。保护这台 SB 的上层控制器启动，对三个超额的行封顶，避免了 SB 断路器跳闸。论文指出，恢复期再出一次 SB 级断电可能引发级联故障。
 
-论文给出的时间线：故障约在 12:00 开始，此后约 10 分钟 SB 功率下跌；随后几次部分恢复尝试失败，功率在约 30 分钟里来回摆动；约 12:48 恢复成功，大量流量涌入；12:48 后不久 SB 级控制器介入，对三个超额行封顶，把功率稳定在限值以下；这样持续了约 20 分钟，功率降到安全水平后开始解封，解封后功率有所回弹但仍在限值以下；约 13:35 更多流量被切到其他数据中心，约 14:00 该数据中心负载回到正常[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
+论文给出的时间线：故障约在 12:00 开始，此后约 10 分钟 SB 功率下跌；随后几次部分恢复尝试失败，功率在约 30 分钟里来回摆动。约 12:48 恢复成功、大量流量涌入，不久 SB 级控制器介入，对三个超额行封顶并把功率稳定在限值以下。这样持续约 20 分钟后功率降到安全水平并开始解封，解封后功率有所回弹但仍在限值以下；约 13:35 更多流量被切到其他数据中心，约 14:00 该数据中心负载回到正常[[2]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 
 ![Altoona 恢复期，SB 级控制器把功率压在限值以下约 20 分钟](assets/17-power-capping-control/fig-09.svg)
 
@@ -250,9 +246,9 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 ### 5.2 【公开事故】Wikimedia Dell R320（2016–2018，公开工单，无正式复盘）：平台要求闲置处理器，内核线程占满 CPU
 
-以下只转述 Wikimedia 公开工单原文，这组事件没有正式复盘。2016 年 1 月 18 日，服务器 praseodymium 报告高负载，`top` 显示负载均值约 72，名为 `acpi_pad/0` 到 `acpi_pad/10` 的 11 个内核线程各占 100% 的 CPU，系统态占 90.2%；处理人在 BIOS 里把逻辑处理器（超线程）关掉再打开，问题消失[[19]](https://phabricator.wikimedia.org/T123924)。2016 年 7 月 29 日，主机 xenon 失去响应，11 个 `acpi_pad` 线程占满 CPU，重启后仍是同样的状态，`rmmod acpi_pad` 卸载模块后负载恢复正常[[20]](https://phabricator.wikimedia.org/T141675)。2017 年 3 月 7 日，权威 DNS 服务器 baham（ns1）在一次例行 DNS 更新时卡住，卸载 `acpi_pad` 后系统仍然很慢，CPU 频率停在约 175 MHz，重启后依旧；再次重启进 BIOS，打开超线程，把 CPU 电源管理从「Performance Per Watt (OS)」改成「Performance」，才以正常频率启动；处理人写明不确定这是硬件故障还是 iDRAC（Dell 的 BMC）故障[[18]](https://phabricator.wikimedia.org/T159870)。
+以下只转述 Wikimedia 公开工单原文，这组事件没有正式复盘。2016 年 1 月 18 日，服务器 praseodymium 报告高负载，`top` 显示负载均值约 72，名为 `acpi_pad/0` 到 `acpi_pad/10` 的 11 个内核线程各占 100% 的 CPU，系统态占 90.2%；处理人在 BIOS 里把逻辑处理器（超线程）关掉再打开，问题消失[[19]](https://phabricator.wikimedia.org/T123924)。2016 年 7 月 29 日，主机 xenon 失去响应，11 个 `acpi_pad` 线程占满 CPU，重启后仍是同样的状态，`rmmod acpi_pad` 卸载模块后负载恢复正常[[20]](https://phabricator.wikimedia.org/T141675)。2017 年 3 月 7 日，权威 DNS 服务器 baham（ns1）在一次例行 DNS 更新时卡住，卸载 `acpi_pad` 后系统仍然很慢，CPU 频率停在约 175 MHz，重启后依旧。再次重启进 BIOS、打开超线程并把 CPU 电源管理从「Performance Per Watt (OS)」改成「Performance」后才以正常频率启动；处理人写明不确定这是硬件故障还是 iDRAC（Dell 的 BMC）故障[[18]](https://phabricator.wikimedia.org/T159870)。
 
-2017 年 4 月 12 日开出的汇总工单把这些事件归在一起，对比后发现受影响的机器（包括更早出过问题的 nembus）全部是 Dell PowerEdge R320；4 月 17 日，运维在全部 16 台 R320 上运行 Puppet 把 `acpi_pad` 列入模块黑名单（15 台成功，tin 未成功），并在 16 台上批量卸载了运行中的模块[[17]](https://phabricator.wikimedia.org/T162850)。黑名单没有解决问题：5 月 acamar 和 tin 又出现同样症状；6 月 19 日 achernar 再次出现时，处理人判断这显然是硬件或固件问题，并指出名单上的机器 BIOS 都是过时的 1.2.4（heze 是 1.3.5），而可用的最新版本是 2.4.2。此后名单上仍在用的 R320 陆续升级 BIOS 到 2.4.2（即将下线的 logstash 三台按评论建议不再投入），最后一台 baham 在 2018 年 8 月 9 日升级完成，工单关闭。期间还加了一个 Icinga 检查，解析 `/proc/cpuinfo` 判断 CPU 是否运行在预期频率，只部署在 R320 上；说明页写明固件升级以后没有再见到这个告警[[21]](https://wikitech.wikimedia.org/wiki/Monitoring/check_cpufreq)。
+2017 年 4 月 12 日开出的汇总工单把这些事件归在一起，对比后发现受影响的机器（包括更早出过问题的 nembus）全部是 Dell PowerEdge R320。4 月 17 日，运维在全部 16 台 R320 上运行 Puppet 把 `acpi_pad` 列入模块黑名单（15 台成功，tin 未成功），并在 16 台上批量卸载了运行中的模块[[17]](https://phabricator.wikimedia.org/T162850)。黑名单没有解决问题：5 月 acamar 和 tin 又出现同样症状；6 月 19 日 achernar 再次出现时，处理人判断这是硬件或固件问题，并指出名单上的机器 BIOS 都是过时的 1.2.4（heze 是 1.3.5），而可用的最新版本是 2.4.2。此后名单上仍在用的 R320 陆续升级 BIOS 到 2.4.2（即将下线的 logstash 三台按评论建议不再投入），最后一台 baham 在 2018 年 8 月 9 日升级完成，工单关闭。期间还加了一个 Icinga 检查，解析 `/proc/cpuinfo` 判断 CPU 是否运行在预期频率，只部署在 R320 上；说明页写明固件升级以后没有再见到这个告警[[21]](https://wikitech.wikimedia.org/wiki/Monitoring/check_cpufreq)。
 
 `acpi_pad` 是 Linux 的 ACPI 处理器聚合器驱动。内核配置说明里写的是，ACPI 4.0 定义了处理器聚合器设备，目前只定义了逻辑处理器空闲这一项控制，用途是降低功耗[[16]](https://github.com/torvalds/linux/blob/master/drivers/acpi/Kconfig)。驱动收到平台通知后读取 `_PUR` 对象给出的数量，为每个要闲置的处理器起一个内核线程，让该处理器进入空闲状态。也就是说，这是平台固件向操作系统发出的「请闲置若干个处理器以降低功耗」的请求，由操作系统执行；工单里没有记录平台为什么发出这个请求。
 
@@ -273,7 +269,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 一次上游故障恢复后，批处理作业集中重新提交。按 4.1 节的仿真，控制器每 4 s 完成一次「封顶、解封」循环，600 s 里有 300 s 高于限值。每次越限只有 3%、持续 2 s，断路器撑得住，配电监控看不到告警；能看到的是批处理任务健康检查失败率上升，调度器把任务迁往跑着同一版本控制器的其他行。
 
-此时这一行的表计又开始连续返回同一个值，类似 4.3 节提到的 UPS 表计连续 5 s 不变。控制器读到的是冻结前的高值，于是持续把份额压在最低档，批处理吞吐降到接近零；表计恢复后读数大幅下降，控制器一次性解封，功率回冲到 103%。若冻结的恰好是一个低值，控制器在冻结期间对真实的越限一无所知。按 2.3 节 RPP 层 3 s 的 p99 波动 3.4% 推断，冻结 5 s 再加 1 s 轮询，真实功率可能已经比读数高出几个百分点。
+此时这一行的表计又开始连续返回同一个值，类似 4.3 节提到的 UPS 表计连续 5 s 不变。控制器读到的是冻结前的高值，于是持续把份额压在最低档，批处理吞吐降到接近零；表计恢复后读数跌回低位，控制器一次性解封，功率回冲到 103%。若冻结的恰好是一个低值，控制器在冻结期间对真实的越限一无所知。按 2.3 节 RPP 层 3 s 的 p99 波动 3.4% 推断，冻结 5 s 再加 1 s 轮询，真实功率可能已经比读数高出几个百分点。
 
 改进项落在四处：解封改为随机超时到期（1 到 20 s），不依赖停止节流的 RPC；读数带时间戳，连续 3 次相同或时间戳早于 2 个轮询周期即视为缺失，缺失时按 4.3 节的开环兜底处理；节流任务保留最低 CPU 份额，避免健康检查连锁失败；被迁走的任务在调度器里带上「本行正在封顶」的标记，避免把问题搬到相邻的行。
 
@@ -296,15 +292,15 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 ## 延伸阅读
 
-- 📎 [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：第 2.4 节采样周期与第 4.2 节多层控制器互扰的一般讨论。
-- 📎 [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：优先级降频和按优先级弃载是同一种思路，作用在功率而不是请求上。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：封顶触发健康检查失败与重调度的级联。
-- 📎 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：很少动作的保护路径怎样靠演练证明可用。
-- 📎 [CTL-18｜算力与流量护栏｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](./18-gpu-power-thermal-throttling.md)：加速卡自身的功率上限与时钟调节。
-- 📎 [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md)：封顶削不动时把负载切走。
-- 📎 [FAC-03｜供电｜机柜配电与功率预算：三相平衡、断路器跳闸曲线、铭牌功率与超额订阅](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)：断路器跳闸曲线、功率预算与超额订阅的物理面。
-- 📎 [FAC-16｜硬件机群｜固件与 BMC 机群管理：Redfish 与 IPMI、固件分批升级、固件缺陷与带外管理安全](https://zyaochen.github.io/sre-facility/16-firmware-bmc-fleet/)：带外执行器和 BIOS 固件的机群管理，对应第 5.2 节的固件升级。
-- 📎 [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CPU 带宽控制（quota 与 period）的内核机制。
+- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：第 2.4 节采样周期与第 4.2 节多层控制器互扰的一般讨论。
+- [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：优先级降频和按优先级弃载是同一种思路，作用在功率而不是请求上。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：封顶触发健康检查失败与重调度的级联。
+- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：很少动作的保护路径怎样靠演练证明可用。
+- [CTL-18｜算力与流量护栏｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](./18-gpu-power-thermal-throttling.md)：加速卡自身的功率上限与时钟调节。
+- [CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md)：封顶削不动时把负载切走。
+- [FAC-03｜供电｜机柜配电与功率预算：三相平衡、断路器跳闸曲线、铭牌功率与超额订阅](https://zyaochen.github.io/sre-facility/03-rack-power-budget/)：断路器跳闸曲线、功率预算与超额订阅的物理面。
+- [FAC-16｜硬件机群｜固件与 BMC 机群管理：Redfish 与 IPMI、固件分批升级、固件缺陷与带外管理安全](https://zyaochen.github.io/sre-facility/16-firmware-bmc-fleet/)：带外执行器和 BIOS 固件的机群管理，对应第 5.2 节的固件升级。
+- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CPU 带宽控制（quota 与 period）的内核机制。
 
 ## 参考文献
 

@@ -1,19 +1,15 @@
 # CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险
 
-> **一句话**：Argo Rollouts 和 Flagger 把发布写成一条控制回路：按步骤调流量权重，按周期查一次指标，失败计数到上限就把权重归零。它拦住坏版本的速度由权重、判定间隔和失败上限共同决定；它会不会误判，取决于每个判定窗口里有多少样本、查询口径是否只看金丝雀；它的退路，也就是回滚，只有在新旧版本能读懂彼此写下的数据、配置随代码一起回退时才是安全的。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。分析模板写着成功率低于 95% 就失败，一个返回 5% 错误的金丝雀却一路升到 80% 权重；低流量服务上同一个好版本，这次被自动回滚，下次又顺利发布；回滚已经完成，故障换了一种形式继续，持续时间比第一次还长；4 个副本的服务设了 10% 的金丝雀，第一步就有 20% 的 Pod 跑着新版本。
->
-> 使用方式：第 1 章拆开两个控制器的回路和中止语义；第 2 章算判定窗口、步长与暂停决定的检测时延、暴露量和误报漏报；第 3 章讲流量切分方式怎样决定判定窗口里的样本；第 4 章讲回滚本身的风险和先扩后缩的兼容性前提；第 5 章读两起公开事故和两个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月，默认值以 Argo Rollouts v1.10.2 与 Flagger v1.45.0 的源码为准。
+> Argo Rollouts 和 Flagger 将发布实现为一条控制回路：按步骤调整流量权重，按周期查询指标，失败累计达上限时把权重归零。拦截坏版本的速度由权重、判定间隔和失败上限共同决定，误判率取决于窗口样本量与查询口径，而回滚只有在数据前后兼容、配置随代码同步回退时才是安全的。
 
-## 导读 · 先给结论
+## 核心结论
 
-- **拦截速度由权重、间隔和失败上限共同决定**：Flagger 文档给出两条公式，一次完整分析至少需要 `interval × (maxWeight / stepWeight)`，指标持续失败时回滚需要 `interval × threshold`；文档示例（间隔 1 分钟、步长 2%、上限 50%、threshold 10）分别是 25 分钟和 10 分钟[[1]](https://docs.flagger.app/usage/deployment-strategies)。Argo Rollouts 的指标在失败次数大于 `failureLimit` 时判失败，`failureLimit` 默认 0，第一次失败就中止[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)[[3]](https://github.com/argoproj/argo-rollouts/blob/v1.10.2/analysis/analysis.go)。本文的示意算例里，同一个返回 5% 错误的坏版本，四种配置在中止前发出的坏响应从 600 个到 27,000 个，相差 45 倍。
+- **拦截速度由权重、间隔和失败上限共同决定**：Flagger 文档给出两条公式，一次完整分析至少需要 `interval × (maxWeight / stepWeight)`，指标持续失败时回滚需要 `interval × threshold`。文档示例（间隔 1 分钟、步长 2%、上限 50%、threshold 10）分别是 25 分钟和 10 分钟[[1]](https://docs.flagger.app/usage/deployment-strategies)。Argo Rollouts 的指标在失败次数大于 `failureLimit` 时判失败，`failureLimit` 默认 0，第一次失败就中止[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)[[3]](https://github.com/argoproj/argo-rollouts/blob/v1.10.2/analysis/analysis.go)。本文的示意算例里，同一个返回 5% 错误的坏版本，四种配置在中止前发出的坏响应从 600 个到 27,000 个，相差 45 倍。
 - **查询口径错了，阈值再严也拦不住**：Google SRE Workbook 的例子里，5% 的金丝雀返回 20% 的错误，整体只看到 1% 的错误率[[4]](https://sre.google/workbook/canarying-releases/)。Argo Rollouts 文档的分析示例按整个服务算成功率、阈值 95%[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，照这个口径，设稳定版本错误率 0.1%，权重 20% 的金丝雀要错 24.6% 才会触发。
 - **样本量同时决定误报和漏报**：总流量 50 req/s、权重 5%、1 分钟窗口时，一次检查只有 150 个请求，99% 的成功率阈值意味着出现第 2 个错误就判失败。示意计算里，threshold 不设（默认为 1[[5]](https://github.com/fluxcd/flagger/blob/v1.45.0/pkg/apis/flagger/v1beta1/canary.go)）时，错误率 0.5% 的好版本在 20 req/s 下有 39.9% 的概率被回滚；到 1,000 req/s，错误率升到 0.9% 的回归版本仍有 61.1% 的概率被放行。判定的统计学留给 CTL-15。
 - **回滚也是一次发布，而且更少被测试**：AWS 的经验是，不能回滚最常见的原因是协议变更[[6]](https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/)；GitLab.com 把删表、删列这类部署后迁移当作回滚不能越过的点[[7]](https://gitlab.com/gitlab-org/release/docs/-/blob/master/runbooks/rollback-a-deployment.md)。Stripe 2019-07-10 的第二次降级来自回滚本身：回到已知稳定版本后，它和新近上线的一项配置相互作用，持续 93 分钟，比第一次长 66 分钟[[8]](https://stripe.com/rcas/2019-07-10)。
 
-本篇在全书四个维度里的位置：护栏与回退是主线，自动中止和回滚是发布回路的退路，第 4 章讲这条退路自己的风险；信号与时延对应判定窗口和查询口径；执行与爆炸半径对应权重和每一步停留的时间；增益与稳定对应失败上限，太低误杀好版本，太高放大坏版本。发布灰度的原则、金丝雀为什么要有对照组，见 SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)；配置推送是另一类执行器，见 [CTL-13](./13-config-push-poison-pill.md)；判定的样本量、功效和序贯检验见 [CTL-15](./15-canary-sequential-testing.md)。
+本篇在全书四个维度中以安全边界与回退为主线，自动中止和回滚是发布回路的退路，第 4 章展开这条退路自身的风险；信号与时延对应判定窗口和查询口径；执行与爆炸半径对应权重和每一步停留的时间；增益与稳定对应失败上限，太低会误杀好版本，太高会放大坏版本。发布灰度的原则及对照组设计见 SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)，配置推送见 [CTL-13](./13-config-push-poison-pill.md)，判定的样本量、功效和序贯检验见 [CTL-15](./15-canary-sequential-testing.md)。文中公开资料核对于 2026 年 12 月，默认值以 Argo Rollouts v1.10.2 与 Flagger v1.45.0 的源码为准。
 
 ![发布控制器按周期查指标，失败够数就把权重归零](assets/14-progressive-delivery-controllers/fig-01.svg)
 
@@ -94,7 +90,7 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 
 中止动作因流量切分方式而异。用了服务网格或 Ingress 做流量路由时，Argo Rollouts 默认让稳定版本的 ReplicaSet 在整个发布过程中保持满副本，中止时流量可以立刻切回[[16]](https://argo-rollouts.readthedocs.io/en/stable/features/traffic-management/)；新版本的 ReplicaSet 默认在中止 30 秒后缩容，由 `abortScaleDownDelaySeconds` 控制。没有流量路由的基础金丝雀，中止是一次滚回稳定版本的滚动更新[[17]](https://argo-rollouts.readthedocs.io/en/stable/features/scaledown-aborted-rs/)，稳定版本此前被缩小的那部分副本要重新拉起、通过就绪检查才能接流。打开 `dynamicStableScale` 以后，稳定版本随着金丝雀权重上升而缩小，可以省下一倍的 Pod，代价同样是中止时要把稳定版本扩回来[[9]](https://argo-rollouts.readthedocs.io/en/stable/features/canary/)。
 
-中止只改集群里的实际状态，不改期望状态。`kubectl argo rollouts abort` 的说明写得很直接：中止后 `spec.template` 仍然是新版本，Rollout 一旦离开中止状态就会再次尝试新版本，要彻底回退需要把 `spec.template` 改回旧版本[[18]](https://argo-rollouts.readthedocs.io/en/stable/generated/kubectl-argo-rollouts/kubectl-argo-rollouts_abort/)。和 Argo CD 一起用时，Git 里是 N+1，集群跑的是 N，Rollout 被标为 Degraded，Argo CD 的同步不会再做什么，因为 Git 和集群里的 Rollout 对象一致，都写着 N+1[[19]](https://argo-rollouts.readthedocs.io/en/stable/FAQ/)。这个分叉本身是安全的，但它让线上到底跑什么版本有了两个答案。Spotify 2026-09-29 的事故里，向 Argo Rollouts 的迁移与发布系统的 diff 规则相互作用，让每次同步都把副本数改回最小值[[20]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)，完整经过见 [CTL-09](./09-autoscaling-loops.md) 第 5.1 节。
+中止只改集群里的实际状态，不改期望状态。`kubectl argo rollouts abort` 的说明写得很直接：中止后 `spec.template` 仍然是新版本，Rollout 一旦离开中止状态就会再次尝试新版本，要完全回退需要把 `spec.template` 改回旧版本[[18]](https://argo-rollouts.readthedocs.io/en/stable/generated/kubectl-argo-rollouts/kubectl-argo-rollouts_abort/)。和 Argo CD 一起用时，Git 里是 N+1，集群跑的是 N，Rollout 被标为 Degraded，Argo CD 的同步不会再做什么，因为 Git 和集群里的 Rollout 对象一致，都写着 N+1[[19]](https://argo-rollouts.readthedocs.io/en/stable/FAQ/)。这个分叉本身是安全的，但它让线上到底跑什么版本有了两个答案。Spotify 2026-09-29 的事故里，向 Argo Rollouts 的迁移与发布系统的 diff 规则相互作用，让每次同步都把副本数改回最小值[[20]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)，完整经过见 [CTL-09](./09-autoscaling-loops.md) 第 5.1 节。
 
 ## 第 2 章 · 判定窗口、步长与暂停：检测时延、暴露量与误判
 
@@ -104,7 +100,7 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 
 把检测时延拆开，有四段：指标从产生到可查询的延迟（抓取周期加规则评估）、查询窗口填满新版本数据所需的时间、判定间隔乘以需要的失败次数、中止动作生效的时间。前两段属于传感器，第三段是控制律，第四段是执行器。
 
-控制律这一段可以直接算。Flagger 的回滚时间是 `interval × threshold`[[1]](https://docs.flagger.app/usage/deployment-strategies)：间隔 1 分钟、threshold 5 时是 5 分钟，文档示例的 threshold 10 是 10 分钟。这是文档口径；按 Flagger v1.45.0 的 `scheduler.go`，第一个周期只设权重不做检查，失败数到达 threshold 后要到下一周期才真正回滚，实际停留约 `interval × (threshold + 1)`，本篇下面的算例沿用文档口径，实际暴露量会再多一个间隔。Argo Rollouts 在坏版本从分析一开始就失败时，第 `failureLimit + 1` 次失败落在 `failureLimit × interval` 之后；文档的后台分析示例用 5 分钟间隔、`failureLimit: 3`，是 15 分钟，坏版本恰好在一次测量之后才开始出错时还要多等一个间隔，最长 20 分钟。同一个示例用 `startingStep: 2` 让分析从 40% 那一步开始[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，前 10 分钟 20% 权重的阶段完全没有判定，从发布开始算，中止要到第 25 分钟。
+控制律这一段可以直接算。Flagger 的回滚时间是 `interval × threshold`[[1]](https://docs.flagger.app/usage/deployment-strategies)：间隔 1 分钟、threshold 5 时是 5 分钟，文档示例的 threshold 10 是 10 分钟。这是文档口径；按 Flagger v1.45.0 的 `scheduler.go`，第一个周期只设权重不做检查，失败数到达 threshold 后要到下一周期才真正回滚，实际停留约 `interval × (threshold + 1)`。下文算例沿用文档口径，实际暴露量会再多一个间隔。Argo Rollouts 在坏版本从分析一开始就失败时，第 `failureLimit + 1` 次失败落在 `failureLimit × interval` 之后；文档的后台分析示例用 5 分钟间隔、`failureLimit: 3`，耗时 15 分钟，若坏版本恰好在一次测量之后才开始出错，还要多等一个间隔，最长 20 分钟。同一个示例用 `startingStep: 2` 让分析从 40% 那一步开始[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，前 10 分钟 20% 权重的阶段完全没有判定，从发布开始算，中止要到第 25 分钟。
 
 传感器这一段常被忽略。Workbook 建议指标的统计间隔不长于金丝雀的持续时间[[4]](https://sre.google/workbook/canarying-releases/)，查询窗口越长，新版本的坏数据被旧数据稀释得越久。Argo Rollouts 文档示例里的查询用 `irate(...[5m])`[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，而 Prometheus 的 `irate` 只用窗口内最后两个样本，名义上是 5 分钟窗口，实际反映的是最近一个抓取间隔，噪声大、反应快；`rate` 用整个窗口并做外推[[21]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，平滑、反应慢。同一个阈值配上两个函数，误判率和检测时延都不同。
 
@@ -117,7 +113,7 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 - Flagger 文档示例的参数，坏版本停在 2% 权重，10 分钟后回滚，发出 600 个坏响应。
 - Argo Rollouts 内联分析放在 `setWeight: 5` 之后的 5 分钟暂停后，`failureLimit` 用默认 0，5 分钟、750 个。
 - Flagger 步长 10%、threshold 5，停在 10% 权重 5 分钟，1,500 个。
-- 套用 Argo Rollouts 文档后台分析示例的节奏（20%、40%、60%、80% 各停 10 分钟，`startingStep: 2` 让分析从 40% 那一步开始、5 分钟一次、`failureLimit: 3`），查询改成只看金丝雀，中止时已经是第 25 分钟、权重 60%，27,000 个，是第一种的 45 倍、第三种的 18 倍。
+- 套用 Argo Rollouts 文档后台分析示例的节奏：20%、40%、60%、80% 各停 10 分钟，`startingStep: 2` 让分析从 40% 那一步开始、5 分钟一次、`failureLimit: 3`，查询改成只看金丝雀。中止时已是第 25 分钟、权重 60%，发出 27,000 个坏响应，是第一种的 45 倍、第三种的 18 倍。
 
 由此可见三点：第一步的权重和判定时长最关键；后台分析的 `startingStep` 让前几步在没有传感器的情况下运行；threshold 越大暴露量线性增加，换来的是第 2.4 节的误杀率下降。
 
@@ -125,9 +121,9 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 
 ### 2.3 绝对阈值、对照比较与稀释
 
-判据有两类写法。绝对阈值只看金丝雀自身，例如 Flagger 文档示例里内置成功率检查的下限 99%[[24]](https://docs.flagger.app/usage/metrics)；对照比较把金丝雀和同时运行的基线放在一起，看差异是否显著。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异当成版本差异，因此建议金丝雀和同时运行的对照组比较；同时也提醒，对照组可能被金丝雀的坏行为连带影响，所以还要用 SLO 这类绝对量兜底[[4]](https://sre.google/workbook/canarying-releases/)。
+判据有两类写法。绝对阈值只看金丝雀自身，例如 Flagger 文档示例里内置成功率检查的下限 99%[[24]](https://docs.flagger.app/usage/metrics)；对照比较把金丝雀和同时运行的基线放在一起，检验两者是否存在统计差异。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异当成版本差异，因此建议金丝雀和同时运行的对照组比较；同时也提醒，对照组可能被金丝雀的坏行为连带影响，所以还要用 SLO 这类绝对量兜底[[4]](https://sre.google/workbook/canarying-releases/)。
 
-Spinnaker 的 Kayenta 是对照比较的代表。它的建议是，始终把金丝雀和同时部署、规模相同的基线比较，而不是和当前的生产部署比较[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在容差带之外才判 High 或 Low，再按通过的指标占比算分；分数低于 marginal 阈值立即失败，最终分数达到 pass 阈值才算通过[[25]](https://spinnaker.io/docs/guides/user/canary/judge/)，建议起点是 75 和 95[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。它对样本也有明确要求：每个指标至少 50 个时间序列数据点，建议的起步配置是金丝雀运行 3 小时、每 1 小时判一次[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)，按 1 分钟分辨率，每次判定有 60 个点。Argo Rollouts 的 Experiment 资源也是为同一个目的设计的：同时启动基线和金丝雀，用同样的条件比较两者的指标[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。
+Spinnaker 的 Kayenta 是对照比较的代表。它的建议是，始终把金丝雀和同时部署、规模相同的基线比较，而不是和当前的生产部署比较[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在容差带之外才判 High 或 Low，再按通过的指标占比算分。分数低于 marginal 阈值立即失败，最终分数达到 pass 阈值才算通过[[25]](https://spinnaker.io/docs/guides/user/canary/judge/)，建议起点是 75 和 95[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。它对样本也有明确要求：每个指标至少 50 个时间序列数据点，建议的起步配置是金丝雀运行 3 小时、每 1 小时判一次[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)，按 1 分钟分辨率，每次判定有 60 个点。Argo Rollouts 的 Experiment 资源也是为同一个目的设计的：同时启动基线和金丝雀，用同样的条件比较两者的指标[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。
 
 绝对阈值最常见的问题是口径。Workbook 的例子：让 20% 的请求出错，若金丝雀占 5% 的流量，整体错误率只有 1%，看整个系统的监控只能看到 1%，所以要能按金丝雀和对照组拆开看[[4]](https://sre.google/workbook/canarying-releases/)。Argo Rollouts 文档的分析示例查询的是 `destination_service` 上的全部请求，成功率阈值 95%[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，这个口径同时包含新旧两个版本。设稳定版本错误率 0.1%，权重为 `w` 时，让这项检查失败所需的金丝雀错误率是：
 
@@ -137,7 +133,7 @@ $$p_{\text{canary}} \ge \frac{(1 - S) - (1 - w)\,p_0}{w}$$
 
 ![全服务口径下，20% 权重的金丝雀要错 24.6% 才触发](assets/14-progressive-delivery-controllers/fig-07.svg)
 
-权重 5% 时金丝雀要错 98.1%，权重 10% 时 49.1%，权重 40% 时 12.4%，权重 80% 时 6.2%。一个返回 5% 错误的坏版本，在 40% 权重下整体成功率 97.94%，在 80% 权重下 95.98%，每一步都通过，最后被提升为稳定版本。这就是开头第一个现象的来源：阈值写在了一个被稀释的信号上。
+权重 5% 时金丝雀要错 98.1%，权重 10% 时 49.1%，权重 40% 时 12.4%，权重 80% 时 6.2%。一个返回 5% 错误的坏版本，在 40% 权重下整体成功率 97.94%，在 80% 权重下 95.98%，每一步都通过，最后被提升为稳定版本。原因很简单：阈值写在了一个被全服务流量稀释的信号上。
 
 ### 2.4 误报与漏报：每个窗口里有多少样本
 
@@ -158,7 +154,7 @@ $$p_{\text{canary}} \ge \frac{(1 - S) - (1 - w)\,p_0}{w}$$
 
 四条曲线说明了两件事：
 
-- **小流量下 threshold 1 会误杀好版本**：错误率 0.5% 的好版本，总流量 20 req/s 时有 39.9% 的概率被回滚，50 req/s 时 12.4%，100 req/s 时 4.5%。把 threshold 提到 3，20 req/s 时降到 2.5%，代价是同样的坏版本要多停两个周期。这解释了开头第二个现象。
+- **小流量下 threshold 1 会误杀好版本**：错误率 0.5% 的好版本，总流量 20 req/s 时有 39.9% 的概率被回滚，50 req/s 时 12.4%，100 req/s 时 4.5%。把 threshold 提到 3，20 req/s 时降到 2.5%，代价是同样的坏版本要多停两个周期。这也是低流量服务上同一好版本时而通过、时而被回滚的原因。
 - **大流量下绝对阈值放过低于阈值的回归**：错误率从 0.5% 升到 0.9%（1.8 倍）的回归版本，在 1,000 req/s 时被回滚的概率只有 38.9%（threshold 1）和 2.5%（threshold 3）；流量越大，测量越接近真实值 0.9%，而 0.9% 低于 1% 的阈值，所以越来越稳定地通过。小流量下它被回滚的概率高，靠的是噪声，算不上检测能力。
 
 漏报还有几类与样本无关的来源，它们在判定窗口里根本没有信号：
@@ -182,7 +178,7 @@ $$p_{\text{canary}} \ge \frac{(1 - S) - (1 - w)\,p_0}{w}$$
 
 ![4 个副本时 setWeight 10 实际给了 20%](assets/14-progressive-delivery-controllers/fig-06.svg)
 
-4 个副本时，`setWeight` 5、10、20 得到的都是 1 个金丝雀对 4 个稳定副本，Pod 占比 20%；3 个副本时都是 1:3，25%；5 个副本时 5% 和 10% 都是 1:5，16.7%，20% 是 1:4。10 个副本才接近写的值：5% 得到 1:10，即 9.1%；10% 得到 1:9；20% 得到 2:8；50% 时各 5 个。小服务上，步骤表里前几步写的权重几乎不起作用，第一步就把 20% 到 25% 的 Pod 换成了新版本，这是开头第四个现象。暴露量按实际占比算，是步骤表上写的 2 到 5 倍。
+4 个副本时，`setWeight` 5、10、20 得到的都是 1 个金丝雀对 4 个稳定副本，Pod 占比 20%；3 个副本时都是 1:3，25%；5 个副本时 5% 和 10% 都是 1:5，16.7%，20% 是 1:4。10 个副本才接近写的值：5% 得到 1:10，即 9.1%；10% 得到 1:9；20% 得到 2:8；50% 时各 5 个。小服务上，步骤表里前几步写的权重几乎不起作用，第一步就把 20% 到 25% 的 Pod 换成了新版本，暴露量按实际占比算是步骤表上写的 2 到 5 倍。
 
 Pod 占比也不等于请求占比。kube-proxy 在连接层面选后端，对 HTTP/2 和 gRPC 这类在一条长连接上复用全部请求的协议，标准的连接级负载均衡会失效[[30]](https://kubernetes.io/blog/2018/11/07/grpc-load-balancing-on-kubernetes-without-tears/)：一个客户端连到哪个 Pod，它此后的请求就都去哪里。金丝雀 Pod 可能只接到几个连接，也可能碰巧接到一个大客户端，样本数和构成都随连接分布而变。
 
@@ -205,7 +201,7 @@ Pod 占比也不等于请求占比。kube-proxy 在连接层面选后端，对 H
 
 ## 第 4 章 · 回滚本身的风险：回滚是一次更少被测试的发布
 
-发布控制器的护栏最终落在回滚上。回滚是一次方向相反的发布，同样要替换进程、同样要和线上数据、配置、其他服务的版本共存，只是在测试和演练里出现得少得多。
+发布控制器的安全底线最终落在回滚上。回滚是一次方向相反的发布，同样要替换进程、同样要和线上数据、配置、其他服务的版本共存，只是在测试和演练里出现得少得多。
 
 ### 4.1 回滚的路径：快速回退与重走步骤
 
@@ -245,7 +241,7 @@ AWS 的对策是两阶段部署和升降级测试。两阶段部署先发一个�
 这个模式成立有三个前提，每一个都对应一种回滚失败：
 
 - **每一步都要单独发布、单独观察**。准备和激活合在一次发布里，就退化成第 4.2 节的单次格式切换。AWS 在两个阶段之间留几天的观察期[[6]](https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/)。
-- **回滚目标不能越过收缩**。收缩阶段删除的是旧版本依赖的东西，越过它的回滚注定失败。GitLab.com 的发布回滚手册把会改变现有版本所依赖状态的部署后迁移（数据迁移、删表、删列、在 Sidekiq 队列之间迁移任务）定义为回滚不能越过的点，回滚前先用命令检查目标包是否比最近一次部署后迁移更新[[7]](https://gitlab.com/gitlab-org/release/docs/-/blob/master/runbooks/rollback-a-deployment.md)。Argo Rollouts 的 `rollbackWindow` 要和这条边界对齐：窗口里的旧版本如果早于最近一次收缩，快速回滚会跳过所有检查直接退到一个读不懂当前数据的版本。
+- **回滚目标不能越过收缩**。收缩阶段删除的是旧版本依赖的东西，越过它的回滚注定失败。GitLab.com 的发布回滚手册把会改变现有版本所依赖状态的部署后迁移（数据迁移、删表、删列、Sidekiq 队列任务迁移）定义为回滚红线，回滚前先用命令检查目标包是否比最近一次部署后迁移更新[[7]](https://gitlab.com/gitlab-org/release/docs/-/blob/master/runbooks/rollback-a-deployment.md)。Argo Rollouts 的 `rollbackWindow` 要和这条边界对齐：窗口里的旧版本如果早于最近一次收缩，快速回滚会跳过所有检查直接退到一个读不懂当前数据的版本。
 - **新旧版本要能同时运行**。Argo Rollouts 的最佳实践建议在采用之前先和开发者确认应用能多版本并存[[23]](https://argo-rollouts.readthedocs.io/en/stable/best-practices/)。数据库 schema 变更是最常见的场景，见 [DATA-11](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/) 和 SRE-09 第 6 章的加列、切写、删列表。
 
 ## 第 5 章 · 典型故障与公开事故：回滚撞上新配置、回滚唤醒旧代码与小流量误判
@@ -316,7 +312,7 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 - [ ] **4. 检查查询口径**：查询里没有区分版本的标签（Pod 模板哈希、primary 与 canary 的工作负载名）时，按第 2.3 节的公式算稀释：权重 20%、阈值 95% 时金丝雀要错 24.6% 才触发。口径覆盖新旧两个版本时，按只看金丝雀重写查询。
 - [ ] **5. 检查无数据的处理**：`successCondition` 里出现 `isNaN(result) ||` 或 `len(result) == 0 ||` 时，确认金丝雀在每个测量窗口都收到了请求；Flagger 事件里出现 `no values found ... not receiving traffic`，检查路由规则是否真的把流量发给了金丝雀。
 - [ ] **6. 估每个窗口的样本数**：`python3 -c 'w=0.05; R=50; T=60; print(w*R*T)'`，输出就是一次判定的请求数 `n`。`n × 基线错误率` 小于 5 时，单次检查的结果主要由噪声决定：拉长窗口、提高第一步权重或改用对照比较，不要只靠调高 threshold。
-- [ ] **7. 核对实际权重**：基础金丝雀按第 3.1 节换算 Pod 占比：副本数少于 10 时金丝雀最少 1 个 Pod（`maxSurge` 25% 时占比为 1/(副本数+1)），`setWeight` 低于这个下限的部分不起作用，4 个副本时下限是 20%，9 个副本时是 10%；网格路由下用 `kubectl -n <ns> get virtualservice <vs> -o yaml`（或对应 Ingress、HTTPRoute 资源）看实际下发的权重。gRPC 和 HTTP/2 服务另查金丝雀 Pod 上的活跃连接数。
+- [ ] **7. 核对实际权重**：基础金丝雀按第 3.1 节换算 Pod 占比。副本数少于 10 时金丝雀最少 1 个 Pod（`maxSurge` 25% 时占比为 1/(副本数+1)），`setWeight` 低于这个下限的部分不起作用，4 个副本时下限是 20%，9 个副本时是 10%。网格路由下用 `kubectl -n <ns> get virtualservice <vs> -o yaml`（或对应 Ingress、HTTPRoute 资源）看实际下发的权重；gRPC 和 HTTP/2 服务另查金丝雀 Pod 上的活跃连接数。
 - [ ] **8. 中止后确认期望状态**：Argo Rollouts 中止后 `spec.template` 仍是新版本[[18]](https://argo-rollouts.readthedocs.io/en/stable/generated/kubectl-argo-rollouts/kubectl-argo-rollouts_abort/)。若决定放弃这个版本，把 Git 里的镜像和配置改回旧值，或执行 `kubectl argo rollouts undo <name> -n <ns>`；没改回之前，任何恢复操作都会再次尝试新版本。
 - [ ] **9. 回滚前查迁移边界**：列出当前版本以来执行过的数据迁移，有删表、删列、改类型或改序列化格式的，回滚目标不能早于这次迁移；检查 `rollbackWindow.revisions` 里最老的版本是否越过了它。
 - [ ] **10. 回滚前查配置**：比较回滚目标发布时和当前的 ConfigMap、Secret、功能开关和外部配置中心的差异；有变化时，回滚代码前先确认旧代码对新配置的行为，或把配置一起回退。Flagger 下检查 ConfigMap 上有没有 `flagger.app/config-tracking: disabled` 注解。
@@ -325,17 +321,17 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素的拆法。
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：Spotify 2026-09-29 发布系统覆写副本数的完整案例。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化动作的速率护栏。
-- 📎 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：配置推送与最后已知良好版本。
-- 📎 [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：第 2.4 节样本量问题的统计学展开。
-- 📎 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：部署与启用分开、开关复用的风险。
-- 📎 [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：灰度与回滚的原则和两阶段部署示例。
-- 📎 [SRE-01｜地基｜SRE 是怎么来的：运维、DevOps 到 SRE 的分工演进](https://zyaochen.github.io/sre-runbook/01-history/)：Knight Capital 2012 的完整经过。
-- 📎 [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：发布事件接入与对照窗口检验。
-- 📎 [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：按权重切流的数据面实现。
-- 📎 [DATA-11｜数据库与多活｜水平分片与无锁变更：一致性哈希与双写迁移、gh-ost 在线 DDL 与元数据锁（MDL）阻塞链](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/)：schema 变更的先扩后缩。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素的拆法。
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：Spotify 2026-09-29 发布系统覆写副本数的完整案例。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化动作的速率限制。
+- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：配置推送与最后已知良好版本。
+- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：第 2.4 节样本量问题的统计学展开。
+- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：部署与启用分开、开关复用的风险。
+- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：灰度与回滚的原则和两阶段部署示例。
+- [SRE-01｜地基｜SRE 是怎么来的：运维、DevOps 到 SRE 的分工演进](https://zyaochen.github.io/sre-runbook/01-history/)：Knight Capital 2012 的完整经过。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：发布事件接入与对照窗口检验。
+- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：按权重切流的数据面实现。
+- [DATA-11｜数据库与多活｜水平分片与无锁变更：一致性哈希与双写迁移、gh-ost 在线 DDL 与元数据锁（MDL）阻塞链](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/)：schema 变更的先扩后缩。
 
 ## 参考文献
 

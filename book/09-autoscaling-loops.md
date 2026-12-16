@@ -1,12 +1,10 @@
 # CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动
 
-> **一句话**：自动扩缩是三层嵌套的反馈回路，指标管线是传感器，HPA 与 KEDA 是控制器，Pod、节点和镜像是执行器。稳态下它很少出错，出事集中在三处：信号在冷启动、弃载和边车干扰下失真；执行器的生效时间比流量爬坡慢；扩缩控制器之外还有别的控制器在改同一个副本数。
+> 自动扩缩是三层嵌套的反馈回路：指标管线是传感器，HPA 与 KEDA 是控制器，Pod、节点和镜像是执行器。10 个副本跑在 100% CPU 却不扩容、新副本一上线 CPU 反而更高导致副本冲到上限、队列消费者在稳定流量下在 0 和 60 之间反复摆动、每次缩容出现 502、发布同步把副本数改回 minReplicas，这些问题都源于信号失真、执行器生效慢于流量爬坡，或多控制器抢写同一副本数。
 >
-> 🎯 **这篇文档解决什么问题**：线上常见的几个反直觉现象。10 个副本跑在 100% CPU，HPA 一个副本都不加，原因是另外 10 个 Pod 还在等节点；新副本一上线 CPU 反而更高，HPA 把副本推到上限；队列消费者在稳定流量下副本数在 0 和 60 之间来回摆，而稳态只需要 8 个；每次缩容都会报一小撮 502；发布系统每次同步都把副本数改回 minReplicas，扩容一直扩不上去。
->
-> 使用方式：第 1 章拆 HPA 的比例算法、容忍度、折算与稳定窗口；第 2 章量化指标链路的时延与失真；第 3 章讲 KEDA 的两段式控制与从零扩起；第 4 章拆节点扩缩与冷启动的时延，算出从流量上涨到新副本接流的总时延和所需缓冲；第 5 章是两起公开事故和两个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以 v1.37 文档和 release-1.37 源码为准。
+> 公开资料核对于 2026 年 12 月，Kubernetes 行为以 v1.37 文档和 release-1.37 源码为准。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **HPA 是带死区的比例控制器**：期望副本数等于当前副本数乘以指标与目标之比再向上取整，比值落在 1 ± 0.1 之内不动作[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。1,000 个副本时这个死区能藏下 100 个副本的偏差，这是 KEP-4951 把容忍度做成每个 HPA 可配的动机之一[[2]](https://github.com/kubernetes/enhancements/blob/master/keps/sig-autoscaling/4951-configurable-hpa-tolerance/README.md)，该字段在 v1.37 进入 Stable[[3]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)。
 - **还没就绪的副本在扩容时按 0% 计，会冻结扩容**：Pending 和未就绪 Pod 在扩容方向按 0% 折算[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)[[4]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/replica_calculator.go)。10 个就绪副本跑在 90%、另有 10 个在等节点时，折算后比值 0.750，HPA 不动作；就绪副本要超过 132% 才会继续加。CPU request 等于 limit 时利用率到不了 132%，扩容只能等这批 Pod 就绪。
@@ -14,7 +12,7 @@
 - **KEDA 从零扩起的时延是轮询周期加启动时间，积压信号还会振荡**：KEDA 管 0↔1、HPA 管 1↔N，pollingInterval 默认 30 s[[7]](https://keda.sh/docs/latest/concepts/scaling-deployments/)[[8]](https://keda.sh/docs/latest/reference/scaledobject-spec/)。示意算例里首个副本 75 s 后才开始消费，积压峰值 18,750 条；清空后积压读数为 0，副本先被 HPA 缩、再被 KEDA 归零，形成周期 450 s 的振荡，平均副本 47.5 个，而稳态只要 8 个。
 - **扩节点让端到端时延进入分钟级，缓冲按时延乘斜率准备**：Cluster Autoscaler FAQ 给的 GCE 经验是从发出扩容请求到新节点可调度通常 3–4 min[[9]](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md)。示意服务在负载每秒涨 10 req/s 时，端到端时延从 65 s 拉长到 365 s，守住 90% 利用率所需的常备副本从 34 个变成 63 个；低优先级占位 Pod 能把扩节点移出请求路径。
 
-本篇在全书四个维度里的位置：信号与时延是主线（第 2、4 章）；容忍度和稳定窗口属于增益与稳定，是 [CTL-01](./01-feedback-loop-anatomy.md) 死区与迟滞、[CTL-04](./04-oscillation-stability.md) 采样周期在扩缩上的具体形态；扩缩步长、缩容策略和节点合并属于执行与爆炸半径；minReplicas、maxReplicas、KEDA fallback 和占位容量属于护栏与回退。预测式扩缩和缓冲量的完整推导在 [CTL-10](./10-predictive-scaling-headroom.md)，Kubernetes 声明式控制循环的方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)，调度器本身见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)。
+按全书四个控制维度看，信号与时延是主线（第 2、4 章）。容忍度和稳定窗口属于增益与稳定，是 [CTL-01](./01-feedback-loop-anatomy.md) 死区与迟滞、[CTL-04](./04-oscillation-stability.md) 采样周期在扩缩上的具体形态；扩缩步长、缩容策略和节点合并属于执行与爆炸半径；minReplicas、maxReplicas、KEDA fallback 和占位容量属于边界与回退。预测式扩缩和缓冲量的完整推导在 [CTL-10](./10-predictive-scaling-headroom.md)，Kubernetes 声明式控制循环的方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)，调度器本身见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)。
 
 ![自动扩缩是三层嵌套回路，越往下越慢](assets/09-autoscaling-loops/fig-01.svg)
 
@@ -39,11 +37,11 @@ $$
 \text{desiredReplicas} = \left\lceil \text{currentReplicas} \times \frac{\text{currentMetricValue}}{\text{desiredMetricValue}} \right\rceil
 $$
 
-比值足够接近 1.0（默认容忍度 0.1）时不做任何动作；指定 `averageUtilization` 或 `averageValue` 时，当前值取所有 Pod 的平均。release-1.37 源码里，没有未就绪和缺指标 Pod 时的返回值是 $`\lceil \text{usageRatio} \times \text{readyPodCount} \rceil`$，乘的是参与计算的就绪 Pod 数；容忍度判断写作 $`1 - \text{down} \le \text{ratio} \le 1 + \text{up}`$，扩、缩两个方向各有一个容忍度[[4]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/replica_calculator.go)。
+比值足够接近 1.0（默认容忍度 0.1）时不做任何动作；指定 `averageUtilization` 或 `averageValue` 时，当前值取所有 Pod 的平均。release-1.37 源码里，没有未就绪和缺指标 Pod 时的返回值是 $`\lceil \text{usageRatio} \times \text{readyPodCount} \rceil`$，乘的是参与计算的就绪 Pod 数。容忍度判断写作 $`1 - \text{down} \le \text{ratio} \le 1 + \text{up}`$，扩、缩两个方向各有一个容忍度[[4]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/replica_calculator.go)。
 
 从控制角度看，这是一个每步直接跳到估计终值的比例控制器，隐含的假设是每个副本的指标与副本数成反比。假设成立时一步到位，例如 10 个就绪副本跑在 90%、目标 60%，比值 1.500，期望副本 $`\lceil 10 \times 1.5 \rceil = 15`$。假设不成立时（固定的边车开销、缓存预热、连接数不均），一步落不准，HPA 靠下一个 15 s 周期继续修正。
 
-容忍度就是死区。目标 60% 时，利用率在 54% 到 66% 之间都不会触发动作。死区的宽度按比例计算，副本越多，死区对应的绝对量越大：1,000 个副本、利用率停在 65.9% 时，按比例本应扩到 1,099 个，HPA 却不动，死区最多能藏下 100 个副本的偏差。KEP-4951 的动机写得很直接：大规模部署下 10% 的容忍度对应几百个 Pod，还会拖慢应对突增，而扩容比缩容更要紧，因为 Pod 启动通常比关闭慢[[2]](https://github.com/kubernetes/enhancements/blob/master/keps/sig-autoscaling/4951-configurable-hpa-tolerance/README.md)。于是 `behavior.scaleUp.tolerance` 与 `behavior.scaleDown.tolerance` 成了每个 HPA 可配的字段[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，特性门控 `HPAConfigurableTolerance` 在 v1.33 为 Alpha，v1.37 进入 Stable[[3]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)；不配置时仍用 kube-controller-manager 的 `--horizontal-pod-autoscaler-tolerance`，默认 10%。
+容忍度就是死区。目标 60% 时，利用率在 54% 到 66% 之间都不会触发动作。死区的宽度按比例计算，副本越多，死区对应的绝对量越大：1,000 个副本、利用率停在 65.9% 时，按比例本应扩到 1,099 个，HPA 却不动，死区最多能藏下 100 个副本的偏差。KEP-4951 的动机写得很直接：大规模部署下 10% 的容忍度对应几百个 Pod，还会拖慢应对突增，而扩容比缩容更要紧，因为 Pod 启动通常比关闭慢[[2]](https://github.com/kubernetes/enhancements/blob/master/keps/sig-autoscaling/4951-configurable-hpa-tolerance/README.md)。于是 `behavior.scaleUp.tolerance` 与 `behavior.scaleDown.tolerance` 成了每个 HPA 可配的字段[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。特性门控 `HPAConfigurableTolerance` 在 v1.33 为 Alpha，v1.37 进入 Stable[[3]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)；不配置时仍用 kube-controller-manager 的 `--horizontal-pod-autoscaler-tolerance`，默认 10%。
 
 一个 HPA 配多个指标时，每个指标各算一个期望副本数，取最大值。如果某个指标取不到，而能取到的指标都建议缩容，这一轮跳过缩容；只要有一个指标要求扩容，扩容照常进行[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。代价是任何一个指标源长期失效，HPA 就缩不下来。
 
@@ -52,7 +50,7 @@ $$
 在算比值之前，HPA 先把 Pod 分组[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)[[4]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/replica_calculator.go)：
 
 - 带删除时间戳的 Pod 和已失败的 Pod 直接剔除，`Pending` 的 Pod 归入未就绪组，取不到指标的归入缺指标组；
-- 按 CPU 扩缩时，Pod 还在 `--horizontal-pod-autoscaler-cpu-initialization-period`（默认 5 min）之内，且当前未就绪，或最近一个指标样本的窗口没有完全落在就绪之后，也归入未就绪组；过了这段时间，当前未就绪、且最后一次就绪状态变化发生在启动后 `--horizontal-pod-autoscaler-initial-readiness-delay`（默认 30 s）之内的 Pod，同样被搁置。
+- 按 CPU 扩缩时，Pod 还在 `--horizontal-pod-autoscaler-cpu-initialization-period`（默认 5 min）之内，且当前未就绪，或最近一个指标样本的窗口没有完全落在就绪之后，也归入未就绪组。过了这段时间，当前未就绪且最后一次就绪状态变化发生在启动后 `--horizontal-pod-autoscaler-initial-readiness-delay`（默认 30 s）之内的 Pod，同样被搁置。
 
 基础比值只用剩下的就绪 Pod 计算。随后做保守折算：扩容方向上，缺指标 Pod 按 0% 计，未就绪 Pod 也按 0% 计；缩容方向上，缺指标 Pod 按满载计。文档的写法是按目标值的 100% 计[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，release-1.37 源码对资源指标实际按 request 的 $`\max(100\%, \text{目标})`$ 计，对自定义的每 Pod 指标才按目标值计[[4]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/replica_calculator.go)。折算后的比值如果落进容忍度，或者与折算前方向相反，HPA 不动作。HPA status 里显示的是折算前的原始均值，所以面板上会出现 90% 的利用率配一个纹丝不动的副本数。
 
@@ -155,13 +153,13 @@ $`T_{\text{poll}}`$ 在 0 到 `pollingInterval` 之间，$`T_{\text{startup}}`$ 
 
 ![用积压做信号，副本在 0 与 60 之间以 450 s 为周期振荡](assets/09-autoscaling-loops/fig-05.svg)
 
-仿真得到的极限环周期 450 s，一个周期内平均副本 47.5 个，而稳态只需 $`\lceil 200 / 25 \rceil = 8`$ 个；按利特尔定律，消息的平均等待时间是平均积压除以到达率，为 18.9 s，而在同一个流体模型里 8 个常驻副本时为 0（这时利用率正好 100%，真实到达有波动时还要再留余量，见 [CTL-02](./02-queueing-for-controllers.md)）。用了 5.9 倍的副本，换来更长的等待。
+仿真得到的极限环周期 450 s，一个周期内平均副本 47.5 个，而稳态只需 $`\lceil 200 / 25 \rceil = 8`$ 个。按利特尔定律，消息的平均等待时间等于平均积压除以到达率，即 18.9 s；而在同一流体模型下，8 个常驻副本的等待时间为 0。此时利用率正好 100%，真实到达有波动时仍需留出余量，见 [CTL-02](./02-queueing-for-controllers.md)。最终用了 5.9 倍的副本，换来更长的等待。
 
 这是比例控制器接上积分型信号的典型结果：误差信号在平衡点附近为 0，控制器没有办法区分“负载很小”和“消费刚好跟上”。真实队列的读数未必恰好为 0，振荡的幅度和周期会不同，结构相同。修正办法是换一个在稳态下不为 0 的信号：按到达速率（msg/s）除以单副本处理能力扩缩，积压只作为补充指标；或者把 `minReplicaCount` 设到稳态附近，让积压只负责应对突发。
 
 ### 3.4 指标源故障时的 fallback，与 HTTP 冷启动缓冲
 
-KEDA 会记录每个 scaler 连续取指标失败的次数，超过 `failureThreshold` 后不再让 HPA 拿不到指标，而是返回一个归一化的指标值[[8]](https://keda.sh/docs/latest/reference/scaledobject-spec/)：`AverageValue` 类型返回目标值乘以 fallback 副本数，`Value` 类型返回目标值乘以 fallback 副本数再除以当前就绪副本数。以目标 50、fallback 副本 12、当前就绪 4 为例，两种类型分别返回 600 和 150，HPA 据此算出 12 个副本。fallback 不支持 CPU 和内存触发器。它是一个典型的护栏：指标源失效时，控制器停在预设的安全输出上，不随失效的读数漂移。
+KEDA 会记录每个 scaler 连续取指标失败的次数，超过 `failureThreshold` 后不再让 HPA 拿不到指标，而是返回一个归一化的指标值[[8]](https://keda.sh/docs/latest/reference/scaledobject-spec/)：`AverageValue` 类型返回目标值乘以 fallback 副本数，`Value` 类型返回目标值乘以 fallback 副本数再除以当前就绪副本数。以目标 50、fallback 副本 12、当前就绪 4 为例，两种类型分别返回 600 和 150，HPA 据此算出 12 个副本。fallback 不支持 CPU 和内存触发器。这是一种典型的降级保护：指标源失效时，控制器停在预设的安全输出上，不随失效的读数漂移。
 
 HTTP 流量没有队列可读。KEDA HTTP 插件在请求路径上放一个拦截器做反向代理，统计并发与请求率；后端缩到 0 时，拦截器把请求挂住，等后端扩起并就绪后再转发，超过就绪超时则返回错误或转给配置的备用服务[[18]](https://keda.sh/http-add-on/0.16/concepts/architecture/)。请求率指标默认用 1 分钟的滑动窗口、1 s 粒度[[19]](https://keda.sh/http-add-on/0.16/concepts/scaling/)，对突发的反应同样受这个窗口拖累。拦截器把冷启动期间的请求暂存起来，等待时长计入请求延迟。
 
@@ -218,7 +216,7 @@ $$
 
 ![端到端时延从 65 s 拉到 365 s，常备副本要从 34 加到 63](assets/09-autoscaling-loops/fig-06.svg)
 
-四条路径的结果：65 s 路径期间负载涨 650 req/s，34 个副本的利用率升到 77.9%，60% 的目标够用（等效目标 58.8%）；145 s 路径涨 1,450 req/s，不加缓冲时利用率到 101.5%，需要 39 个副本，等效目标 51.3%；215 s 路径需要 47 个，等效目标 42.6%，不加缓冲时 122.1%；365 s 路径涨 3,650 req/s，不加缓冲时 166.2%，需要 63 个副本，等效目标 31.7%。
+四条路径的结果如下：65 s 路径期间负载涨 650 req/s，34 个副本的利用率升到 77.9%，60% 的目标够用（等效目标 58.8%）。145 s 路径涨 1,450 req/s，不加缓冲时利用率到 101.5%，需要 39 个副本，等效目标 51.3%。215 s 路径需要 47 个，等效目标 42.6%，不加缓冲时 122.1%；365 s 路径涨 3,650 req/s，不加缓冲时 166.2%，需要 63 个副本，等效目标 31.7%。
 
 这组数没有计入死区：负载要先涨过 HPA 10% 的容忍度才会触发扩容，这段增量还要另加进缓冲，计死区后的算法见 [CTL-10](./10-predictive-scaling-headroom.md) 的 1.2 节。
 
@@ -228,33 +226,33 @@ $$
 
 ## 第 5 章 · 典型故障与公开事故：字段抢写、执行器卡死、预热过冲与缩容断连
 
-四个场景对应回路的四个部位：执行器被另一个控制器覆盖、执行器在扩容路径上卡住、传感器在冷启动期失真、执行器在缩容时伤到流量。相关的另外三起：Slack 2021-01-04 的 CPU 信号失真见 [CTL-02 第 5.1 节](./02-queueing-for-controllers.md)；Zalando 2026-10 熔断半开与 HPA 缩容互锁见 [CTL-08 第 5.1 节](./08-circuit-breaker-outlier.md)；GitLab.com 2021-06-21 因 SSD 库存不足 GKE 扩不出节点，API 服务受影响，靠新增 `pd-standard` 磁盘节点池并手工扩容缓解[[27]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/4940)，说明节点供给器的执行范围受云厂商库存约束。
+四个场景对应回路的四个部位：执行器被另一个控制器覆盖、执行器在扩容路径上卡住、传感器在冷启动期失真、执行器在缩容时伤到流量。相关的另外三起分布在前后章节：Slack 2021-01-04 的 CPU 信号失真见 [CTL-02 第 5.1 节](./02-queueing-for-controllers.md)；Zalando 2026-10 熔断半开与 HPA 缩容互锁见 [CTL-08 第 5.1 节](./08-circuit-breaker-outlier.md)。此外，GitLab.com 2021-06-21 因 SSD 库存不足导致 GKE 扩不出节点，API 服务受影响，靠新增 `pd-standard` 磁盘节点池并手工扩容缓解[[27]](https://gitlab.com/gitlab-com/gl-infra/production/-/issues/4940)，说明节点供给器的执行范围受云厂商库存约束。
 
 ### 5.1 【公开事故】Spotify 2026-09-29：发布系统每次同步都把副本数改回 minReplicas
 
 Spotify 的复盘（2026 年 11 月发布）交代的经过如下[[17]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)。他们的发布系统通过 ArgoCD 部署两类工作负载：普通 Deployment 和 Argo Rollouts。两项分别测试过的变更合在一起出了冲突：一项把工作负载类型从 Deployment 改成 Argo Rollout，另一项改变了自动 diff 时排除哪些字段。结果设置副本数的字段被纳入了 diff，发布系统在每次同步时把副本数设成最小副本数。正确的行为是由 Kubernetes 的自动扩缩器管理副本数，发布系统不碰这个字段。只有同时使用 Argo Rollouts 并且有测试环境的服务受影响，其中包括维持用户登录状态的关键服务。
 
-时间线（UTC）：13:45 错误开始上升；14:50 起基础设施团队准备额外集群容量，14:50 到 16:30 之间扩容尝试持续失败；16:30 登录开始恢复，大部分区域恢复；17:25 为防止惊群，把登录服务的 CPU 和内存设为平时的 3 倍；19:31 定位到错误缩容的疑似缺陷；19:34 宣布全部恢复，距错误开始 5 小时 49 分钟。恢复开始时登录系统承接的流量是事故前的 200 倍，因为大量客户端缺少访问令牌需要重新签发；一个欧洲区域里，回流的客户端又压垮了认证后面的服务，那些服务在事故期间已经缩了容。
+时间线（UTC）：13:45 错误开始上升；14:50 起基础设施团队准备额外集群容量，14:50 到 16:30 之间扩容尝试持续失败；16:30 登录开始恢复，大部分区域恢复。17:25 为防止惊群，团队把登录服务的 CPU 和内存设为平时的 3 倍；19:31 定位到错误缩容的疑似缺陷；19:34 宣布全部恢复，距错误开始 5 小时 49 分钟。恢复开始时登录系统承接的流量是事故前的 200 倍，因为大量客户端缺少访问令牌需要重新签发；一个欧洲区域里，回流的客户端又压垮了认证后面的服务，那些服务在事故期间已经缩了容。
 
 复盘列出的贡献因素可以对到控制回路上：
 
 - **执行器被覆盖**：Argo CD 反复覆盖自动扩缩器管理的副本数，两个控制器在抢同一个字段，后写的赢。HPA 文档专门提醒，启用 HPA 后从清单里删掉 `spec.replicas`，否则每次 apply 都会把副本数改回清单里的值，造成抖动[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
-- **护栏太低**：登录服务的最小副本数太低，挡不住错误缩容。minReplicas 在这里是最后一道护栏，它的取值要按“扩缩器失灵时仍能扛住的流量”来定，按闲时流量定就起不到作用。
+- **下限太低**：登录服务的最小副本数太低，挡不住错误缩容。minReplicas 在这里是最后一道保护下限，它的取值要按“扩缩器失灵时仍能扛住的流量”来定，按闲时流量定就起不到作用。
 - **自动化在错误的时间介入**：自动化重新应用错误配置，拖慢了手工恢复。
 - **传感器失真**：过载的服务在弃载时提前丢弃请求，会少报请求流量（第 2.3 节）。
 - **恢复本身是一次阶跃**：下游服务在事故期间缩了容，回流流量形成惊群，需要比预想更激进的扩容。
 
-整改项包括阻止发布自动化覆盖自动扩缩器管理的副本数、简化暂停自动化和手工扩容的应急控制、改进从惊群中逐步恢复流量、并把服务与其依赖一起扩容的指引和工具，以及改进过载时的弃载和用量指标[[17]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)。多个控制器写同一对象时的选主与速率护栏，见 [CTL-12](./12-reconcile-automation-blast-radius.md)。
+整改项包括阻止发布自动化覆盖自动扩缩器管理的副本数、简化暂停自动化和手工扩容的应急控制、改进从惊群中逐步恢复流量、并把服务与其依赖一起扩容的指引和工具，以及改进过载时的弃载和用量指标[[17]](https://engineering.atspotify.com/2026/11/september-29-outage-incident-report-what-we-learnt)。多个控制器写同一对象时的选主与速率限制，见 [CTL-12](./12-reconcile-automation-blast-radius.md)。
 
 ### 5.2 【公开事故】Datadog 2023-03-08：节点卡在未就绪时，CA 一直加节点到上限
 
 Datadog 的平台恢复复盘写到，这次事故里大量运行 Ubuntu 22.04 的节点在一次 systemd 安全补丁后失去网络并被替换，云上的自动伸缩组在很短时间内重建了数万台实例[[20]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-recovery/)。与扩缩回路有关的是 US1（AWS）里三个专门处理指标的大集群，每个超过 4,000 个节点：节点迟迟不能 Ready，数千个 Pod 停在 Pending，CA 从 09:00 UTC 开始加节点，一直加到三个集群各自的上限 6,000 个节点。这些新节点都注册上了，但没有进入 `NetworkReady`：Cilium Operator 给节点挂网卡的 `ec2:CreateNetworkInterface` 调用被限流，06:00 到 15:00 UTC 之间超过 99% 的这类调用被限流。
 
-处置时间线（UTC）：11:20 确认节点因 Cilium Operator 被限流而无法 Ready；12:00 向 AWS 提单申请提高该 API 限额；12:20 在这些集群里停掉 CA，避免继续创建节点；12:30 开始删除未就绪节点，减轻对云 API 的压力；14:55 AWS 确认大幅提高限额；15:15 网卡能正常创建、节点开始 Ready，重新启用 CA[[20]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-recovery/)。
+处置时间线（UTC）：11:20 确认节点因 Cilium Operator 被限流而无法 Ready；12:00 向 AWS 提单申请提高该 API 限额；12:20 在这些集群里停掉 CA，避免继续创建节点。12:30 开始删除未就绪节点，减轻对云 API 的压力；14:55 AWS 确认放宽限额；15:15 网卡能正常创建、节点开始 Ready，重新启用 CA[[20]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-recovery/)。
 
-从控制回路看，CA 的传感器是 Pending Pod 的数量，它区分不了“没有节点”和“节点有了但没就绪”。每加一个节点，就多一份对同一个被限流 API 的调用，就绪更慢，Pending 一直不减，CA 就继续加，这是一个正反馈环，直到碰上节点数上限这个硬护栏才停。有效的处置恰好是两个反向动作：停掉控制器，减少执行器对共享依赖的压力。
+从控制回路看，CA 的传感器是 Pending Pod 的数量，它区分不了“没有节点”和“节点有了但没就绪”。每加一个节点，就多一份对同一个被限流 API 的调用，就绪更慢，Pending 一直不减，CA 就继续加，这是一个正反馈环，直到碰上节点数上限这个硬边界才停。有效的处置恰好是两个反向动作：停掉控制器，减少执行器对共享依赖的压力。
 
-同一篇复盘还记录了恢复后期的两个执行器上限。为处理积压，Pod 自动扩缩器很快调高了期望副本数，先是在 EU1 碰到一个网格内 15,500 个实例的上限（14:18 UTC 达到），解除后，EU1 里三个处理日志和链路追踪的集群又碰到子网 IP 用尽（与上文 US1 的三个指标集群不是同一批）：这三个集群平时用掉约 40% 的 IP（日常在 35% 到 45% 之间），事故中试图扩到平时两倍以上的副本，子网从 3 月 8 日 18:45 UTC 到 3 月 9 日 00:45 UTC 一直是满的，这 6 个小时里积压处理比本可以的速度慢[[20]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-recovery/)。IP 地址、实例配额和云 API 限流都是 maxReplicas 之外的隐性执行器上限。
+同一篇复盘还记录了恢复后期的两个执行器上限。为处理积压，Pod 自动扩缩器很快调高了期望副本数，先是在 EU1 碰到一个网格内 15,500 个实例的上限（14:18 UTC 达到）。解除后，EU1 里三个处理日志和链路追踪的集群又碰到子网 IP 用尽（与上文 US1 的三个指标集群不是同一批）。这三个集群平时用掉约 40% 的 IP（日常在 35% 到 45% 之间），事故中试图扩到平时两倍以上的副本，子网从 3 月 8 日 18:45 UTC 到 3 月 9 日 00:45 UTC 一直是满的，这 6 个小时里积压处理速度受限于 IP 池[[20]](https://www.datadoghq.com/blog/engineering/2023-03-08-deep-dive-into-platform-level-recovery/)。IP 地址、实例配额和云 API 限流都是 maxReplicas 之外的隐性执行器上限。
 
 ### 5.3 【示意】JVM 预热 CPU 与过早就绪：副本冲到 3 倍
 
@@ -262,12 +260,12 @@ Datadog 的平台恢复复盘写到，这次事故里大量运行 Ubuntu 22.04 �
 
 两种就绪配置：
 
-- **TCP 探针，15 s 就绪**：端口一开就报 Ready。t = 0 时 HPA 按 120% 的利用率一步要到 20 个；t = 30 s 新副本的样本开始计入，它们正处在 JIT 阶段，每个约 200%，平均利用率 130%，HPA 要 44 个，受翻倍限制到 40 个；t = 60 s 第二批副本也在 JIT 中被计入，平均利用率 100%，HPA 算出 67 个，被 `maxReplicas: 60` 截住。60 s 时副本数是 60 个，是需求的 3 倍，过冲 200%。120 s 起利用率降到 20%，但 105 s 之前的高推荐值还在 300 s 的缩容窗口里，这 60 个副本一直保持到 420 s 才缩回 20 个。
+- **TCP 探针，15 s 就绪**：端口一开就报 Ready。t = 0 时 HPA 按 120% 的利用率一步要到 20 个；t = 30 s 新副本的样本开始计入，它们正处在 JIT 阶段，每个约 200%，平均利用率 130%，HPA 要 44 个，受翻倍限制到 40 个。t = 60 s 第二批副本也在 JIT 中被计入，平均利用率 100%，HPA 算出 67 个，被 `maxReplicas: 60` 截住。60 s 时副本数是 60 个，是需求的 3 倍，过冲 200%。120 s 起利用率降到 20%，但 105 s 之前的高推荐值还在 300 s 的缩容窗口里，这 60 个副本一直保持到 420 s 才缩回 20 个。
 - **预热完才就绪，60 s 就绪**：`startupProbe` 或带预热检查的就绪探针在 JIT 结束后才放行。新副本在 60 s 前一直被当作未就绪，扩容方向按 0% 计，折算后比值为 $`10 \times 120\% / 20 / 60\% = 1.0`$，落在容忍度内，HPA 停在 20 个，不再追加。
 
 ![就绪探针过早放行，JVM 预热 CPU 把副本推到 3 倍](assets/09-autoscaling-loops/fig-08.svg)
 
-过早就绪还让新副本在 JIT 期间就接流量，请求延迟变差；过冲之后的缩容又带来第 5.4 节的断连。修正手段按优先级排：让就绪信号反映真实的可服务状态；在此基础上把 `--horizontal-pod-autoscaler-cpu-initialization-period` 设得覆盖启动时长（这是集群级参数；单独调大它，对已经 Ready 且样本完全落在 Ready 之后的 Pod 不起作用）[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)；对启动开销大的服务改用请求率等不受预热影响的指标；或者用 `behavior.scaleUp` 的策略限制单步扩容幅度，让控制器在新副本的样本稳定前不要连跳几步。
+过早就绪还让新副本在 JIT 期间就接流量，请求延迟变差；过冲之后的缩容又带来第 5.4 节的断连。修正手段按优先级排列：首先让就绪信号反映真实的可服务状态，在此基础上把集群级参数 `--horizontal-pod-autoscaler-cpu-initialization-period` 设得覆盖启动时长，注意单独调大它对已 Ready 且样本完全落在 Ready 之后的 Pod 不起作用[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。其次，对启动开销大的服务改用请求率等不受预热影响的指标，或用 `behavior.scaleUp` 策略限制单步扩容幅度，避免控制器在新副本样本稳定前连续跳步。
 
 ### 5.4 【示意】缩容断连：路由收敛、preStop 与宽限期
 
@@ -289,10 +287,10 @@ Datadog 的平台恢复复盘写到，这次事故里大量运行 Ubuntu 22.04 �
 
 - [ ] **看 HPA 自己怎么说**：`kubectl describe hpa <name>` 读 Conditions。原因 `TooManyReplicas` 表示顶到 maxReplicas，`ScaleUpLimit` 表示被扩容策略限速，`ScaleDownStabilized` 表示稳定窗口在保持高位[[11]](https://github.com/kubernetes/kubernetes/blob/release-1.37/pkg/controller/podautoscaler/horizontal.go)；`ScalingActive` 为 False 说明指标取不到，先修指标。
 - [ ] **核对显示值和折算值**：status 里的利用率是折算前的就绪 Pod 均值[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。若显示超过目标 1.1 倍而副本不动，数一下 `kubectl get pods -l <selector> --field-selector=status.phase=Pending` 与未就绪 Pod；就绪副本数与未就绪数相当时，按第 1.2 节估算就绪副本需要的利用率（10 + 10 时为 132%）。
-- [ ] **查 Pending 是否在等节点**：`kubectl describe pod <pending-pod>`，看 `TriggeredScaleUp` 或 `NotTriggerScaleUp` 事件；`kubectl -n kube-system get configmap cluster-autoscaler-status -o yaml`，最后更新时间超过 3 min 说明 CA 本身有问题（正常约 10 s）[[9]](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md)。
+- [ ] **查 Pending 是否在等节点**：执行 `kubectl describe pod <pending-pod>`，看 `TriggeredScaleUp` 或 `NotTriggerScaleUp` 事件。再查 `kubectl -n kube-system get configmap cluster-autoscaler-status -o yaml`，最后更新时间超过 3 min 说明 CA 本身有问题（正常约 10 s）[[9]](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md)。
 - [ ] **查节点是否注册了但不 Ready**：`kubectl get nodes | grep -c NotReady`。未就绪节点持续增加而 Pending 不减时，先暂停节点扩缩（把 CA 副本数设为 0 或调低节点组上限），再查 CNI、证书、云 API 限流，参照第 5.2 节。
 - [ ] **查谁在写 spec.replicas**：`kubectl get deploy <name> -o yaml --show-managed-fields`，看 `spec.replicas` 的 manager。除 HPA 所用的 scale 子资源外还有发布系统、GitOps 或脚本在写，就是第 5.1 节的字段抢写；从清单里删掉 `spec.replicas`，或在 GitOps 工具里把该字段排除出 diff[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
-- [ ] **量信号时延**：`kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/<ns>/pods | jq '.items[0] | {timestamp, window}'`，用当前时间减 `timestamp` 得到样本年龄；样本年龄加窗口加 15 s 超过 60 s 时，按第 2 章检查 metrics-server 的 `--metric-resolution` 与查询窗口。
+- [ ] **量信号时延**：执行 `kubectl get --raw /apis/metrics.k8s.io/v1beta1/namespaces/<ns>/pods | jq '.items[0] | {timestamp, window}'`。用当前时间减 `timestamp` 得到样本年龄；样本年龄加窗口加 15 s 超过 60 s 时，按第 2 章检查 metrics-server 的 `--metric-resolution` 与查询窗口。
 - [ ] **查边车稀释**：用 `kubectl top pod <pod> --containers` 对比业务容器与边车的用量。业务容器利用率高出 Pod 级利用率 20 个百分点以上时，改用 `ContainerResource` 指标[[1]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
 - [ ] **查预热过冲**：新副本创建后 60 s 内的 CPU 高于老副本 1.5 倍以上，并且 HPA 在两三个周期内连续翻倍，按第 5.3 节检查就绪探针是否早于预热结束；在 `behavior.scaleUp` 里加 `Pods` 策略限速作为临时处置。
 - [ ] **查 KEDA 两段**：`kubectl get scaledobject <name> -o yaml` 看 Ready、Active 条件与生成的 HPA 名称，再 `kubectl describe hpa keda-hpa-<name>`。副本在 0 与高位之间周期性往返、周期接近 `cooldownPeriod` 加缩容窗口时，按第 3.3 节改用速率型指标或抬高 `minReplicaCount`。
@@ -302,15 +300,15 @@ Datadog 的平台恢复复盘写到，这次事故里大量运行 Ubuntu 22.04 �
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)
-- 📎 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)
-- 📎 [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
-- 📎 [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)
-- 📎 [SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)
-- 📎 [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)
+- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)
+- [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
+- [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)
+- [SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)
+- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)
 
 ## 参考文献
 

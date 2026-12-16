@@ -1,12 +1,8 @@
 # CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰
 
-> **一句话**：控制器来回摆，常见的原因有四个：增益配不上回路时延，执行器卡在限幅时积分项还在累加，开关式控制器没有记忆，几个各自稳定的控制器叠在同一个量上。时延决定振荡周期和增益上限，采样再快也越不过它；积分项要在执行器饱和时停下来；抑制抖动靠迟滞、退避和会衰减的惩罚值；多个控制器之间按时间尺度分开、按字段分属主，或者干脆互斥。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。回路里有 30 s 时延时，把采样周期从 15 s 缩到 1 s，采样次数涨 15 倍，收敛只快了约 17%（示意算例）；下游依赖已经恢复，限流器还把流量压在下限 160 s，加了抗饱和的同一个控制器 22 s 就回到目标的 90%（示意算例）；一条 BGP 路由只撤销一次再重新通告，就可能被抑制长达一个小时；HPA 和 VPA 单独看都工作正常，放在一起却把副本数推到上限，两个各自稳定的控制器叠加以后没有平衡点。
->
-> 使用方式：第 1 章从 CTL-01 的稳定界出发，讲振荡周期、过冲和采样周期；第 2 章讲 PID 三项各自的作用，重点是积分饱和与微分噪声；第 3 章讲开关式控制器的抖动和四类抑制手段；第 4 章讲多个控制器作用在同一对象上时怎样互扰、怎样分开；第 5 章读两起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 控制器来回摆动通常源于四类失稳：增益超过回路时延允许的上界，执行器卡在限幅时积分项仍在累加，开关式控制器缺少状态记忆，或多个各自稳定的控制器叠在同一个被控量上。排查与整定的抓手对应四件事：按回路时延定增益上限而非盲目加密采样，给积分项加抗饱和，用迟滞、退避与衰减惩罚压制抖动，以及按时间尺度、单一属主或互斥隔离多个控制器。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **时延同时决定振荡周期和增益上限**：[CTL-01](./01-feedback-loop-anatomy.md) 的离散模型里，时延 2 拍时增益上限是 0.618。增益恰好落在上限时，系统以 $`2(2d+1)`$ 拍为周期等幅振荡，时延 2 拍就是 10 拍；增益低于上限时周期略长，0.4 时约 11.7 拍。增益从 0.2 加到 0.6，阶跃响应的过冲从 4% 升到 104%。Åström 和 Murray 给出的经验同样是增益越大稳态误差越小、系统也越容易振荡[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-pid_28Sep12.pdf)。
 - **采样周期缩短，越不过以秒计的时延**：回路里有 30 s 固定时延时，采样周期从 15 s 缩到 1 s，每小时采样从 240 次涨到 3,600 次，收敛时间常数只从 75.4 s 降到 62.8 s，下限约 61.8 s。要让回路更快，先缩短时延。
@@ -14,7 +10,7 @@
 - **抑制抖动靠记忆**：Envoy 每次摘除的时长按连续被摘次数线性增长，30 s 起、300 s 封顶[[4]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)；示意算例里，一台只在接流量时出错的实例，固定间隔接回时每小时被摘除 360 次，线性退避后降到 17 次。记忆也会伤人：BGP 路由抖动抑制配合路径探索，可能让只撤销过一次的路由被抑制长达一个小时[[5]](https://conferences.sigcomm.org/sigcomm/2002/papers/routedampening.pdf)；RFC 7196 建议希望抑制仍较积极的运营商把抑制阈值从 Cisco 默认的 2,000 提高到不低于 6,000、保守的运营商不低于 12,000，测量中阈值 6,000 比 2,000 被抑制的前缀少 90%[[6]](https://www.rfc-editor.org/rfc/rfc7196)。
 - **多个控制器作用在同一个量上，增益相加、目标打架**：VPA 文档写明，目前不要和基于同一个 CPU 或内存指标的 HPA 一起用[[7]](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md)；KEDA 拒绝让第二个自动扩缩器接管已被扩缩的工作负载[[8]](https://keda.sh/docs/latest/concepts/admission-webhooks/)。Grafana Labs 2019 年的一次 26 分钟故障里，副本补齐和优先级抢占首尾相接，逐个挤掉了生产集群的全部 Ingester[[9]](https://grafana.com/blog/2019/07/24/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)。
 
-本篇在全书四个维度里的位置：增益与稳定是主线，第 1、2 章讲增益和积分项怎样让回路过冲、振荡或卡住；信号与时延决定振荡周期和采样周期的上限，第 1 章展开；执行与爆炸半径对应限幅与饱和，第 2 章讲执行器卡在限幅时控制器内部发生了什么；护栏与回退对应第 3 章的退避、冷却和惩罚衰减，以及第 4 章的单一属主和互斥。回路要素、死区与迟滞的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，非线性被控对象的增益随利用率变化见 [CTL-02](./02-queueing-for-controllers.md)，亚稳态里的正反馈回路见 [CTL-03](./03-metastable-failures.md)。
+在全书四个维度中，增益与稳定是主线，第 1、2 章讲增益和积分项怎样让回路过冲、振荡或卡住；信号与时延决定振荡周期和采样周期的上限，第 1 章展开；执行与爆炸半径对应限幅与饱和，第 2 章讲执行器卡在限幅时控制器内部发生了什么；安全边界与回退对应第 3 章的退避、冷却和惩罚衰减，以及第 4 章的单一属主和互斥。回路要素、死区与迟滞的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，非线性被控对象的增益随利用率变化见 [CTL-02](./02-queueing-for-controllers.md)，亚稳态里的正反馈回路见 [CTL-03](./03-metastable-failures.md)。
 
 ![振荡有四个来源，各有一组对应的抑制手段](assets/04-oscillation-stability/fig-01.svg)
 
@@ -29,7 +25,7 @@
 
 ## 第 1 章 · 时延定周期，增益定过冲，采样周期越不过时延
 
-回路振荡时，周期本身就是线索：它主要由回路时延决定。这一章在 CTL-01 的离散模型上补三件事：振荡周期、增益与过冲、采样周期能否弥补时延。
+回路振荡时，周期本身就是线索，它主要由回路时延决定。在 CTL-01 离散模型上，振荡周期、增益过冲与采样周期的边界都能直接算出来。
 
 ### 1.1 临界周期：振荡周期是 $`2(2d+1)`$ 拍
 
@@ -93,7 +89,7 @@ CTL-01 第 2.3 节那个比值规则，副本数按 10、20、40、40、20、10 
 
 ## 第 2 章 · PID：比例给速度，积分消稳态误差，饱和时积分会把回路带偏
 
-运维里的控制器大多不叫 PID，拆开看多是比例项和积分项的组合。这一章的重点是积分项在执行器饱和时的行为。
+运维里的控制器大多不叫 PID，拆开看多是比例项和积分项的组合，最容易出故障的是积分项在执行器饱和时的行为。
 
 ### 2.1 三项各管什么，生产实现怎么取舍
 
@@ -111,7 +107,7 @@ Spark 源码注释对三个参数的说明可以直接当作经验：比例项�
 
 ### 2.2 积分饱和：执行器到了限幅，积分还在累加
 
-每个执行器都有限幅：副本数有 `minReplicas` 和 `maxReplicas`，限流值有下限，并发上限有上下界，功率封顶有最低频率。Åström 和 Murray 在《Feedback Systems》第 10.4 节对积分饱和（integrator windup）的描述是：控制量达到执行器的极限时，反馈回路就断了，系统以开环方式运行，只要执行器停在极限上，它就和被控量的变化无关；偏差通常不为零，积分项于是持续累积，偏差反向以后，积分项和控制器输出要很久才能回到不饱和的范围，结果是很大的瞬态[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-pid_28Sep12.pdf)。
+每个执行器都有限幅：副本数有 `minReplicas` 和 `maxReplicas`，限流值有下限，并发上限有上下界，功率封顶有最低频率。Åström 和 Murray 在《Feedback Systems》第 10.4 节指出，控制量达到执行器极限时反馈回路就会断开，系统转入开环运行，执行器停在极限上不再随被控量变化。由于偏差通常不为零，积分项会持续累积；即便偏差随后反向，积分项与控制器输出仍要耗时很久才能退回不饱和区间，造成持续时间很长的瞬态恢复延迟[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-pid_28Sep12.pdf)。
 
 以下为按机制构造的示意场景，数字为算例。一个 PI 限流器调节放行速率，把下游的利用率控制在 80%：$`k_p = 200`$、$`k_i = 100`$（单位 req/s），每秒更新一次，放行速率下限 100 req/s。下游平时的处理能力是 1,000 req/s，稳态放行 800 req/s。第 60 s 起，下游因为一次依赖故障，处理能力降到 50 req/s，持续 10 分钟，到第 660 s 恢复。
 
@@ -135,7 +131,7 @@ $$t_{\text{unwind}} \approx T_{\text{sat}} \cdot \frac{|e_{\text{sat}}|}{e_{\tex
 
 ### 2.4 微分项：放大噪声，生产里多数关掉
 
-微分项对高频信号的增益很高，高频测量噪声会让控制量大幅波动[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-pid_28Sep12.pdf)。在离散实现里很容易算出放大了多少：用 $`(e_k - e_{k-1})/T`$ 近似导数，若每次测量带独立噪声、标准差 $`\sigma`$，差分的标准差是 $`\sqrt{2}\,\sigma/T`$。把微分增益写成 $`k_d = k_p T_d`$，微分项噪声与比例项噪声之比就是
+微分项对高频信号的增益很高，高频测量噪声会让控制量剧烈波动[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-pid_28Sep12.pdf)。在离散实现里很容易算出放大了多少：用 $`(e_k - e_{k-1})/T`$ 近似导数，若每次测量带独立噪声、标准差 $`\sigma`$，差分的标准差是 $`\sqrt{2}\,\sigma/T`$。把微分增益写成 $`k_d = k_p T_d`$，微分项噪声与比例项噪声之比就是
 
 $$\frac{\sqrt{2}\, T_d}{T}$$
 
@@ -173,7 +169,7 @@ RFC 7196 列出了两家厂商的默认参数：每次撤销加 1,000，抑制�
 
 这套设计的问题出在它记录的事件并不独立。Mao 等人在 SIGCOMM 2002 上指出，一条只撤销一次再重新通告的路由，在当时 RIPE 推荐的抑制参数下可能被抑制长达一个小时[[5]](https://conferences.sigcomm.org/sigcomm/2002/papers/routedampening.pdf)。原因是 BGP 的路径探索：一次撤销会让其他路由器依次尝试一串备选路径，才最终判定目的地不可达，这些探索产生的二次抖动累加起来越过了抑制阈值；仿真里，单次撤销加重新通告在足够大的全连接拓扑上让收敛时间达到 60 分钟，而关闭抑制时不到 30 s[[5]](https://conferences.sigcomm.org/sigcomm/2002/papers/routedampening.pdf)。用本书的语言说，抑制控制器的传感器把另一个控制器（BGP 路径选择）的过渡过程当成了被控对象的不稳定。
 
-后果是很多运营商关掉了路由抖动抑制。RFC 7196 基于测量重新给出建议：测量中 3% 的前缀产生了 36% 的 BGP 消息，只有这些频繁抖动的前缀值得抑制；抑制阈值取 6,000 时，BGP 更新量比不开抑制少 19%，被抑制的前缀比阈值 2,000 时少 90%；RFC 建议希望抑制仍较积极的运营商把抑制阈值设为不低于 6,000、保守的运营商不低于 12,000，路由器内部的惩罚值上限至少提高到 50,000[[6]](https://www.rfc-editor.org/rfc/rfc7196)。按每分钟一次撤销算，越过 2,000 要 3 次，越过 6,000 要 7 次，正常收敛过程产生的几次抖动就不会触发抑制。数据中心内部的 BGP 一般直接关闭抖动抑制，见 [NET-07](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)。
+后果是很多运营商关掉了路由抖动抑制。RFC 7196 基于测量重新给出建议：测量中 3% 的前缀产生了 36% 的 BGP 消息，只有这些频繁抖动的前缀值得抑制；抑制阈值取 6,000 时，BGP 更新量比不开抑制少 19%，被抑制的前缀比阈值 2,000 时少 90%。RFC 据此建议，希望抑制仍较积极的运营商把抑制阈值设为不低于 6,000、保守的运营商不低于 12,000，并将路由器内部的惩罚值上限至少提高到 50,000[[6]](https://www.rfc-editor.org/rfc/rfc7196)。按每分钟一次撤销算，越过 2,000 要 3 次，越过 6,000 要 7 次，正常收敛过程产生的几次抖动就不会触发抑制。数据中心内部的 BGP 一般直接关闭抖动抑制，见 [NET-07](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)。
 
 ### 3.3 冷却、稳定窗口、退避与抖动检测
 
@@ -241,7 +237,7 @@ HPA 与 VPA 的冲突机制可以直接从 HPA 的算法看出来：HPA 计算�
 
 ## 第 5 章 · 典型故障与公开事故：副本补齐撞上优先级抢占，选举平票触发自动切主
 
-两起公开事故的复盘都没有用控制论的术语，下面按原文描述机制，再对照前四章。第三个案例是按机制构造的示意。
+以下两起公开事故的复盘均未使用控制论术语，先按原文还原经过，再对照前四章；第三个案例按机制构造示意。
 
 ### 5.1 【公开事故】Grafana Labs 2019-07-19：副本补齐与优先级抢占首尾相接
 
@@ -255,7 +251,7 @@ Cortex 把每个序列复制到三个 Ingester 上，不向正在关闭的 Inges
 
 对照第 4 章：ReplicaSet 控制器的目标是副本数，调度器的抢占逻辑按优先级分配资源，两者各自按规则正确动作。问题在于 ReplicaSet 补出来的 Pod 会成为抢占者，抢占又制造出新的缺口，两个控制器首尾相接成了一条正反馈回路，按本文的读法，回路增益是 1：每补一个，就挤掉一个。两者作用在同一个对象上（生产 Ingester 的副本与资源），中间没有任何等待或速率限制把它们的时间尺度拉开。恢复动作是扩容集群，相当于抬高了抢占的触发条件，回路随之断开；复盘明确说，有了足够容量后 Cortex 无需额外干预就自动恢复了。
 
-复盘列出的改进项落在配置的顺序和审查上：在生产 Ingester 加上 high 优先级之前，不该把 medium 设为默认；命名空间之外的配置变更今后都要写设计文档、由更多人评审；自动调整认证代理的规模，并研究 Prometheus 默认的退避与扩缩行为，避免再次出现惊群[[9]](https://grafana.com/blog/2019/07/24/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)。默认优先级这种全局配置决定了两个控制器之间怎样耦合，它的发布本身需要护栏，见 [CTL-14](./14-progressive-delivery-controllers.md)。
+复盘列出的改进项落在配置的顺序和审查上：在生产 Ingester 加上 high 优先级之前，不该把 medium 设为默认；命名空间之外的配置变更今后都要写设计文档、由更多人评审；自动调整认证代理的规模，并研究 Prometheus 默认的退避与扩缩行为，避免再次出现惊群[[9]](https://grafana.com/blog/2019/07/24/how-a-production-outage-was-caused-using-kubernetes-pod-priorities/)。默认优先级这种全局配置决定了两个控制器之间怎样耦合，它的发布本身需要渐进放量与前置校验，见 [CTL-14](./14-progressive-delivery-controllers.md)。
 
 ### 5.2 【公开事故】Cloudflare 2020-11-02：选举反复平票，自动切主的代价比故障更大
 
@@ -289,7 +285,7 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 
 这正是 4.1 节的第二种形态：HPA 想把利用率拉到 60%，VPA 想把它推到 87%，两个控制器追不同的目标，没有平衡点，只能停在一个执行器的限幅上。最终状态比两者单独运行都差：副本数顶在上限，HPA 失去了应对突增的余地，每个 Pod 的 request 又很小。只看利用率曲线会觉得一切正常，前三轮它一直在 60% 附近，异常在副本数和 request 这两个执行器上。
 
-处理方式对应 4.3 节：把 VPA 切到 `Off`，让它只给建议（`Initial` 只在创建时设值，HPA 新建的 Pod 仍会拿到压低的 request，只能减缓这种耦合）[[24]](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/)；或者让 HPA 改用请求速率、队列长度这类与 request 无关的指标，这正是 VPA 文档限制条件的反面：只要两者不基于同一个 CPU 或内存指标[[7]](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md)。
+处理方式对应 4.3 节：一种是把 VPA 切到 `Off` 模式只输出建议，因为 `Initial` 虽只在创建时设值，HPA 新建的 Pod 仍会拿到压低的 request，只能减缓耦合[[24]](https://kubernetes.io/docs/concepts/workloads/autoscaling/vertical-pod-autoscale/)；另一种是让 HPA 改用请求速率、队列长度这类与 request 无关的指标，避开 VPA 文档列明的同一 CPU 或内存指标冲突条件[[7]](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md)。
 
 ## 第 6 章 · Runbook：先认出是哪一种振荡，再选抑制手段
 
@@ -304,22 +300,22 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 - [ ] **7. 数异常摘除的抖动**：`curl -s http://127.0.0.1:9901/stats | grep -E 'outlier_detection\.(ejections_enforced_total|ejections_active)'`，前者是累计摘除次数，后者是当前被摘主机数[[26]](https://www.envoyproxy.io/docs/envoy/latest/configuration/upstream/cluster_manager/cluster_stats)。前者一小时的增量除以后者的平均值超过 6，说明少数主机在被反复摘除、接回，按负载相关的健康问题处理；同时确认 `base_ejection_time` 与 `max_ejection_time` 没有被调成相同的值，那样就失去了退避[[4]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
 - [ ] **8. 查路由抖动抑制**：FRR 用 `vtysh -c "show bgp ipv4 unicast dampening dampened-paths"` 和 `vtysh -c "show bgp ipv4 unicast dampening flap-statistics"`[[27]](https://docs.frrouting.org/en/latest/bgp.html)。有前缀因单次维护或单次撤销被抑制，按路径探索误触发处理：抑制阈值低于 6,000 时按 RFC 7196 调高[[6]](https://www.rfc-editor.org/rfc/rfc7196)，数据中心内部考虑关闭。
 - [ ] **9. 列出作用在同一对象上的控制器**：`kubectl get hpa,vpa,scaledobject -n <ns>`，再用 `kubectl get deploy <name> -o yaml --show-managed-fields` 看 `replicas` 和 `resources` 字段的属主[[23]](https://kubernetes.io/docs/reference/using-api/server-side-apply/)。同一字段出现两个以上会写入它的管理者，按单一属主处理：去掉清单里的 `spec.replicas`，或转移字段属主。
-- [ ] **10. 核对 HPA 与 VPA 的指标**：HPA 的指标里有 `cpu` 或 `memory`，同时有 VPA 作用在同一工作负载的同一资源上，就是文档列明的限制情形（文档没有按 `updateMode` 区分；`Off` 只给建议、不改 Pod，`Initial` 仍会给新建的 Pod 设 request）[[7]](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md)。止血：`kubectl patch vpa <name> --type merge -p '{"spec":{"updatePolicy":{"updateMode":"Off"}}}'`，再决定改 HPA 指标还是保留 VPA 只给建议。
+- [ ] **10. 核对 HPA 与 VPA 的指标**：HPA 的指标里有 `cpu` 或 `memory`，同时有 VPA 作用在同一工作负载的同一资源上，就命中了文档列明的限制情形[[7]](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/known-limitations.md)。文档未按 `updateMode` 区分，其中 `Off` 只给建议不改 Pod，`Initial` 仍会给新建 Pod 设 request。止血：`kubectl patch vpa <name> --type merge -p '{"spec":{"updatePolicy":{"updateMode":"Off"}}}'`，再决定改 HPA 指标还是保留 VPA 只给建议。
 - [ ] **11. 排时间尺度**：把同一条链路上每个控制器的控制周期、稳定窗口、冷却时间列成一行。相邻两个控制器的时间尺度相差不到 5 倍（建议值），而它们作用在同一个量上，按第 1 章的模型核算总增益，或者把慢的那个的窗口拉长。
 - [ ] **12. 核对自动修复的触发速度与撤销代价**：对每个自动切主、自动摘除、自动重建类的动作，写下触发所需时间和撤销所需时间。撤销时间是触发时间的 10 倍以上（例如一分钟触发、数小时重建），触发前的驻留时间不短于常见瞬态的持续时间，或者改为人工确认，参考 5.2 节的事后调整[[25]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：本篇引用的离散模型、稳定界、死区与迟滞的定义。
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：被控对象的增益怎样随利用率变化，信号滞后从哪里来。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路把系统锁在坏状态里，与本篇的振荡是两种不同的失稳。
-- 📎 [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：并发上限控制器的增益与稳定性。
-- 📎 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：异常摘除与熔断的恢复振荡。
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA、KEDA 与节点扩缩的参数细节。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：多个协调循环之间的级联与速率护栏。
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式控制循环的思想。
-- 📎 [DATA-06｜共识与协调｜多数派共识算术：Raft 选主与日志提交、ReadIndex 线性一致读、Pre-Vote 与网络分区行为](https://zyaochen.github.io/sre-data/06-raft-paxos-quorum/)：Raft 选主、Pre-Vote 与部分分区。
-- 📎 [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)：数据中心内部 BGP 的抖动处理与收敛。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：本篇引用的离散模型、稳定界、死区与迟滞的定义。
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：被控对象的增益怎样随利用率变化，信号滞后从哪里来。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路把系统锁在坏状态里，与本篇的振荡是两种不同的失稳。
+- [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：并发上限控制器的增益与稳定性。
+- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：异常摘除与熔断的恢复振荡。
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA、KEDA 与节点扩缩的参数细节。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：多个协调循环之间的级联与速率限制。
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式控制循环的思想。
+- [DATA-06｜共识与协调｜多数派共识算术：Raft 选主与日志提交、ReadIndex 线性一致读、Pre-Vote 与网络分区行为](https://zyaochen.github.io/sre-data/06-raft-paxos-quorum/)：Raft 选主、Pre-Vote 与部分分区。
+- [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)：数据中心内部 BGP 的抖动处理与收敛。
 
 ## 参考文献
 

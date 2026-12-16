@@ -1,12 +1,10 @@
 # CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退
 
-> **一句话**：扩容要等实例拉起，流量不等；当就绪时延长过流量爬坡的时间，反应式控制器只能靠常驻缓冲撑过盲窗。预测式扩缩把可预测的那部分爬坡提前买下，代价是按预测误差的分位数多留一份余量，并且要有一条预测失效时退回反应式的路。
+> 实例启动需要时间而流量不会等待，当就绪时延长于流量爬坡窗口时，反应式控制器只能靠常驻缓冲撑过盲窗。预测式扩缩提前买下可预测的爬坡部分，代价是按误差分位数多留余量，且必须具备预测失效时退回反应式的回退路径；早高峰前几分钟延迟劣化、按均值预测导致一半高峰时段欠配、学进故障凹坑、与反应式取平均造成两头迟钝，均源于这几处配置失当。
 >
-> 🎯 **这篇文档解决什么问题**：线上常见四个反直觉现象。HPA 开着，目标利用率也只设了 70%，每天早高峰前几分钟延迟照样变差；上了预测模型、按预测均值扩容，高峰期仍有一半时段欠配；预测器把上周一次故障的流量凹坑当成规律，本周同一时刻少配机器；给预测和反应式两个控制器取平均，结果两头都慢。
->
-> 使用方式：第 1 章算反应式扩缩需要的缓冲下限；第 2 章讲预测什么、看多远、哪些变化预测不到；第 3 章按误差分位数算缓冲量和它的成本；第 4 章讲两个控制器怎样合成、预测失效时怎样回退；第 5 章是三起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 公开资料核对于 2026 年 12 月。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **反应式扩缩的缓冲下限由就绪时延和爬坡速率决定**：负载从 4,000 req/s 起以每分钟 600 req/s 爬升、HPA 容忍度 10% 时，冷节点就绪 240 s 需要常驻 70.0% 的缓冲，换成 36 s 就绪的温池只要 19.0%。Netflix 的 Scryer 博客列出的反应式扩缩第一个短板就是实例启动要 10 到 45 分钟，期间现有服务器很脆弱 [[1]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-a3f8fc922270)。
 - **预测对象选入口到达率**：利用率是扩缩的结果，扩完就被压低，发版还会改变单请求开销 [[2]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-part-2-bb9c4f9b9385)。后端完成量在过载时被截断，Pokémon GO 迁到 GCLB 后才发现真实需求比此前观测高 200% [[3]](https://sre.google/workbook/managing-load/)，旧监控只看到了 33.3%。
@@ -14,7 +12,7 @@
 - **提前量只需盖住就绪时延，看得越远误差越宽**：AWS 预测扩缩的提前启动参数 `SchedulingBufferTime` 未指定时默认 300 s [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。按随机游走式外推，q0.99 缓冲从提前 5 分钟的 4.7% 涨到 60 分钟的 16.1% [[6]](https://otexts.com/fpp3/toolbox.html)。示意参数下，就绪时延短于约 37 s 时，预测多留的误差缓冲比它省下的爬坡缓冲还多。
 - **两个控制器取较大值，缩容只听反应式，预测器默认只出数不执行**：AWS 在多条策略同时生效时取各策略期望容量的最大值，预测策略本身不缩容 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)，新建策略默认是 ForecastOnly [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。示意仿真里取较大值把丢弃请求比例压到 0.97%，取平均是 1.80%，纯预测因漏掉一次突发而达到 11.61%。
 
-本篇在全书四个维度上的落点：信号与时延，是就绪时延、提前量和预测误差随提前量的增长；增益与稳定，是两个控制器的合成规则和缩容稳定窗口；执行与爆炸半径，是缓冲分几层、每层多快能顶上；护栏与回退，是 ForecastOnly、残差越限判据、最大容量上限和静态下限。反馈回路与死区的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，利用率拐点见 [CTL-02](./02-queueing-for-controllers.md)，HPA 本身的算法与稳定窗口见 [CTL-09](./09-autoscaling-loops.md)。容量规划（按季度、按采购周期的需求预测与水位线）属于 [SRE-10](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)，本篇只讲分钟到小时尺度上的预测控制器。
+按全书四个控制维度看，信号与时延对应就绪时延、提前量和预测误差随提前量的增长；增益与稳定对应两个控制器的合成规则和缩容稳定窗口；执行与爆炸半径对应缓冲分几层以及每层的唤醒速度；边界与回退对应 ForecastOnly、残差越限判据、最大容量上限和静态下限。反馈回路与死区的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，利用率拐点见 [CTL-02](./02-queueing-for-controllers.md)，HPA 本身的算法与稳定窗口见 [CTL-09](./09-autoscaling-loops.md)。容量规划（按季度、按采购周期的需求预测与水位线）属于 [SRE-10](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)，此处只讨论分钟到小时尺度上的预测控制器。
 
 ![预测器提前下单、反应式兜底，两路取大后交给分层缓冲执行](assets/10-predictive-scaling-headroom/fig-01.svg)
 
@@ -151,7 +149,7 @@ $$\mathcal{L}(C) = c_o\,\mathbb{E}[(C-Y)^+] + c_u\,\mathbb{E}[(Y-C)^+], \qquad F
 
 工程上的对策是直接用预测残差的经验分位数，按时段分桶统计，并定期复核窗口是否还代表现在。AWS 评估预测策略时可选 2 天到 8 周的评估期，默认两周，并提醒负载模式变化后加入更多历史数据未必改善结果 [[17]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-graphs.html)。
 
-大规模系统在资源分配上也是这样做的。Azure 的 Resource Central 用历史数据预测虚拟机 CPU 利用率的第 95 百分位，论文把它接进 Azure 虚拟机调度器的超卖规则，用真实虚拟机 trace 评估；论文报告六个指标的预测准确率在 79% 到 90% 之间，并说明选 p95 而不是最大值是在装箱紧密度和资源耗尽风险之间的取舍，多个虚拟机的高分位同时出现时仍可能耗尽 [[18]](https://doi.org/10.1145/3132747.3132772)。Google 的 Autopilot 用历史用量加机器学习和启发式规则自动设定任务数和资源上限，论文报告其管理的作业松弛度为 23%，人工管理的为 46%，严重受 OOM 影响的作业数减少到十分之一 [[19]](https://doi.org/10.1145/3342195.3387524)。
+大规模系统在资源分配上也是这样做的。Azure 的 Resource Central 用历史数据预测虚拟机 CPU 利用率的第 95 百分位，论文把它接进 Azure 虚拟机调度器的超卖规则，用真实虚拟机 trace 评估。论文报告六个指标的预测准确率在 79% 到 90% 之间，并说明选 p95 而不是最大值是在装箱紧密度和资源耗尽风险之间的取舍，多个虚拟机的高分位同时出现时仍可能耗尽 [[18]](https://doi.org/10.1145/3132747.3132772)。Google 的 Autopilot 用历史用量加机器学习和启发式规则自动设定任务数和资源上限，论文报告其管理的作业松弛度为 23%，人工管理的为 46%，严重受 OOM 影响的作业数减少到十分之一 [[19]](https://doi.org/10.1145/3342195.3387524)。
 
 ### 3.4 组合缓冲：预测器只省掉可预测的那部分爬坡
 
@@ -192,7 +190,7 @@ description: "Priority class used by overprovisioning."
 
 主流实现给出的答案一致。AWS 在多条扩缩策略同时生效时让每条策略独立计算期望容量，然后取最大值，文档的例子是目标跟踪要 10 台、预测要 8 台，伸缩组取 10 台 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。HPA 配置多个指标时对每个指标分别算副本数，取最大的那个 [[8]](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)，KEDA 的 cron 触发器正是借这条规则当动态下限用 [[16]](https://keda.sh/docs/2.21/scalers/cron/)。Google 的预测扩缩在实时信号高于预测时以实时值为准，因此开启预测的实例组可用性只会更高 [[12]](https://docs.cloud.google.com/compute/docs/autoscaler/predictive-autoscaling)。Scryer 的说法是，预测不到的突发由亚马逊的反应式扩缩兜底，两者互补 [[1]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-a3f8fc922270)。
 
-取较大值的理由可以用仿真看清楚。示意场景（`calc/10.py` 第 4 章）：120 分钟内先来一波预测器完全掌握的早高峰（第 20 到 26 分钟从 2,100 爬到 6,300 req/s），再来一波它完全不知道的突发（第 75 到 80 分钟从 2,800 爬到 7,000 req/s）；冷启动 240 s，提前量 300 s，HPA 每 15 s 同步、容忍度 10%、缩容稳定窗口 300 s，每副本按 70 req/s 规划、100 req/s 饱和。
+取较大值的理由可以用仿真看清楚。示意场景（`calc/10.py` 第 4 章）：120 分钟内先来一波预测器完全掌握的早高峰（第 20 到 26 分钟从 2,100 爬到 6,300 req/s），再来一波它完全不知道的突发（第 75 到 80 分钟从 2,800 爬到 7,000 req/s）。控制器参数设为冷启动 240 s、提前量 300 s，HPA 每 15 s 同步、容忍度 10%、缩容稳定窗口 300 s，每副本按 70 req/s 规划、100 req/s 饱和。
 
 | 合成方式 | 早高峰过载 | 突发过载 | 丢弃请求比例 | 副本·时 |
 |---|---|---|---|---|
@@ -211,7 +209,7 @@ description: "Priority class used by overprovisioning."
 
 两个控制器并联时还有一处容易互相干扰。预测策略没有默认的实例预热时间，新实例一启动就计入聚合指标；如果实例启动时资源占用偏高，聚合指标会被拉高，动态策略可能据此再扩一轮 [[11]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/ec2-auto-scaling-default-instance-warmup.html)。AWS 因此强烈建议给伸缩组开启默认实例预热，预热期内即使动态策略要求缩容也不会缩 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。这是 [CTL-04](./04-oscillation-stability.md) 讲的多控制器互扰的一个具体形态：一个控制器的动作在另一个控制器的传感器上制造了假信号。
 
-最大容量也是合成的一部分。`MaxCapacityBreachBehavior` 默认 `HonorMaxCapacity`，预测再高也不突破伸缩组上限；改成 `IncreaseMaxCapacity` 后，上限按预测容量加 `MaxCapacityBuffer` 抬高，例如预测 50、上限 40、缓冲 10% 时有效上限是 55 [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。文档的警告值得照原意转述：被抬高的上限会成为新的常态上限，不会自动降回原值 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。预测器一次因脏数据给出的高估，可能永久改变护栏。
+最大容量也是合成的一部分。`MaxCapacityBreachBehavior` 默认 `HonorMaxCapacity`，预测再高也不突破伸缩组上限；改成 `IncreaseMaxCapacity` 后，上限按预测容量加 `MaxCapacityBuffer` 抬高，例如预测 50、上限 40、缓冲 10% 时有效上限是 55 [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。文档的警告值得照原意转述：被抬高的上限会成为新的常态上限，不会自动降回原值 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。预测器一次因脏数据给出的高估，可能永久抬高容量上限。
 
 ### 4.3 识别预测失效并回退
 
@@ -274,7 +272,7 @@ Neon 在 2025 年 5 月 16 日和 19 日两次发生 AWS us-east-1 的数据库�
 
 若两个控制器按负载取平均，合成值是 2,800 req/s，按 70 req/s 每副本规划只要 40 个副本（像第 4 章仿真那样先各自取整再平均是 41 个），而实际需要 58 个，合成器会在高峰前主动缩容。若取较大值，反应式控制器守住现有容量，不会缩容，但预测器在这一小时失去了提前量，早高峰的爬坡完全落在反应式盲窗里，冷启动 240 s 时需要第 1 章算出的 70% 缓冲，平时按预测器在线配置的 44.7% 不够。
 
-处置分三层。数据层面，把故障时段标为 spike 或直接剔除，Scryer 用的是识别故障后迭代修正再平滑 [[2]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-part-2-bb9c4f9b9385) [[14]](https://otexts.com/fpp3/regression.html)。合成层面，只取较大值。护栏层面，单小时残差超过 50% 的快判据会在这一小时内触发降级，把静态下限抬到反应式所需水平。
+处置分三层。数据层面，把故障时段标为 spike 或直接剔除，Scryer 用的是识别故障后迭代修正再平滑 [[2]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-part-2-bb9c4f9b9385) [[14]](https://otexts.com/fpp3/regression.html)。合成层面，只取较大值。保护边界层面，单小时残差超过 50% 的快判据会在这一小时内触发降级，把静态下限抬到反应式所需水平。
 
 ## 第 6 章 · Runbook：上线预测扩缩前与值班时逐项检查
 
@@ -287,22 +285,22 @@ Neon 在 2025 年 5 月 16 日和 19 日两次发生 AWS us-east-1 的数据库�
 - [ ] **确认合成方式**：`aws autoscaling describe-policies --auto-scaling-group-name <asg>` 应同时有预测策略和动态策略；Kubernetes 侧预测值以 KEDA 触发器或外部指标形式进入同一个 HPA，由 HPA 取最大值，不在自研合成器里取平均。
 - [ ] **开启实例预热**：`aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names <asg> --query 'AutoScalingGroups[].DefaultInstanceWarmup'` 为空时设置，初值 300 s，再按实测就绪时间调整。
 - [ ] **提前量对齐就绪时延**：`SchedulingBufferTime` 不小于实测就绪时延 p95 加 60 s，且小于 3,600 s；Google 侧初始化时间按同样口径设置。
-- [ ] **检查上限护栏**：`MaxCapacityBreachBehavior` 保持 `HonorMaxCapacity`；若用了 `IncreaseMaxCapacity`，每周比对伸缩组 `MaxSize` 与变更前的值，抬高后的上限不会自动降回。
-- [ ] **核对缓冲层库存**：`aws autoscaling describe-warm-pool --auto-scaling-group-name <asg>` 与 `kubectl get deploy overprovisioning` 的可用量，应不少于 $`r_u \cdot T_{\text{cold}}`$ 对应的副本数；同时核对子网剩余 IP 和配额能容纳缓冲层全部转正。
+- [ ] **检查容量上限设置**：`MaxCapacityBreachBehavior` 保持 `HonorMaxCapacity`；若用了 `IncreaseMaxCapacity`，每周比对伸缩组 `MaxSize` 与变更前的值，抬高后的上限不会自动降回。
+- [ ] **核对缓冲层库存**：检查 `aws autoscaling describe-warm-pool --auto-scaling-group-name <asg>` 与 `kubectl get deploy overprovisioning` 的可用量，应不少于 $`r_u \cdot T_{\text{cold}}`$ 对应的副本数。同时核对子网剩余 IP 和配额能容纳缓冲层全部转正。
 - [ ] **已知活动提前建计划操作**：发布会、大促、赛事前至少一天用 `aws autoscaling describe-scheduled-actions` 或 KEDA cron 确认最小容量覆盖已建好，并有对应的恢复动作；发布窗口内确认滚动发布不减少可服务容量。
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：前馈与反馈、死区与纯滞后的定义。
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：目标利用率为什么不能贴着 100% 设。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：盲窗内的过载如何被重试锁住。
-- 📎 [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：预测与反应式并联时的互扰。
-- 📎 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：重试放大算术，可用来理解 Pokémon GO 案例里负载均衡层与客户端的重试。
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：反应式控制器本身的算法与时延拆解。
-- 📎 [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)：大批量扩容对控制面的冲击。
-- 📎 [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：季度尺度的容量规划、N+2 冗余与水位线。
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与工作负载生命周期。
-- 📎 [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：爬坡速率和残差统计用到的记录规则与窗口盲区。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：前馈与反馈、死区与纯滞后的定义。
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：目标利用率为什么不能贴着 100% 设。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：盲窗内的过载如何被重试锁住。
+- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：预测与反应式并联时的互扰。
+- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：重试放大算术，可用来理解 Pokémon GO 案例里负载均衡层与客户端的重试。
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：反应式控制器本身的算法与时延拆解。
+- [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)：大批量扩容对控制面的冲击。
+- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：季度尺度的容量规划、N+2 冗余与水位线。
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与工作负载生命周期。
+- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：爬坡速率和残差统计用到的记录规则与窗口盲区。
 
 ## 参考文献
 
