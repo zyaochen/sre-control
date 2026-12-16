@@ -88,6 +88,7 @@
 | GPU 算力池化、万卡训练编排、在线推理显存与 PD 分离、模型网关与 Agent 防失控 | CTL-18、CTL-19 只讲热限频与步级作业控制环，AI 平台全栈运维外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
 | JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与活体取证 | CTL-05–08 聚焦跨服务自适应并发与熔断控制器，单进程内部运行时外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
 | IaC 状态切分与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 | CTL-13–16 只讲推送与发布控制回路，底层平台工程与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
+| 全球多 CDN 切流、DNS TTL 排空、移动端弱网退避、客户端分阶段放量与边缘混沌逃逸 | CTL-07、CTL-16 讲重试预算与流量切流控制理论，全球边缘、CDN 与移动客户端实践外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 
 ## 限制
 

@@ -19,6 +19,10 @@
 - [SRE-Security](https://zyaochen.github.io/sre-security/)：证书、零信任、供应链与边界防护
 - [SRE-Observability](https://zyaochen.github.io/sre-observability/)：遥测采集、时序与日志、变更感知
 - [SRE-Facility](https://zyaochen.github.io/sre-facility/)：姊妹书，讲机房供电、制冷与硬件机群的物理面
+- [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/)：GPU 算力池化、万卡训练容错与检查点、在线推理显存与投机解码、模型网关与 Agent 运维治理
+- [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)：JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与活体取证
+- [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps、混沌工程与区域级冷启动
+- [SRE-Edge](https://zyaochen.github.io/sre-edge/)：全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps
 
 ## 目录结构
 
