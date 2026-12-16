@@ -1,12 +1,8 @@
 # CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本
 
-> **一句话**：前 20 篇正文里用到的控制工程算式收成七组、29 个子命令，全部在 `tools/arith.py` 里；每条公式写明出处、成立的前提、正文里哪个案例让它失效，以及一行可以复跑的命令。
->
-> 🎯 **这篇文档解决什么问题**：评审控制器参数时常见四个反直觉现象。同样是 80% 利用率，单线程实例平均等待 400 ms，50 个 worker 共用一个队列只等 0.87 ms；回路时延 2 拍时，比例增益超过 0.618 就会越摆越大；三层各重试 3 次，底层失败率 50% 时期望负载只放大 2.000 倍，失败率到 100% 时是 64 倍；20 个指标各按 5% 判定，好版本被误回滚的概率是 64.2%。
->
-> 使用方式：第 1–7 章按组列公式、适用条件、真实终端输出和对应正文篇；第 8 章是脚本约定与常见误用；参数评审时直接翻到第 9 章的核对清单。文中公开资料核对于 2026 年 12 月。
+> 前 20 篇正文用到的控制工程算式收成七组、29 个子命令，全部封装在 `tools/arith.py` 中，涵盖排队拐点、时延增益上限、重试放大、摘除负载、慢卡与检查点以及发布样本量。每条公式标明出处、成立前提、正文里使其失效的案例，以及可直接复跑的校验命令。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **排队把利用率变成非线性增益**：M/M/1 的 p99 恒为均值的 4.605 倍，服务时间 10 ms、利用率 90% 时 p99 是 460.5 ms[[1]](https://www.win.tue.nl/~iadan/queueing.pdf)；等待时间还取决于共用一个队列的服务台数，单服务台和 50 个服务台在同一利用率下差两个数量级以上。
 - **时延定增益上限，平滑定信号年龄**：带 $`d`$ 拍时延的比例回路，增益上限是 $`2\sin\frac{\pi}{2(2d+1)}`$，2 拍时 0.618；RFC 6298 的 $`\alpha = 1/8`$ 平滑[[2]](https://www.rfc-editor.org/rfc/rfc6298)要 17.24 个样本才走完阶跃的 90%；HPA 的比值公式只在指标与副本数成反比时一步到位[[3]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
@@ -14,7 +10,7 @@
 - **二元动作的误动作率取决于每次判定看到的样本**：同样 20% 的真实错误率，100 个窗口为 10 的客户端每轮有 96.4% 的概率至少误跳闸一台；健康检查一半失败时，1/1 门槛每小时翻转 180 次，ALB 默认的 2/5 门槛加 30 s 间隔是 3.53 次[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
 - **发布判定先算样本**：错误率从 0.1% 翻倍到 0.2%，双侧 α = 0.05、功效 0.8 时每臂 23,511 个请求[[7]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)；毒丸只命中 1% 的实例时，299 台金丝雀才有 95% 的把握看到它。
 
-对应全书四个维度：信号与时延是利特尔定律、扇出、EWMA 和预测误差；增益与稳定是增益上限、HPA 比值和 CoDel；执行与爆炸半径是重试放大、摘除负载、同步训练慢卡放大与金丝雀覆盖；护栏与回退是重试预算、限流、Daly 检查点周期、坏节点隔离重抽率、退避和选主余量。
+对应全书四个维度：信号与时延是利特尔定律、扇出、EWMA 和预测误差；增益与稳定是增益上限、HPA 比值和 CoDel；执行与爆炸半径是重试放大、摘除负载、同步训练慢卡放大与金丝雀覆盖；安全边界与回退是重试预算、限流、Daly 检查点周期、坏节点隔离重抽率、退避和选主余量。文中公开资料核对于 2026 年 12 月。
 
 ![七组 29 个子命令，每组回答一类控制器参数问题](assets/22-control-arithmetic/fig-01.svg)
 
@@ -38,7 +34,7 @@ $$L = \lambda W$$
 
 出处：Little 在定律 50 周年的回顾[[8]](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)；正文见 [CTL-02](./02-queueing-for-controllers.md) 第 1.1–1.4 节。[CTL-05](./05-adaptive-concurrency.md) 第 1 章用它把 RPS 阈值换成并发上限。
 
-适用条件：对一条样本路径在有限区间上精确成立，不要求到达平稳或泊松，与排队纪律无关。容易错的是口径：$`W`$ 是含长尾的算术均值，代入 p50 会低估在途数（CTL-05 第 1.2 节的 Envoy issue 用 35 req/s × 20 ms 得出 0.7）。定律本身在 Slack 2021-01-04 里没有失效，失效的是信号选择：网络丢包让时延上升，忙线程按 $`\lambda W`$ 上涨，CPU 利用率却下降，自动扩缩先做了一轮缩容（CTL-02 第 5.1 节）。
+适用条件：对一条样本路径在有限区间上精确成立，不要求到达平稳或泊松，与排队纪律无关。容易错的是口径：$`W`$ 是含长尾的算术均值，代入 p50 会低估在途数，例如 CTL-05 第 1.2 节的 Envoy issue 用 35 req/s × 20 ms 得出 0.7。定律本身在 Slack 2021-01-04 里没有失效，失效的是信号选择：网络丢包让时延上升，忙线程按 $`\lambda W`$ 上涨，CPU 利用率却下降，自动扩缩先做了一轮缩容（CTL-02 第 5.1 节）。
 
 ```text
 $ python3 tools/arith.py little 200 0.05
@@ -472,13 +468,13 @@ $ python3 tools/arith.py daly 0.6667 1440
 Young = 43.82, Daly = 43.38 (same unit), ETTR = 97.0%
 ```
 
-第二行对应万卡作业级 $`M = 180\text{ min}`$（3 h）、同步写盘 3 min、恢复 6 min：Daly 最优间隔 30.89 min，Young 一阶近似偏高 6.4%；第三行在 $`\delta/M = 1/3`$ 时 Young 偏高 33.6%；第四行把 BLOOM 的 40 s 存盘与假设的 24 h MTBF（CTL-19 第 5.2 节）代入，最优间隔约 43.4 min（约 25 步）。
+第二行对应万卡作业级 $`M = 180\text{ min}`$（3 h）、同步写盘 3 min、恢复 6 min：Daly 最优间隔 30.89 min，Young 一阶近似偏高 6.4%。第三行在 $`\delta/M = 1/3`$ 时 Young 偏高 33.6%。第四行把 BLOOM 的 40 s 存盘与假设的 24 h MTBF（CTL-19 第 5.2 节）代入，最优间隔约 43.4 min（约 25 步）。
 
 ### 5.6 未隔离坏节点的重抽概率（`quarantine`）
 
 $$p_{\text{hit}} = \frac{N}{N+S}, \qquad \mathbb{E}[\text{脱困前白重排次数}] = \frac{p_{\text{hit}}}{1-p_{\text{hit}}} = \frac{N}{S}$$
 
-出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式；对照案例为 Meta OPT-175B（992 张 80GB A100，折合 124 台八卡机[[31]](https://arxiv.org/abs/2205.01068)，早期仅配 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)）。
+出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式。对照案例为 Meta OPT-175B，使用 992 张 80GB A100（折合 124 台八卡机[[31]](https://arxiv.org/abs/2205.01068)），早期仅配 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
 
 适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离门禁。
 
@@ -606,7 +602,7 @@ $ python3 tools/arith.py samplesize 0.001 0.0015
 
 $$a \approx \ln\frac{\beta}{1-\alpha}, \qquad b \approx \ln\frac{1-\beta}{\alpha}$$
 
-出处：Wald 1945[[24]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节），备择假设取错误率翻倍（$`r = 2`$，即 $`\theta = 2/3`$ 对照 $`H_0`$ 的 $`1/2`$）时，每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 $`0.4055`$。
+出处：Wald 1945[[24]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节）。当备择假设取错误率翻倍（$`r = 2`$，即 $`\theta = 2/3`$ 对照 $`H_0`$ 的 $`1/2`$）时，每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 $`0.4055`$。
 
 适用条件：误差保证只对设计时写下的两个点成立，CTL-15 的模拟里真实回归是 1.5 倍时判回滚的概率约 47%；停止时间没有上限，部署时要加截断；离散观测会越界一小段，边界是近似值。
 
@@ -713,10 +709,10 @@ error: utilization must be in [0, 1)
 
 ## 延伸阅读
 
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
-- 📎 [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：偷看、mSPRT 与 Kayenta 计分
-- 📎 [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联与尾延迟算术
-- 📎 [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)：传播时延、BDP 与 ECMP 碰撞
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
+- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：偷看、mSPRT 与 Kayenta 计分
+- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联与尾延迟算术
+- [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)：传播时延、BDP 与 ECMP 碰撞
 
 ## 参考文献
 

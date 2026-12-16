@@ -1,20 +1,16 @@
 # CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞
 
-> **一句话**：自动扩缩、异常摘除、拥塞控制、健康检查都是同一种回路：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。回路出事时部件往往都在按设计工作，坏的是它们之间的配合：信号过时或失真，增益配不上时延，动作比扰动大，或者没有死区和迟滞去吸收噪声。设计或排查一个控制器，先写下五个数：回路总时延、每次动作的幅度、不予理会的偏差范围、开和关的两个门槛、单次动作的上限。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。网络丢包时 web 层的 CPU 反而下降，按 CPU 扩缩的控制器先做了一轮缩容；扩缩规则在压测里一步到位，指标晚一个周期以后副本数却在 10 和 40 之间来回摆；一次 43 秒的网络中断触发了跨区域主库切换，换来 24 小时 11 分钟的服务降级；健康检查从连续 3 次失败才摘除改成 1 次就摘除，在同样的网络抖动下误摘从每小时 1.6 次变成 146 次（示意算例）。
->
-> 使用方式：第 1 章定义回路要素，并把四个现成控制器逐格对照；第 2 章拆时延，给一个可复算的离散时间模型；第 3 章讲增益、限幅和速率限制；第 4 章讲死区和迟滞的宽度怎么按噪声来定；第 5 章读两起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 自动扩缩、异常摘除、拥塞控制与健康检查本质上是同一种反馈回路：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。回路失控时各部件常仍在按设计工作，问题出在信号过时或失真、增益配不上时延、动作缺限幅，或缺少死区与迟滞吸收噪声；设计或排障任何控制器，先核对回路总时延、单次动作幅度、死区宽度、启停双门槛与单次动作上限五个参数。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **每个自动化机制都能拆成同一组要素**：Kubernetes 文档用恒温器解释控制器，设定温度是期望状态，室温是当前状态，恒温器靠开关设备把两者拉近[[1]](https://kubernetes.io/docs/concepts/architecture/controller/)。HPA、Envoy 异常摘除、TCP 拥塞控制都能按传感器、控制器、执行器、时延、死区与迟滞、限幅逐格对上。Jacobson 在 1988 年把拥塞避免拆成两部分：网络发出拥塞信号，端点按有无信号减少或增加负载[[2]](https://doi.org/10.1145/52324.52356)。
-- **时延决定增益的上限**：在离散模型 $`e_{k+1} = e_k - K e_{k-d}`$ 里，没有时延时增益上限是 2，时延 1 拍时是 1，2 拍时是 0.618，4 拍时是 0.347；时延 1 拍以上时大致等于 $`\pi/(2d+1)`$。HPA 扩容链路按最坏情况相加约 115 s（其中调度与拉镜像 30 s、应用启动 45 s 是示意值），HPA 同步周期 15 s 是默认值[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，指标采集周期 15 s 是 metrics-server 官方部署清单里的设置（程序自身的 `--metric-resolution` 默认 60 s）[[3]](https://github.com/kubernetes-sigs/metrics-server)[[24]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/cmd/metrics-server/app/options/options.go)[[25]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/manifests/base/deployment.yaml)，折合约 7.7 个同步周期。
+- **时延决定增益的上限**：在离散模型 $`e_{k+1} = e_k - K e_{k-d}`$ 里，没有时延时增益上限是 2，时延 1 拍时是 1，2 拍时是 0.618，4 拍时是 0.347；时延 1 拍以上时大致等于 $`\pi/(2d+1)`$。HPA 扩容链路按最坏情况相加约 115 s（调度与拉镜像 30 s、应用启动 45 s 为示意值），折合约 7.7 个同步周期。其中 HPA 同步周期 15 s 为默认值[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，指标采集周期 15 s 是 metrics-server 官方部署清单里的设置（程序自身的 `--metric-resolution` 默认 60 s）[[3]](https://github.com/kubernetes-sigs/metrics-server)[[24]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/cmd/metrics-server/app/options/options.go)[[25]](https://github.com/kubernetes-sigs/metrics-server/blob/v0.9.1/manifests/base/deployment.yaml)。
 - **控制器要把在途的动作算进去**：一个比值规则如果用晚一个周期的指标，副本数会按 10、20、40、40、20、10 循环，周期 6 拍即 90 s。HPA 在扩容时把未就绪 Pod 按 0% 用量计算，缩容时取过去 300 s 内的最高建议[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，这两条规则正好补偿了这种时延。
 - **死区和迟滞的宽度按噪声来定**：HPA 默认容忍度 0.1，比值落在 0.9 到 1.1 之间不动作[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。示意噪声下，死区从 0 放到 0.1，噪声触发的动作从每小时 240 次降到 10.9 次。HAProxy 默认连续 3 次失败判死、2 次成功判活、检查间隔 2000 ms[[5]](https://docs.haproxy.org/3.2/configuration.html)，在 10% 的误报率下误摘约每小时 1.6 次，代价是真故障要 6 s 才被摘除。
 - **公开事故里坏的是回路**：Slack 2021-01-04 的网络丢包让线程等待、CPU 下降，自动扩缩先缩容，又在太平洋时间 7:01 到 7:15 之间尝试加 1,200 台服务器，结果把负责装机的 provision-service 压垮[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。GitHub 2018-10-21 一次 43 秒的连接中断让 Orchestrator 把主库切到美国西海岸，服务降级 24 小时 11 分钟[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
 
-本篇是全书的词汇表。四个维度在这里第一次出现：信号与时延对应第 2 章，增益与稳定对应第 2 章的离散模型和第 3 章的增益，执行与爆炸半径对应第 3 章的限幅与速率限制，护栏与回退对应第 3 章的人工开关和第 4 章的死区与迟滞。后续各篇直接使用这里的七个词：传感器、控制器、执行器、时延、增益、死区、迟滞。
+全书围绕四个维度展开：信号与时延对应第 2 章，增益与稳定对应第 2 章的离散模型和第 3 章的增益，执行与爆炸半径对应第 3 章的限幅与速率限制，安全边界与回退对应第 3 章的人工开关和第 4 章的死区与迟滞。后续各篇直接使用这里的七个基本概念：传感器、控制器、执行器、时延、增益、死区、迟滞。
 
 ![五个要素首尾相接，扰动从被控对象进入回路](assets/01-feedback-loop-anatomy/fig-01.svg)
 
@@ -29,7 +25,7 @@
 
 ## 第 1 章 · 回路要素：把一个自动化机制拆成五个部件
 
-排查一次由自动化引起的故障，第一步是把回路画出来：谁在量信号，谁在做决定，谁在动手，动手之后要多久信号才会变。这一章给出定义，后面各篇都沿用。
+排查一次由自动化引起的故障，第一步是把回路画出来：谁在量信号，谁在做决定，谁在动手，动手之后要多久信号才会变。
 
 ### 1.1 五个要素和一个设定值
 
@@ -58,7 +54,7 @@ Kubernetes 文档还写了一句容易被忽略的话：集群在不断变化，
 
 ### 1.3 负反馈与正反馈：传感器失真会改变符号
 
-负反馈的动作方向与偏差相反，偏差越大，纠正越大，系统被拉回设定值。正反馈的动作方向与偏差相同，偏差被放大。Jacobson 1988 年的论文用一阶模型描述拥塞：第 $`i`$ 个区间的平均队长 $`L_i = N + \gamma L_{i-1}`$，$`N`$ 是新到达的流量，$`\gamma`$ 是上一个区间遗留下来的部分（包括诱发的重传）；网络拥塞时 $`\gamma`$ 很大，队长按 $`\gamma^n`$ 指数增长，只有流量源的退让至少和队列增长一样快，系统才能稳定[[2]](https://doi.org/10.1145/52324.52356)。论文的脚注把拥塞崩溃定义为由糟糕的重传定时器引起的正反馈失稳[[2]](https://doi.org/10.1145/52324.52356)。重试作为维持效应的正反馈回路，在 [CTL-03](./03-metastable-failures.md) 展开。
+负反馈的动作方向与偏差相反，偏差越大，纠正越大，系统被拉回设定值。正反馈的动作方向与偏差相同，偏差被放大。Jacobson 1988 年的论文用一阶模型描述拥塞：第 $`i`$ 个区间的平均队长 $`L_i = N + \gamma L_{i-1}`$，其中 $`N`$ 是新到达的流量，$`\gamma`$ 是上一个区间遗留下来的部分（包括诱发的重传）。网络拥塞时 $`\gamma`$ 很大，队长按 $`\gamma^n`$ 指数增长，只有流量源的退让至少和队列增长一样快，系统才能稳定[[2]](https://doi.org/10.1145/52324.52356)。论文的脚注把拥塞崩溃定义为由糟糕的重传定时器引起的正反馈失稳[[2]](https://doi.org/10.1145/52324.52356)。重试作为维持效应的正反馈回路，在 [CTL-03](./03-metastable-failures.md) 展开。
 
 运维里更隐蔽的正反馈来自传感器失真：被控对象越过载，传感器读数反而越好看，负反馈回路的符号就翻了过来。一个公开事故和一个公开资料里的示意案例：
 
@@ -73,8 +69,8 @@ Kubernetes 文档还写了一句容易被忽略的话：集群在不断变化，
 
 表中每一格都对应一条文档里的规则：
 
-- **HPA**：传感器是目标 Pod 的平均资源用量相对请求量的比例；控制器按 $`\lceil \text{当前副本} \times \text{当前值}/\text{目标值} \rceil`$ 算期望副本数，文档的例子是当前 200m、目标 100m 时副本数翻倍；比值与 1.0 的差在容忍度 0.1 以内时跳过；控制循环按 `--horizontal-pod-autoscaler-sync-period` 间歇运行，默认 15 s[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
-- **Envoy 异常摘除**：传感器是对每台上游主机的连续 5xx 计数，默认连续 5 次触发；连续 5xx 这类检测是逐请求内联执行的，成功率这类检测按 `interval`（默认 10 s）周期扫描；执行器把主机标为不健康、移出负载均衡，摘除时长是 `base_ejection_time`（默认 30 s）乘以连续被摘次数，上限 `max_ejection_time`（默认 300 s）；被摘主机占集群的比例默认不超过 10%[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
+- **HPA**：传感器是目标 Pod 的平均资源用量相对请求量的比例。控制器按 $`\lceil \text{当前副本} \times \text{当前值}/\text{目标值} \rceil`$ 算期望副本数，文档的例子是当前 200m、目标 100m 时副本数翻倍。比值与 1.0 的差在容忍度 0.1 以内时跳过；控制循环按 `--horizontal-pod-autoscaler-sync-period` 间歇运行，默认 15 s[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
+- **Envoy 异常摘除**：传感器是对每台上游主机的连续 5xx 计数，默认连续 5 次触发。连续 5xx 这类检测逐请求内联执行，成功率检测则按 `interval`（默认 10 s）周期扫描。执行器把主机标为不健康并移出负载均衡，摘除时长为 `base_ejection_time`（默认 30 s）乘以连续被摘次数，上限 `max_ejection_time`（默认 300 s）；被摘主机占集群的比例默认不超过 10%[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)。
 - **TCP 拥塞控制**：传感器是丢包信号，包括重传定时器超时和 3 个重复 ACK；控制器在拥塞避免阶段大约每个 RTT 把拥塞窗口加 1 个满尺寸报文段，检测到丢包时把慢启动阈值设为 $`\max(\text{FlightSize}/2, 2\cdot\text{SMSS})`$[[14]](https://www.rfc-editor.org/rfc/rfc5681)。Jacobson 的原始实现取乘性减系数 0.5、加性增 1[[2]](https://doi.org/10.1145/52324.52356)。
 - **恒温器**：这一列是类比。Åström 和 Murray 用恒温器说明最简单的开关控制：误差为正时输出最大，为负时输出最小，房间温度会在设定值附近振荡，振荡足够小时这是可以接受的[[8]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/am08-intro_28Sep12.pdf)。
 
@@ -96,7 +92,7 @@ Kubernetes 文档还写了一句容易被忽略的话：集群在不断变化，
 
 图里五段按最坏情况相加：采集 15 s、同步 15 s、调度与拉镜像 30 s、应用启动 45 s、就绪探针 10 s，共 115 s。中间两段是示意值，实际取决于镜像大小和应用启动方式。以 HPA 的同步周期为单位，115 s 约等于 7.7 个周期。也就是说，HPA 在某次同步里做出的扩容决定，要到 7 到 8 次同步以后才会完整地反映在它自己的输入上。
 
-HPA 文档里有两个参数专门处理感知与生效重叠的这段时间：Pod 启动后的 `--horizontal-pod-autoscaler-cpu-initialization-period`（默认 5 分钟）内，CPU 样本只有在 Pod 已就绪、且样本完全落在就绪期间时才计入，用来排除 Java 应用预热这类启动期的高 CPU；`--horizontal-pod-autoscaler-initial-readiness-delay`（默认 30 s）内，未就绪的 Pod 一律视为仍在初始化[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。这两个参数都在修正传感器：启动期的读数不代表稳态负载。
+HPA 文档里有两个参数专门处理感知与生效重叠的这段时间。Pod 启动后的 `--horizontal-pod-autoscaler-cpu-initialization-period`（默认 5 分钟）内，CPU 样本只有在 Pod 已就绪、且样本完全落在就绪期间时才计入，用来排除 Java 应用预热这类启动期的高 CPU。`--horizontal-pod-autoscaler-initial-readiness-delay`（默认 30 s）内，未就绪的 Pod 一律视为仍在初始化[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。这两个参数都在修正传感器：启动期的读数不代表稳态负载。
 
 ### 2.2 一个离散时间小模型：时延吃掉稳定裕度
 
@@ -126,7 +122,7 @@ HPA 的比值公式在没有时延时是一步到位的：需要 20 个副本时
 
 ![指标晚一个周期，比值控制器在 10 到 40 之间来回摆](assets/01-feedback-loop-anatomy/fig-05.svg)
 
-以下为按机制构造的示意，数字为算例。第 1 拍算出 20，没问题；第 2 拍时 20 个副本已经下发，但指标还是 10 个副本承担全部流量时的读数，比值仍是 2，控制器把 20 翻倍成 40；第 3 拍指标反映 20 个副本，比值为 1，保持 40；第 4 拍指标反映 40 个副本，比值 0.5，砍到 20；随后是 10、10、20、40……副本数以 6 拍为周期循环，每个同步周期 15 s，一个循环 90 s。取对数后这个规则正好是 $`d = 1`$、$`K = 1`$ 的离散模型，落在增益上限 1.000 上，所以振荡既不放大也不衰减。
+以下为按机制构造的示意，数字为算例。第 1 拍算出 20，没问题；第 2 拍时 20 个副本已经下发，但指标仍是 10 个副本承担全部流量时的读数，比值还是 2，控制器于是把 20 翻倍成 40。第 3 拍指标反映 20 个副本，比值为 1，保持 40；第 4 拍指标反映 40 个副本，比值 0.5，砍到 20；随后按 10、10、20、40 循环。副本数以 6 拍为周期往复，每个同步周期 15 s，一个循环 90 s。取对数后这个规则正好是 $`d = 1`$、$`K = 1`$ 的离散模型，落在增益上限 1.000 上，所以振荡既不放大也不衰减。
 
 HPA 的算法里有两条规则对付这种情况[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)：
 
@@ -161,7 +157,7 @@ Jacobson 讨论过拥塞窗口该怎么增长[[2]](https://doi.org/10.1145/52324
 限幅给每次动作设一个上界，控制器算出再大的值也不执行超出的部分：
 
 - HPA 的默认扩容策略是每 15 s 最多增加 4 个 Pod 或当前数量的 100%，取较大者；缩容默认每 15 s 最多减少 100%，但先受 300 s 稳定窗口约束[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。从 2 个副本出发，15 s、30 s、45 s、60 s 后最多分别到 6、12、24、48 个。策略里的 `periodSeconds` 是回看窗口，最长 1800 s；`selectPolicy` 设为 `Disabled` 可以完全关闭某个方向的扩缩[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
-- Envoy 的 `max_ejection_percent` 默认 10%，被摘主机达到这个比例后，新判定的异常主机不再被摘除[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。负载均衡层还有一个更粗的护栏：可用主机比例低于 panic 阈值（默认 50%）时，Envoy 不再理会健康状态，在全部主机之间均衡，或者不路由到任何主机，目的是避免主机故障随负载上升在整个集群里级联[[19]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)。Slack 那次事故里，到太平洋时间 9:15 web 层已有足够可用的主机，但负载均衡层的健康检查失败率仍然极高，负载均衡器的 panic 模式让请求分散到所有实例上，加上重试和熔断，服务恢复到降级但可用[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
+- Envoy 的 `max_ejection_percent` 默认 10%，被摘主机达到这个比例后，新判定的异常主机不再被摘除[[13]](https://www.envoyproxy.io/docs/envoy/latest/api-v3/config/cluster/v3/outlier_detection.proto)[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。负载均衡层还有一道更粗的保护机制：可用主机比例低于 panic 阈值（默认 50%）时，Envoy 不再理会健康状态，改为在全部主机之间均衡，或不路由到任何主机，避免主机故障随负载上升在整个集群里级联[[19]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/load_balancing/panic_threshold)。Slack 那次事故里，到太平洋时间 9:15 web 层已有足够可用的主机，但负载均衡层的健康检查失败率仍然极高，负载均衡器的 panic 模式让请求分散到所有实例上，加上重试和熔断，服务恢复到降级但可用[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。
 - TCP 的慢启动阈值有下限 2 个 SMSS[[14]](https://www.rfc-editor.org/rfc/rfc5681)，窗口不会因为连续丢包被压到零。
 
 ![默认扩容策略下，2 个副本 60 秒最多到 48 个](assets/01-feedback-loop-anatomy/fig-06.svg)
@@ -172,7 +168,7 @@ Jacobson 讨论过拥塞窗口该怎么增长[[2]](https://doi.org/10.1145/52324
 
 速率限制约束单位时间里的动作总量，它和限幅的区别在于是否累计。HPA 的策略按回看窗口累计，Envoy 的摘除时长随连续被摘次数线性增长（30 s、60 s、90 s……到第 10 次达到 300 s 上限），主机恢复健康后，乘数在每个 `interval` 检查时减 1，大约 $`300/30 \times 10 = 100`$ s 后回到初始值[[12]](https://www.envoyproxy.io/docs/envoy/latest/intro/arch_overview/upstream/outlier)。这让反复出错的主机被摘得越来越久，偶发出错的主机很快回来。
 
-最后一道护栏是人工开关。Workbook 建议准备一个自动扩缩的熔断开关，让值班工程师知道怎样关掉自动扩缩、怎样手动扩缩，开关要简单、明显、快速、有文档[[11]](https://sre.google/workbook/managing-load/)。Slack 的事故里，自动扩缩缩掉的实例中有工程师正在登录排查，SSH 会话被突然切断，团队随即关掉了缩容，既为了排查，也为了保住服务容量[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。在 Kubernetes 上，对应的动作是把 HPA 的 `behavior.scaleDown.selectPolicy` 设为 `Disabled`[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
+最后一道保护措施是人工开关。Workbook 建议准备一个自动扩缩的熔断开关，让值班工程师知道怎样关掉自动扩缩、怎样手动扩缩，开关要简单、明显、快速、有文档[[11]](https://sre.google/workbook/managing-load/)。Slack 的事故里，自动扩缩缩掉的实例中有工程师正在登录排查，SSH 会话被突然切断，团队随即关掉了缩容，既为了排查，也为了保住服务容量[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。在 Kubernetes 上，对应的动作是把 HPA 的 `behavior.scaleDown.selectPolicy` 设为 `Disabled`[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
 
 ## 第 4 章 · 死区与迟滞：给噪声留出不动作的空间
 
@@ -180,7 +176,7 @@ Jacobson 讨论过拥塞窗口该怎么增长[[2]](https://doi.org/10.1145/52324
 
 ### 4.1 死区：偏差小于多少就不动
 
-HPA 的容忍度就是死区：比值与 1.0 的差在 0.1 以内时不动作[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。目标 CPU 60% 时，观测值在 54% 到 66% 之间都不触发扩缩。死区之外，公式里的向上取整让任何大于 1 的比值至少增加 1 个副本：10 个副本、观测值 70% 时，期望副本数是 $`\lceil 10 \times 70/60 \rceil = 12`$。从 v1.33 起可以按扩容和缩容方向分别设置 `tolerance`，对应特性门控 `HPAConfigurableTolerance` 在 v1.33 为 alpha、v1.35 为 beta 并默认开启、v1.37 GA 并锁定开启（v1.37 起不能再关）；不设时使用集群级默认值 10%，由 `--horizontal-pod-autoscaler-tolerance` 修改，不能通过 Kubernetes API 设置这个默认值[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
+HPA 的容忍度就是死区：比值与 1.0 的差在 0.1 以内时不动作[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。目标 CPU 60% 时，观测值在 54% 到 66% 之间都不触发扩缩。死区之外，公式里的向上取整让任何大于 1 的比值至少增加 1 个副本：10 个副本、观测值 70% 时，期望副本数是 $`\lceil 10 \times 70/60 \rceil = 12`$。从 v1.33 起可以按扩容和缩容方向分别设置 `tolerance`，对应特性门控 `HPAConfigurableTolerance` 在 v1.33 为 alpha、v1.35 为 beta 并默认开启、v1.37 GA 并锁定开启（v1.37 起不能再关）。不设时沿用集群级默认值 10%，只能通过 `--horizontal-pod-autoscaler-tolerance` 修改，无法经由 Kubernetes API 调整[[4]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
 
 死区宽度怎么选，可以用噪声来算。以下为按机制构造的示意，数字为算例：目标 60%，观测值带标准差 3 个百分点的噪声，各次同步之间独立，每 15 s 同步一次，每小时 240 次。
 
@@ -218,15 +214,15 @@ Kubernetes 探针的默认值是不对称的：连续失败 3 次、周期 10 s�
 
 门槛为 1 时，每小时误摘约 146 次，近似公式给出 162 次，差别来自实例被摘期间不再累计误报。门槛 2 时约 16 次，门槛 3（HAProxy 默认）约 1.6 次，门槛 5 时约 0.016 次，平均约 62 小时一次。对应地，一台真正死掉的服务器被摘除所需的时间从 2 s 增加到 4 s、6 s、10 s。每多一次门槛，误摘降一个数量级（因为 $`p = 0.1`$），发现时延只增加一个检查间隔。
 
-这类取舍可以写成一条规则：迟滞的驻留时间要长于常见瞬态的持续时间，短于故障造成显著损失所需的时间。检查间隔、失败门槛、恢复门槛三个数，在系统里通常是三处不同的配置，排查抖动时要一起看。动作越难撤销，驻留时间越要长，第 5.2 节的 GitHub 事故是反例：一个 43 秒的瞬态触发了一个几乎无法回退的动作。
+这类取舍可以写成一条规则：迟滞的驻留时间要长于常见瞬态的持续时间，短于故障造成实质业务损失所需的时间。检查间隔、失败门槛、恢复门槛三个数，在系统里通常是三处不同的配置，排查抖动时要一起看。动作越难撤销，驻留时间越要长，第 5.2 节的 GitHub 事故是反例：一个 43 秒的瞬态触发了一个几乎无法回退的动作。
 
 ## 第 5 章 · 典型故障与公开事故：失真的传感器、过载的执行链路与过快的切换
 
-下面两起公开事故的复盘都没有用控制论的术语，按原文描述机制后，再对照回路要素。第三个案例是 SRE Workbook 用虚构公司构造的示意。
+以下两起公开事故的复盘均未使用控制论术语，先按原文还原经过，再对照回路要素；第三个案例取自 SRE Workbook 的虚构公司示意。
 
 ### 5.1 【公开事故】Slack 2021-01-04：CPU 下降触发缩容，扩容又压垮执行链路（简述）
 
-网络丢包让 web 层线程等待、CPU 利用率下降，按 CPU 扩缩的控制器先缩容；线程利用率随后上升，太平洋时间 7:01 到 7:15 之间系统尝试给 web 层加 1,200 台服务器，负责配置新实例的 provision-service 在同一张退化的网络上撞到 Linux 打开文件数上限和一项 AWS 配额，大量未完成配置的实例把自动扩缩组占到上限[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。按回路要素读，扰动是网络丢包，CPU 这个传感器的读数方向与负载压力相反，执行链路的容量接不住控制器下发的动作；完整经过、时间线与整改项见 [CTL-02](./02-queueing-for-controllers.md) 第 5.1 节。
+网络丢包让 web 层线程等待、CPU 利用率下降，按 CPU 扩缩的控制器先缩容。线程利用率随后上升，太平洋时间 7:01 到 7:15 之间系统尝试给 web 层加 1,200 台服务器；负责配置新实例的 provision-service 在同一张退化的网络上撞到 Linux 打开文件数上限和一项 AWS 配额，大量未完成配置的实例把自动扩缩组占到上限[[6]](https://slack.engineering/slacks-outage-on-january-4th-2021/)。按回路要素读，扰动是网络丢包，CPU 这个传感器的读数方向与负载压力相反，执行链路的容量接不住控制器下发的动作；完整经过、时间线与整改项见 [CTL-02](./02-queueing-for-controllers.md) 第 5.1 节。
 
 ### 5.2 【公开事故】GitHub 2018-10-21：43 秒的分区触发跨区域切主
 
@@ -234,7 +230,7 @@ GitHub 的复盘由 Jason Warner 发布[[7]](https://github.blog/news-insights/c
 
 GitHub 用 Orchestrator 管理 MySQL 集群拓扑和自动故障转移，它基于 Raft 达成共识。网络分区期间，原本在主数据中心活跃的 Orchestrator 按 Raft 进入领导者退选；美国西海岸数据中心与美国东海岸公有云中的 Orchestrator 节点组成了多数派，开始把集群的写入切到西海岸。连接恢复后，应用层立即把写流量导向西海岸的新主库[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。东海岸的数据库里有一小段写入没有复制到西海岸，两边都有对方没有的写入，主库无法安全地切回东海岸。到 23:02，工程师确认大量数据库集群的拓扑处于意外状态。之后的恢复包括从备份恢复、同步两地副本、回到原拓扑、处理积压任务；恢复阶段积压了超过 500 万个 webhook 事件和 8 万个 Pages 构建[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。
 
-对照回路要素：传感器是 Orchestrator 节点之间以及与数据库之间的连通性，扰动是 43 秒的网络分区；控制器按配置正确地做了决定，复盘原文写的是 Orchestrator 的动作符合配置，尽管应用层无法支持这种拓扑变化[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)；执行器是跨区域提升主库，这个动作一旦让新写入落地就难以撤销。复盘没有给出 Orchestrator 的检测阈值和用时，所以无法判断驻留时间设了多长；能确定的是，切主在 43 秒的中断期间就已开始，连接一恢复，应用层立即把写流量导向西海岸的新主库，一个几乎不可逆的动作就此落地。降级时长是扰动时长的约 2,025 倍。
+对照回路要素：传感器是 Orchestrator 节点之间以及与数据库之间的连通性，扰动是 43 秒的网络分区。控制器按配置正确地做了决定，复盘原文指出 Orchestrator 的动作符合配置，尽管应用层无法支持这种拓扑变化[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。执行器是跨区域提升主库，这个动作一旦让新写入落地就难以撤销。复盘没有给出 Orchestrator 的检测阈值和用时，所以无法判断驻留时间设了多长；能确定的是，切主在 43 秒的中断期间就已开始，连接一恢复，应用层立即把写流量导向西海岸的新主库，一个几乎不可逆的动作就此落地。降级时长是扰动时长的约 2,025 倍。
 
 GitHub 的第一条改进项是调整 Orchestrator 配置，禁止跨区域边界提升主库；复盘的说法是区域内的领导者选举通常是安全的，突然引入的跨国时延是这次事故的一个主要促成因素，这是此前没有见过这种规模内部网络分区时的涌现行为[[7]](https://github.blog/news-insights/company-news/oct21-post-incident-analysis/)。这条改进没有改传感器，也没有改阈值，它缩小了执行器的动作范围。用第 4 章的语言说，动作越难撤销，越需要更长的驻留时间或更窄的动作范围；这里选择的是后者。
 
@@ -253,7 +249,7 @@ Workbook 给出的修正是让负载均衡把错误请求计为 120% 的 CPU 利
 以下阈值是起点建议，按服务的基线调整。命令里的名字、命名空间和管理端口都是示例，以实际配置为准。
 
 - [ ] **1. 画回路**：对出问题的自动化写下五个要素和设定值，例如 `kubectl get hpa <name> -o yaml` 读出目标指标、`minReplicas`、`maxReplicas` 和 `behavior`。写不出传感器的完整链路（谁采集、多久一次、窗口多长）时，先补这一段，后面各条都依赖它。
-- [ ] **2. 量感知时延**：`kubectl get --raw "/apis/metrics.k8s.io/v1beta1/namespaces/<ns>/pods" | jq '.items[] | {name: .metadata.name, timestamp, window}'`，资源指标 API 的样本覆盖区间是 `[timestamp-window, timestamp]`。当前时间与 `timestamp` 之差超过 2 个 HPA 同步周期（默认 30 s），按传感器滞后处理，先修采集链路。
+- [ ] **2. 量感知时延**：执行 `kubectl get --raw "/apis/metrics.k8s.io/v1beta1/namespaces/<ns>/pods" | jq '.items[] | {name: .metadata.name, timestamp, window}'`。资源指标 API 的样本覆盖区间是 `[timestamp-window, timestamp]`。当前时间与 `timestamp` 之差超过 2 个 HPA 同步周期（默认 30 s），按传感器滞后处理，先修采集链路。
 - [ ] **3. 算回路总时延**：把采集周期、同步周期、调度与镜像拉取、应用启动、就绪探针 `periodSeconds × successThreshold` 相加，再除以控制周期得到 $`d`$。$`d \ge 2`$ 而控制器每拍纠正全部偏差时，检查它有没有把在途动作（未就绪副本、已下发未生效的配置）算进当前状态。
 - [ ] **4. 看动作历史**：`kubectl describe hpa <name>` 的事件，或 PromQL `changes(kube_horizontalpodautoscaler_status_desired_replicas{namespace="<ns>",horizontalpodautoscaler="<name>"}[1h])`。一小时内变化超过 8 次、且方向交替，按振荡处理：先延长稳定窗口或收窄速率策略，再查时延和增益。
 - [ ] **5. 核对传感器方向**：把扩缩所用的指标与一个饱和度指标（线程池占用、在途请求数、排队时延）画在同一张图上。前者下降而后者上升，说明传感器读数与负载压力反向，立即冻结缩容（第 8 条），再换信号或增加信号。
@@ -267,16 +263,16 @@ Workbook 给出的修正是让负载均衡把错误请求计为 120% 的 CPU 利
 
 ## 延伸阅读
 
-- 📎 [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：传感器该量什么，排队时延为什么比 CPU 利用率更早反映过载。
-- 📎 [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路的完整模型，迟滞在故障态里的样子。
-- 📎 [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：本篇离散模型的展开，以及多个控制器耦合时怎么分离时间尺度。
-- 📎 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：Envoy 异常摘除和 panic 阈值的动态行为。
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA 时延链路的完整构成和节点扩缩时延。
-- 📎 [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：限幅和速率护栏在自动化爆炸半径上的应用。
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式与控制循环的思想，本篇讲回路要素与时延增益。
-- 📎 [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：容量目标与压测方法，死区与限幅依赖这里的余量。
-- 📎 [NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](https://zyaochen.github.io/sre-network/03-tcp-congestion/)：TCP 拥塞控制的协议细节。
-- 📎 [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：聚合窗口与规则评估延迟，即传感器一侧的时延。
+- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：传感器该量什么，排队时延为什么比 CPU 利用率更早反映过载。
+- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路的完整模型，迟滞在故障态里的样子。
+- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：本篇离散模型的展开，以及多个控制器耦合时怎么分离时间尺度。
+- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：Envoy 异常摘除和 panic 阈值的动态行为。
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA 时延链路的完整构成和节点扩缩时延。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：限幅和速率限制在自动化爆炸半径上的应用。
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式与控制循环的思想，本篇讲回路要素与时延增益。
+- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：容量目标与压测方法，死区与限幅依赖这里的余量。
+- [NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](https://zyaochen.github.io/sre-network/03-tcp-congestion/)：TCP 拥塞控制的协议细节。
+- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：聚合窗口与规则评估延迟，即传感器一侧的时延。
 
 ## 参考文献
 

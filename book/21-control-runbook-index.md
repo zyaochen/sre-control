@@ -1,19 +1,15 @@
 # CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库
 
-> **一句话**：这一卷把 20 篇正文收成两样东西：一张 238 项检查的清单总表，按阶段、维度和使用时机重排，并摘出每份清单第一条能直接敲的命令；一个 51 起公开案例（50 起公开事故与 1 则厂商公告）加 22 个示意场景的案例库，按失效模式归类，标明回路坏在哪一段。最后归纳六种共同放大器和把事故改成演练题的步骤。
->
-> 🎯 **这篇文档解决什么问题**：值班时有四个反直觉现象。20 份正文清单里有 8 份的第 1 条是判断动作或要读的计数器，第一条完整命令在后续条目；触发往往只有几十秒到几分钟，影响却按小时计，GitHub 2018 年 43 秒的断连换来 24 小时 11 分钟的降级；修复动作要经过出故障的对象，OpenAI 2024 年删除肇事服务要访问已被它压垮的 API Server；恢复比故障更危险，Spotify 2026 年恢复时登录流量是事故前的 200 倍。
->
-> 使用方式：第 1 章用脚本数清全书清单并按维度和时机索引；第 2 章是每份清单的第一条命令与判据；第 3–5 章是案例库；第 6 章是共同放大器与演练题。值班与评审时直接翻到第 7 章。文中公开资料核对于 2026 年 12 月。
+> 本卷收拢前 20 篇正文的 238 项排查清单与 51 起公开案例（50 起公开事故与 1 则厂商公告）及 22 个示意场景，按阶段、控制维度和使用时机建立索引，并摘出每份清单第一条可直接执行的命令。文末归结六种共同放大器，以及把公开事故改写成可验证演练题的五个步骤。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **20 份正文清单共 238 项**：控制论底座、伸缩与编排、变更控制、算力与流量护栏各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 262 项。
 - **维持效应把短触发拖成长故障**：DynamoDB 2015 年一次短暂网络中断后，重试让元数据服务停在高负载，恢复用了 4 小时 51 分钟[[1]](https://aws.amazon.com/message/5467D2/)；Cloudflare 2020 年交换机 6 分钟后自愈，自动切主却让 API 与控制台受影响 6 小时 33 分钟[[2]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。
 - **全局一次性推送让故障没有阶段可停**：Cloudflare 2025-12-05 的熔断开关 1 分钟传遍全网[[3]](https://blog.cloudflare.com/5-december-2025-outage/)；Google Cloud 2025-06-12 一条策略几秒复制到全球[[4]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；CrowdStrike 2024-07-19 的内容更新推了 78 分钟[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。
 - **恢复期是第二个事故窗口**：Facebook 2021-10-04 担心流量激增和功耗反转，没有一次打开全部服务[[6]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；Azure Front Door 2025-10-29 先手工放少数站点，1 小时 50 分钟后才交回自动调度[[7]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
 
-本篇在四个维度上的位置：第 1 章按维度给清单归类；第 3–5 章的失效环节里，传感器失真属于信号与时延，正反馈与互锁属于增益与稳定，推送范围属于执行与爆炸半径，退路缺失与恢复放量属于护栏与回退；第 6 章的放大器是这些维度的交叉点。
+本篇在四个维度上的位置：第 1 章按维度给清单归类；第 3–5 章的失效环节里，传感器失真属于信号与时延，正反馈与互锁属于增益与稳定，推送范围属于执行与爆炸半径，退路缺失与恢复放量属于护栏与回退；第 6 章的放大器是这些维度的交叉点。文中公开资料核对于 2026 年 12 月。
 
 ![正文 20 份清单共 238 项，五个阶段各约 48 项](assets/21-control-runbook-index/fig-01.svg)
 
@@ -71,7 +67,7 @@ EOF
 
 ### 1.2 按四个维度归类
 
-每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，其余 4 份按主线归入——[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 核对的预测输入和判定样本属于信号是否可信，[CTL-18](./18-gpu-power-thermal-throttling.md) 聚焦单卡降频在同步屏障下的爆炸半径，[CTL-19](./19-training-job-control.md) 聚焦检查点回退、坏机隔离与重启预算护栏。
+每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，其余 4 份按主线归入。[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 核对的预测输入和判定样本属于信号是否可信，[CTL-18](./18-gpu-power-thermal-throttling.md) 聚焦单卡降频在同步屏障下的爆炸半径，[CTL-19](./19-training-job-control.md) 聚焦检查点回退、坏机隔离与重启预算限制。
 
 ![四个维度里信号与时延的清单最多，6 份 72 项](assets/21-control-runbook-index/fig-02.svg)
 
@@ -241,7 +237,7 @@ UTC 04:09 推送快速响应内容，05:27 撤回，这 78 分钟里推送一直
 
 ### 4.5 【公开事故】Cloudflare 2025-12-05：熔断开关第一次作用在 execute 规则上
 
-熔断开关走全局配置系统，1 分钟传遍全网；规则被跳过后，Lua 代码读取不存在的 execute 对象，使用旧代理与托管规则集的客户请求全部返回 500，约占全部 HTTP 流量的 28%，影响约 25 分钟[[3]](https://blog.cloudflare.com/5-december-2025-outage/)。失效环节：护栏自身有一条从未执行过的代码路径（[CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节）。
+熔断开关走全局配置系统，1 分钟传遍全网；规则被跳过后，Lua 代码读取不存在的 execute 对象，使用旧代理与托管规则集的客户请求全部返回 500，约占全部 HTTP 流量的 28%，影响约 25 分钟[[3]](https://blog.cloudflare.com/5-december-2025-outage/)。失效环节：止损开关自身有一条从未执行过的代码路径（[CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节）。
 
 ### 4.6 【公开事故】LaunchDarkly 2026-07-10：一部分 SDK 停止重连
 
@@ -315,7 +311,7 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.11 【公开事故】Google 退役自动化（SRE 书第 7 章，未注明日期）：空集被读成全部
 
-重跑的退役流程算出待擦除集合为空，空集被当成特殊值解释为全部，几分钟内几乎全部 CDN 机器被擦盘，重装用了将近两天[[41]](https://sre.google/sre-book/automation-at-google/)。失效环节：输入校验与执行速率都没有护栏（[CTL-12](./12-reconcile-automation-blast-radius.md) 第 5.2 节）。
+重跑的退役流程算出待擦除集合为空，空集被当成特殊值解释为全部，几分钟内几乎全部 CDN 机器被擦盘，重装用了将近两天[[41]](https://sre.google/sre-book/automation-at-google/)。失效环节：输入校验与执行速率都没有保护边界（[CTL-12](./12-reconcile-automation-blast-radius.md) 第 5.2 节）。
 
 ### 5.12 【公开事故】Google Cloud GCVE（2024 年 5 月披露）：留空参数变成一年后的删除
 
@@ -327,7 +323,7 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.14 【公开事故】Wikimedia Dell R320（2016–2018，公开工单）：平台降功耗请求卡住
 
-多台 R320 出现 `acpi_pad` 内核线程占满 CPU，在 16 台上批量卸载模块并在其中 15 台成功列入黑名单后仍复发，将仍在用机器的 BIOS（多为 1.2.4、`heze` 为 1.3.5）升至 2.4.2 后工单关闭[[44]](https://phabricator.wikimedia.org/T162850)（升级后未再见告警见 CTL-17 第 5.2 节所引监控说明页）。失效环节：执行器卡在动作状态，输出看不见（[CTL-17](./17-power-capping-control.md) 第 5.2 节）。
+多台 R320 出现 `acpi_pad` 内核线程占满 CPU，在 16 台上批量卸载模块并在其中 15 台成功列入黑名单后仍复发，将仍在用机器的 BIOS（多为 1.2.4、`heze` 为 1.3.5）升至 2.4.2 后工单关闭[[44]](https://phabricator.wikimedia.org/T162850)，升级后未再见告警见 CTL-17 第 5.2 节所引监控说明页。失效环节：执行器卡在动作状态，输出看不见（[CTL-17](./17-power-capping-control.md) 第 5.2 节）。
 
 ### 5.15 【公开事故】Facebook 2021-10-04：所有站点同时撤路由
 
@@ -355,11 +351,11 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.21 【公开事故】Meta OPT-175B 2021–2022：坏机未硬隔离叠加小缓冲池反复抽回原坏机
 
-992 张 A100 早期仅配 4 台缓冲主机，换机常再次拿回同一台坏机器（CTL-19 按 124+4 池均匀重抽模型估算命中率为 `124/128 = 96.88%`，原日志未给出该数），12 月 6 日 5 台同坏击穿缓冲，12 月 21 日扩池时又误删整个集群[[49]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[50]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)[[51]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)。失效环节：重排前未隔离坏节点，人工扩池缺爆炸半径护栏（[CTL-19](./19-training-job-control.md) 第 5.1 节）。
+992 张 A100 早期仅配 4 台缓冲主机，换机常再次拿回同一台坏机器；CTL-19 按 124+4 池均匀重抽模型估算命中率为 `124/128 = 96.88%`（原日志未给出该数）。12 月 6 日 5 台同坏超出缓冲池容量，12 月 21 日扩池时又误删整个集群[[49]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[50]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)[[51]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/final_update.md)。失效环节：重排前未隔离坏节点，人工扩池缺爆炸半径限制（[CTL-19](./19-training-job-control.md) 第 5.1 节）。
 
 ### 5.22 【公开事故】BigScience BLOOM-176B 2022-03/04/05：存盘前两步崩溃丢 7.3 h 与评估死锁空转
 
-2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作（CTL-19 推算 40 s 存盘对应的 Daly 最优间隔远短于 7.29 h）；04-30 评估死锁致 384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时、查因与回滚累计损失约 18 小时，05-18 复发后定位为验证集 `DataLoader` 锁竞态[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
+2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作，CTL-19 推算 40 s 存盘对应的 Daly 最优间隔远短于 7.29 h。04-30 评估死锁致 384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时、查因与回滚累计损失约 18 小时，05-18 复发后定位为验证集 `DataLoader` 锁竞态[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
 
 ### 5.23 【公开事故】Meta AI 研究集群（HPCA 2025 披露）：1,024 卡作业循环重排 35 次触发 548 次抢占
 
@@ -396,7 +392,7 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ## 第 6 章 · 六种共同放大器，以及把公开事故改成演练题
 
-51 起公开案例里把小扰动放大的是下面六种结构，同一起案例常带两三种。
+51 起公开案例里把小扰动放大的是以下六种结构，同一起案例常带两三种。
 
 ### 6.1 六种放大器
 
@@ -415,11 +411,11 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 复盘给出机制和时间线，缺的是本团队的参数。改题分五步，每步落到一条清单条目上：
 
-1. 选一起事故，写出回路四段（传感器、控制器、执行器、护栏）和坏掉的那一段，例如第 5.16 节坏在传感器翻转。
+1. 选一起事故，写出回路四段（传感器、控制器、执行器、保护边界）和坏掉的那一段，例如第 5.16 节坏在传感器翻转。
 2. 把坏掉的一段改成可注入的扰动，例如让一个目标的健康检查一半时间失败。
 3. 写出可证伪的预期和中止条件，判据取自清单，例如 [CTL-20](./20-global-traffic-shift-control.md) 第 7 条：同一目标 10 分钟内状态变化超过 3 次，按传感器失真处理。
 4. 在最小范围注入，按清单处置，记下检测、叫停、恢复三个时延。
-5. 把预期与实测的差距落成清单条目或护栏改动，例如记下 CTL-20 第 12 条的四个数。
+5. 把预期与实测的差距落成清单条目或保护边界改动，例如记下 CTL-20 第 12 条的四个数。
 
 第 3 步的预期可以先用 `tools/arith.py` 算。以第 5.16 节为题，取 CTL-20 第 5.4 节的示意参数：检查间隔 10 s，连续 3 次失败切走、3 次成功切回，健康检查一半时间失败。
 
@@ -452,14 +448,14 @@ python3 tools/arith.py flaps 0.5 3 6 10
 - [ ] **9. 熔断开关按对象类型留演练记录**：按 CTL-16 第 6 条，确认要作用的对象类型最近 90 天内被按下过。判据：没有记录，改用范围更窄、走过的方式，按下后 1 分钟内盯住 5xx。
 - [ ] **10. 清单命令本地化**：替换团队清单里的占位符后跑 `grep -nE '<(name|ns|pod|id|bmc)>' runbooks/*.md`。判据：0 命中，值班时能直接粘贴。
 - [ ] **11. 每季度从第 3–5 章抽一题演练**：按第 6.2 节五步做，记录检测、叫停、恢复三个时延。判据：实测超过清单判据（例如每小时翻转超过 6 次）就开整改项。
-- [ ] **12. 新事故按本书的卡片格式归档**：标签、日期、时长、机制、失效环节、对应条目。判据：每起至少落到一条清单条目或护栏改动，不改的写明理由。
+- [ ] **12. 新事故按本书的卡片格式归档**：标签、日期、时长、机制、失效环节、对应条目。判据：每起至少落到一条清单条目或保护边界改动，不改的写明理由。
 
 ## 延伸阅读
 
-- 📎 [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)：第 6.2 节与第 7 章用到的 `tools/arith.py` 子命令。
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：标注失效环节时用的回路要素。
-- 📎 [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：方法论一侧的清单与事故库。
-- 📎 [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：演练题怎样组织成 game day。
+- [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)：第 6.2 节与第 7 章用到的 `tools/arith.py` 子命令。
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：标注失效环节时用的回路要素。
+- [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：方法论一侧的清单与事故库。
+- [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：演练题怎样组织成 game day。
 
 ## 参考文献
 

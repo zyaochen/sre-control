@@ -1,12 +1,8 @@
 # CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障
 
-> **一句话**：功能开关是装在每个进程里的一个小控制器：开关服务给出设定，SDK 缓存决定它看到的设定有多旧，评估函数用规则、上下文和哈希算出取值，开关点切换代码路径。它坏的方式和别的控制器一样：各副本算出的值不一致，失联时停在一个没人检查过的默认值上，熔断开关自己的那段代码从没走过，过期开关留下随时可能被重新激活的旧路径。
->
-> 🎯 **这篇文档解决什么问题**：线上有四个反直觉现象。两个服务的开关都设在 10%，却有 18% 的用户在两边看到不同的结果；开关服务故障的两个半小时里，有本地缓存的进程照常运行，恢复以后才发现一部分进程再也收不到开关更新，直到被重启；按下一个用过多次、有标准流程的熔断开关，带来了一次约 25 分钟、影响约 28% HTTP 流量的故障；一段停用 9 年的旧功能，因为新代码复用了它的标志位而重新运行。
->
-> 使用方式：第 1 章把开关拆成回路，讲四类开关、评估位置和翻转时延；第 2 章算评估一致性；第 3 章讲默认值、本地缓存和开关服务不可用时进程停在哪里；第 4 章讲熔断开关的独立路径、开关依赖和过期开关清理；第 5 章读两起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月。
+> 功能开关是嵌在每个进程里的微型控制器：开关服务下发设定，SDK 缓存决定设定有多旧，评估函数结合规则、上下文与哈希算出分支取值。它的常见失效与一般控制器同源：各副本评估不一致、失联时退回未校验的代码默认值、熔断开关自身分支从未走过，以及过期开关留下随时可能被重新激活的旧路径。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **按轮询的默认间隔，一次翻转要约 15 到 60 秒才到达全部副本**：Facebook 的配置系统从提交到几十万台服务器的基线时延约 14.5 s，由提交 5 s、拉取 5 s、分发 4.5 s 组成[[1]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)；Unleash 后端 SDK 默认每 15 s 刷新一次，前端 SDK 是 15 s 到 60 s[[2]](https://docs.getunleash.io/reference/sdks)。这段时间里，同一个开关在机群上同时有新旧两个值。
 - **评估一致性由哈希输入决定**：LaunchDarkly 用旗标键、盐和上下文属性拼接后的 SHA1 分桶，权重以 100,000 为满[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)；Unleash 用 MurmurHash 把 groupId 与用户字段映射到 0 到 100[[4]](https://docs.getunleash.io/reference/stickiness)；flagd 用 murmur3[[5]](https://flagd.dev/reference/custom-operations/fractional-operation/)。两个服务各自用不同的哈希或分桶键做 10% 灰度，18.0% 的用户两边看到的值不同；调用链上有 5 个这样的服务，比例是 41.0%。
@@ -14,7 +10,7 @@
 - **熔断开关最危险的是它自己那段代码**：Cloudflare 2025-12-05 的熔断开关有标准操作流程、用过多次，那天第一次作用在动作为 `execute` 的规则上，一段存在多年的 Lua 代码访问空值，约 28% 的 HTTP 流量返回 500，持续约 25 分钟[[7]](https://blog.cloudflare.com/5-december-2025-outage/)。AWS 的经验是很少触发的退路会带着潜伏缺陷，几个月甚至几年后才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 - **过期开关是有持有成本的库存**：Uber 的 Piranha 在 2017-12 到 2019-05 间为 1,381 个过期开关生成清理改动，占全部开关的 17%，其中 65% 未经修改直接合入[[9]](https://doi.org/10.1145/3377813.3381350)。每周新增 20 个开关、平均活 180 天，按利特尔定律线上同时有 514 个。Knight Capital 2012 年的新代码复用了一个旧功能的标志位，那个旧功能 2003 年就停用了[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。
 
-本篇在全书四个维度里的位置：护栏与回退是主线，默认值、最后已知值和熔断开关都是控制器失灵时的停靠点；信号与时延对应 SDK 缓存的年龄和翻转的传播时延；执行与爆炸半径对应灰度比例和分桶方式，它决定一次翻转影响哪些用户、影响是否一致；增益与稳定出现在开关服务恢复后的重连惊群上。配置的推送通道和最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，二进制的渐进发布见 [CTL-14](./14-progressive-delivery-controllers.md)，实验组与对照组的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，自动熔断器见 [CTL-08](./08-circuit-breaker-outlier.md)。功能开关的基本用法和「部署与发布分离」的方法论在 SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/) 第 7 章，本篇不重讲。
+本篇在全书四个维度中以安全边界与回退为主线，默认值、最后已知值和熔断开关都是控制器失灵时的停靠点；信号与时延对应 SDK 缓存的年龄和翻转的传播时延；执行与爆炸半径对应灰度比例和分桶方式，决定一次翻转影响哪些用户及影响是否一致；增益与稳定出现在开关服务恢复后的重连惊群上。配置的推送通道和最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，二进制渐进发布见 [CTL-14](./14-progressive-delivery-controllers.md)，实验组与对照组的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，自动熔断器见 [CTL-08](./08-circuit-breaker-outlier.md)。功能开关的基本用法和「部署与发布分离」方法论在 SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/) 第 7 章，本篇不重讲。文中公开资料核对于 2026 年 12 月。
 
 ![开关是每个进程里的控制器，缓存决定它看到多旧的设定](assets/16-feature-flags-kill-switch/fig-01.svg)
 
@@ -29,7 +25,7 @@
 
 ## 第 1 章 · 开关是一个控制器：四类开关、评估位置与翻转时延
 
-开关看上去只是一个 `if`，它的行为却由一条回路决定：谁来翻、翻到哪里、多久生效、失联时取什么值。这一章先把这条回路的要素和参数定下来。
+开关看上去只是一个 `if`，实际行为却由一条控制回路决定：谁来翻、翻到哪里、多久生效、失联时取什么值，需要把回路要素和关键参数逐项定清楚。
 
 ### 1.1 四类开关的寿命和动态性不同
 
@@ -65,9 +61,9 @@ Unleash 把熔断开关从运维开关里单列，并给每种类型一个预期
 
 ### 1.3 评估放在哪里：服务端 SDK、客户端 SDK 与远程评估
 
-OpenFeature 把 SDK 分成两种范式[[15]](https://openfeature.dev/specification/glossary)。动态上下文范式用于服务端：应用启动时带一份静态上下文（地域、服务名、主机名），每个请求再提供用户、会话这类动态上下文，评估逐请求进行。静态上下文范式用于客户端：初始化时为一个用户批量取回已评估的结果并缓存，之后的评估直接查缓存；用户登录等上下文变化会让缓存失效，通常要再发一次网络请求重新评估。
+OpenFeature 把 SDK 分成两种模式[[15]](https://openfeature.dev/specification/glossary)。动态上下文模式用于服务端：应用启动时带一份静态上下文（地域、服务名、主机名），每个请求再提供用户、会话这类动态上下文，评估逐请求进行。静态上下文模式用于客户端：初始化时为一个用户批量取回已评估的结果并缓存，之后的评估直接查缓存；用户登录等上下文变化会让缓存失效，通常要再发一次网络请求重新评估。
 
-两种范式背后是规则放在哪里。LaunchDarkly 的服务端 SDK 初始化时拿到该 SDK 密钥对应的完整规则集，通过一条持久连接持续更新，评估在进程内执行，可以看成以评估上下文和规则集为输入的纯函数；客户端 SDK 出于安全考虑不能下载完整规则集，因为规则里可能有用户标识等敏感信息，评估由 LaunchDarkly 的服务完成，结果经流式或轮询连接下发[[16]](https://launchdarkly.com/docs/sdk/concepts/client-side-server-side)。Unleash 的分工相同：后端 SDK 把全部旗标数据缓存在内存里本地评估，代价是配置变更传到应用有几秒的延迟，可以调；前端 SDK 只取回针对某个上下文已评估好的结果，评估发生在 Unleash Edge 或服务端[[17]](https://docs.getunleash.io/understanding-unleash/unleash-overview)。flagd 则把两种部署方式明确分开：远程调用方式由应用通过 HTTP 或 gRPC 向 flagd 请求评估，客户端最简单；进程内方式把评估引擎嵌进应用，通过同步协议拿规则，每次评估没有 I/O[[18]](https://flagd.dev/architecture/)。
+两种模式背后是规则放在哪里。LaunchDarkly 的服务端 SDK 初始化时拿到该 SDK 密钥对应的完整规则集，通过一条持久连接持续更新，评估在进程内执行，可以看成以评估上下文和规则集为输入的纯函数。客户端 SDK 出于安全考虑不能下载完整规则集（规则里可能有用户标识等敏感信息），评估由 LaunchDarkly 的服务完成，结果经流式或轮询连接下发[[16]](https://launchdarkly.com/docs/sdk/concepts/client-side-server-side)。Unleash 的分工相同：后端 SDK 把全部旗标数据缓存在内存里本地评估，代价是配置变更传到应用有几秒的延迟；前端 SDK 只取回针对某个上下文已评估好的结果，评估发生在 Unleash Edge 或服务端[[17]](https://docs.getunleash.io/understanding-unleash/unleash-overview)。flagd 则把两种部署方式明确分开：远程调用方式由应用通过 HTTP 或 gRPC 向 flagd 请求评估，客户端最简单；进程内方式把评估引擎嵌进应用，通过同步协议拿规则，每次评估没有 I/O[[18]](https://flagd.dev/architecture/)。
 
 | 评估位置 | 每次评估的依赖 | 规则暴露在哪 | 失联时 |
 |---|---|---|---|
@@ -75,7 +71,7 @@ OpenFeature 把 SDK 分成两种范式[[15]](https://openfeature.dev/specificati
 | 远程调用 | 一次网络调用 | 只在评估服务 | 每次评估都可能失败，落到默认值 |
 | 客户端缓存结果 | 无，查本地结果 | 只在开关服务 | 继续用最后已知结果，上下文变化后无法重算 |
 
-进程内评估把开关服务移出了请求的关键路径，代价是评估逻辑要在每个进程里重复执行。Facebook 的 Gatekeeper 是一个规模上的参照：每个产品功能的门控逻辑是一组以「约束」为谓词的 if-then-else，满足条件后再按用户抽样决定是否放行，约束有几百种，组合出几万个 Gatekeeper 项目；全站的检查量达到每秒几十亿次，消耗了前端集群（几十万台服务器）总 CPU 中相当大的比例；2014 年创建或更新的 Gatekeeper 项目有几万个[[1]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。评估代价随开关数量和请求量线性增长，这也是清理过期开关的一个理由。
+进程内评估把开关服务移出了请求的关键路径，代价是评估逻辑要在每个进程里重复执行。Facebook 的 Gatekeeper 是一个规模上的参照：每个产品功能的门控逻辑是一组以「约束」为谓词的 if-then-else，满足条件后再按用户抽样决定是否放行，约束有几百种，组合出几万个 Gatekeeper 项目。全站的检查量达到每秒几十亿次，消耗了前端集群（几十万台服务器）总 CPU 中相当大的比例，2014 年创建或更新的 Gatekeeper 项目就有几万个[[1]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。评估代价随开关数量和请求量线性增长，这也是清理过期开关的一个理由。
 
 ### 1.4 一次翻转多久生效
 
@@ -97,7 +93,7 @@ Facebook 的 Configerator 论文把提交之后的时延拆成三段：提交到
 
 - **LaunchDarkly**：把旗标键、旗标的盐和上下文属性值用句点拼接，取 SHA1 的前 15 个十六进制字符转成整数，再除以 `0xFFFFFFFFFFFFFFF`，得到 0 到 1 之间的桶值；各变体的权重是 0 到 100,000 的整数，桶值落在累加权重除以 100,000 的哪一段，就取哪个变体[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。权重的最小单位是 0.001%。
 - **Unleash**：用 MurmurHash 把上下文字段和策略的 groupId 一起映射到 0 到 100 之间的数，小于等于灰度百分比的用户看到功能。默认 groupId 就是旗标名，所以每个旗标的分布相互独立，同一用户可能在一个旗标的灰度里、在另一个旗标的灰度外；给多个旗标设同一个 groupId 可以让它们的灰度对齐，改 groupId 会让全部用户重新分配。分桶字段默认取 `userId`，没有就取 `sessionId`，两者都没有时返回随机数，不保证粘性[[4]](https://docs.getunleash.io/reference/stickiness)。
-- **flagd**：用 murmur3 对「分桶值」做哈希，用纯整数算法按权重分配，权重总和上限是 `math.MaxInt32`（2,147,483,647）；分桶值默认是 `[flagKey, targetingKey]`，改旗标名或者在默认值和显式表达式之间切换都会重新分配用户；文档特别提示 v0.18.0 改了哈希方案，升级时要让 flagd 和全部 provider 一起升级，否则变体分配会不一致[[5]](https://flagd.dev/reference/custom-operations/fractional-operation/)。
+- **flagd**：用 murmur3 对「分桶值」做哈希，用纯整数算法按权重分配，权重总和上限是 `math.MaxInt32`（2,147,483,647）。分桶值默认是 `[flagKey, targetingKey]`，改旗标名或者在默认值和显式表达式之间切换都会重新分配用户。文档特别提示 v0.18.0 改了哈希方案，升级时要让 flagd 和全部 provider 一起升级，否则变体分配会不一致[[5]](https://flagd.dev/reference/custom-operations/fractional-operation/)。
 
 Unleash 文档还写明了同一个分桶函数下的单调性：调高百分比时原来的用户仍在灰度里，只新增用户；调低时只移出数字高于新百分比的用户；从 25% 降到 0% 再回到 25%，回来的是同一批用户，前提是 groupId 和上下文不变[[4]](https://docs.getunleash.io/reference/stickiness)。这条性质让回退和再放量可以预测。Google 的功能开关框架用的是同一思路的最简形式：在前端服务器上按 cookie 哈希取模的范围决定谁看到新的界面[[13]](https://sre.google/sre-book/reliable-product-launches/)。
 
@@ -146,7 +142,7 @@ $`k = 2`$ 时是 33.3%，$`k = 3`$ 时 50.0%，$`k = 5`$ 时 66.7%，$`k = 10`$ 
 
 ### 3.1 规范规定：失败时返回默认值
 
-OpenFeature 规范对评估调用的要求很直接（第 1.4.10 条）：客户端上的方法不抛异常、不异常终止，评估调用在异常执行时一律返回默认值；默认值是每次评估的必填参数，与旗标键一起由调用方传入；provider 返回的值类型不符，也按异常处理，返回默认值[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。规范给 provider 定义了状态 `NOT_READY`、`READY`、`STALE`、`ERROR`、`FATAL`，客户端范式还有 `RECONCILING`[[6]](https://openfeature.dev/specification/sections/flag-evaluation)；provider 缓存了规则或已评估的结果、而这些状态不能再视为最新时，可以发出 `PROVIDER_STALE` 事件[[21]](https://openfeature.dev/specification/sections/events)。规范还提到一个常见的噪声来源：应用先于旗标在管理系统里定义就部署上线，日志会被 `FLAG_NOT_FOUND` 和相关的调用栈淹没[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。
+OpenFeature 规范对评估调用的要求很直接（第 1.4.10 条）：客户端上的方法不抛异常、不异常终止，评估调用在异常执行时一律返回默认值。默认值是每次评估的必填参数，与旗标键一起由调用方传入；provider 返回的值类型不符也按异常处理，返回默认值[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。规范给 provider 定义了状态 `NOT_READY`、`READY`、`STALE`、`ERROR`、`FATAL`，客户端模式还有 `RECONCILING`[[6]](https://openfeature.dev/specification/sections/flag-evaluation)；provider 缓存了规则或已评估的结果、而这些状态不能再视为最新时，可以发出 `PROVIDER_STALE` 事件[[21]](https://openfeature.dev/specification/sections/events)。规范还提到一个常见的噪声来源：应用先于旗标在管理系统里定义就部署上线，日志会被 `FLAG_NOT_FOUND` 和相关的调用栈淹没[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。
 
 LaunchDarkly 的服务端评估算法在开头做几项预备检查，其中 SDK 离线、找不到旗标定义、上下文没有合法的键这三项，任何一项不满足都返回调用方给的兜底值，原因记为 `ERROR` 并带上错误码[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。
 
@@ -176,7 +172,7 @@ $`D`$ 取 LaunchDarkly 2026-07-10 状态页给出的受影响窗口 151 分钟�
 
 选默认值有几条可操作的规则：
 
-1. **默认值等于「安全的旧行为」**。Hodgson 建议的约定是开关关闭时启用现有或旧的行为，打开时启用新行为，测试矩阵也建立在这个约定上[[11]](https://martinfowler.com/articles/feature-toggles.html)。Google Cloud 2025-06-12 事故后的整改是关键二进制的所有变更都要有功能开关保护，并且默认关闭[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。
+1. **默认值等于「安全的旧行为」**。Hodgson 建议的约定是开关关闭时启用现有或旧的行为，打开时启用新行为，测试组合也建立在这个约定上[[11]](https://martinfowler.com/articles/feature-toggles.html)。Google Cloud 2025-06-12 事故后的整改是关键二进制的所有变更都要有功能开关保护，并且默认关闭[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。
 2. **熔断开关的默认值取「功能照常」，再给已按下的状态加持久化**。熔断开关平时处于未按下的状态，默认值取未按下，开关服务失联时功能照常，这是平时的正常状态。问题出在开关已经按下、开关服务又失联的时候：热进程记得「已按下」，新进程回到默认值「未按下」，被关掉的功能在新实例上重新打开，而这往往发生在事故处理中。第 4.1 节的本地覆盖路径就是为这种情况准备的。
 3. **权限类开关失败时拒绝**。按付费等级、角色开放功能的开关，失败放行就是越权。Cloudflare 在 Code Orange 整改里逐个复审了各产品的失败方式：能用最后已知良好配置就用（fail stale），不能就根据降级服务和拒绝服务哪个更好，选择 fail open 或 fail close[[25]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。
 4. **代码默认值和平台上的「关闭值」保持一致**。LaunchDarkly 区分两个值：旗标的定向被关闭或前置条件不满足时返回旗标配置里的关闭变体，SDK 离线或找不到旗标时返回代码里的兜底值[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。两者不一致时，「平台上关掉旗标」和「平台不可达」会让同一段代码走两条路。这类不一致可以在 CI 里对照开关平台导出的配置做静态检查。
@@ -185,7 +181,7 @@ $`D`$ 取 LaunchDarkly 2026-07-10 状态页给出的受影响窗口 151 分钟�
 
 SDK 断线后会重连，重连策略本身是一个控制器，它决定副本在开关服务恢复后多久跟上。Google SRE Book 讲客户端行为时给出的一般原则是：网络错误通常值得重试，4xx 这类表示客户端出错的 HTTP 错误通常不值得[[13]](https://sre.google/sre-book/reliable-product-launches/)。这条原则在开关 SDK 上有一个坑：开关服务自己出故障时，也可能对合法的客户端返回 401 或 403。
 
-LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的函数：4xx 里只有 400、408、429 视为可恢复，其他 4xx 都不可恢复，此时日志写「giving up permanently」[[26]](https://github.com/launchdarkly/java-core/blob/79766a1ea917a018ab4a0bb8baf19fb11b77d80a/lib/shared/internal/src/main/java/com/launchdarkly/sdk/internal/http/HttpErrors.java)；2026-08-25 合入的一个改动新增了失败分类器，把 401、403 这类错误归为「非预期」，让调用方选择更长的退避而不是停止，旧的布尔函数被标记为弃用，理由是「永久放弃」的约定不适合那些无论如何都要继续重试的调用方[[27]](https://github.com/launchdarkly/java-core/pull/204)。状态页记录显示，受影响的 SDK 会打出「giving up permanently」「Invalid SDK key」「401」这类日志，打出这些日志的服务在重启之前可能收不到旗标更新[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)；受影响的是 07-10 09:11 到 11:42（太平洋时间）之间尝试建立连接的实例[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。这个改动和该次事件之间有没有关系，改动说明里没有写，本文不作推断。
+LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的函数：4xx 里只有 400、408、429 视为可恢复，其他 4xx 都不可恢复，此时日志写「giving up permanently」[[26]](https://github.com/launchdarkly/java-core/blob/79766a1ea917a018ab4a0bb8baf19fb11b77d80a/lib/shared/internal/src/main/java/com/launchdarkly/sdk/internal/http/HttpErrors.java)。2026-08-25 合入的改动新增了失败分类器，把 401、403 这类错误归为「非预期」，让调用方选择更长的退避而不是停止；旧的布尔函数被标记为弃用，理由是「永久放弃」的约定不适合那些无论如何都要继续重试的调用方[[27]](https://github.com/launchdarkly/java-core/pull/204)。状态页记录显示，受影响的 SDK 会打出「giving up permanently」「Invalid SDK key」「401」这类日志，打出这些日志的服务在重启之前可能收不到旗标更新[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。受影响的是 07-10 09:11 到 11:42（太平洋时间）之间尝试建立连接的实例[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。这个改动和该次事件之间有没有关系，改动说明里没有写，本文不作推断。
 
 对控制回路来说，「永久放弃」等于把这个副本从回路里摘掉：开关服务恢复了，熔断开关也可以照常翻转，这些副本却停在最后已知值上，没有任何信号告诉操作者它们没跟上。可操作的改法有三条：不可恢复的错误改成长退避而不是停止；SDK 状态暴露出来，OpenFeature 的 `STALE`、`ERROR` 正好用来表达这种状态；把「最后一次成功同步距今多久」做成指标，超过几个刷新周期就告警。重连本身要加抖动，否则开关服务恢复的那一刻，全部副本同时回来就是一次惊群，原理见 [CTL-07](./07-retry-budget-deadline.md)，恢复期的重启抖动见 [CTL-13](./13-config-push-poison-pill.md) 第 4.4 节。
 
@@ -195,7 +191,7 @@ LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的�
 
 ### 4.1 开关系统故障时，熔断开关还能生效吗
 
-按下一个熔断开关要经过一条依赖链：值班人员、鉴权与控制台、开关服务、分发通道、SDK、评估函数。链上任何一环和故障同源，开关就按不下去或者传不到。Cloudflare 在 2025 年两起事故后的整改计划里写到，两次处理都太慢，部分原因是安全系统挡住了团队访问修复所需的工具，循环依赖也拖慢了处理，部分内部系统一起不可用；面向客户的例子是 11-18 那次 Turnstile 不可用，而控制台登录用了 Turnstile，没有活动会话或 API 令牌的客户在最需要改配置的时候登录不了[[19]](https://blog.cloudflare.com/fail-small-resilience-plan/)。整改后的备用授权通道和全工程演练，以及访问路径的问题，在 [CTL-13](./13-config-push-poison-pill.md) 第 4.3 节已经讲过，这里只讲开关服务本身不可用的情况。
+按下一个熔断开关要经过一条依赖链：值班人员、鉴权与控制台、开关服务、分发通道、SDK、评估函数。链上任何一环和故障同源，开关就按不下去或者传不到。Cloudflare 在 2025 年两起事故后的整改计划里写到，两次处理都太慢，部分原因是安全系统挡住了团队访问修复所需的工具，循环依赖也拖慢了处理，部分内部系统一起不可用。面向客户的例子是 11-18 那次 Turnstile 不可用，而控制台登录用了 Turnstile，没有活动会话或 API 令牌的客户在最需要改配置的时候登录不了[[19]](https://blog.cloudflare.com/fail-small-resilience-plan/)。整改后的备用授权通道和全工程演练，以及访问路径的问题，在 [CTL-13](./13-config-push-poison-pill.md) 第 4.3 节已经讲过，这里只讲开关服务本身不可用的情况。
 
 开关服务不可用时，热进程手里有最后已知规则，但收不到新的翻转。要让熔断开关在这时仍能生效，需要一条不经过开关服务的关闭路径。AWS 在讲为什么避免退路逻辑时给过一个思路：主动把数据推到需要它的地方，不在关键时刻依赖一次远程拉取，例如 EC2 实例上的 IAM 角色凭证被提前推送到每台实例，有效期好几个小时，推送机制出问题时相关请求照常工作[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 
@@ -216,7 +212,7 @@ LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的�
 
 Cloudflare 2025-12-05 是熔断开关本身路径出问题的例子，第 5.1 节细读：开关有标准流程、用过多次，那天第一次作用于一种规则动作，跳过该动作之后的结果处理代码有缺陷[[7]](https://blog.cloudflare.com/5-december-2025-outage/)。Google Cloud 2025-06-12 是反方向的例子：新代码路径要一次策略变更才会触发，按区域发布期间从未执行过，它带着一个关闭该路径的红色按钮，但没有功能开关保护；红色按钮约 25 分钟时准备好推出，40 分钟内推完[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。这一起的完整经过见 [CTL-13](./13-config-push-poison-pill.md) 第 5.3 节。
 
-测试矩阵可以按 Hodgson 给的最小集合来定：预期上线的配置，即当前生产配置加上本次要打开的开关；回退配置，即本次要打开的开关全部关闭；很多团队还会测一遍全部打开的配置，防止未来版本出现意外回归[[11]](https://martinfowler.com/articles/feature-toggles.html)。熔断开关要再加一个维度：开关能作用的每一种对象类型，都要实际执行过一次「按下」。一个能停用规则的开关，如果规则动作有 block、log、skip、execute 四种，就要有四个用例；演练记录里写清每种类型最近一次按下的日期。演练方法见 SRE-RunBook 的 [SRE-16](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)。
+测试组合可以按 Hodgson 给的最小集合来定：预期上线的配置，即当前生产配置加上本次要打开的开关；回退配置，即本次要打开的开关全部关闭；很多团队还会测一遍全部打开的配置，防止未来版本出现意外回归[[11]](https://martinfowler.com/articles/feature-toggles.html)。熔断开关要再加一个维度：开关能作用的每一种对象类型，都要实际执行过一次「按下」。一个能停用规则的开关，如果规则动作有 block、log、skip、execute 四种，就要有四个用例；演练记录里写清每种类型最近一次按下的日期。演练方法见 SRE-RunBook 的 [SRE-16](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)。
 
 ### 4.3 开关依赖与组合爆炸
 
@@ -241,9 +237,9 @@ $$L = \lambda W$$
 
 ![每周新增 20 个开关，平均活 180 天就会存下 514 个](assets/16-feature-flags-kill-switch/fig-08.svg)
 
-Uber 的 Piranha 论文给了一个规模参照。论文把造成技术债的开关分成三类：过期开关，所有客户端上的执行路径都已相同；孤儿开关，负责人已离职、最终状态不明；被遗忘的开关，各客户端行为仍不同，但已没人关心这种差异。认定过期并不简单：开关要先在实验组或对照组上推到 100%，推满了也不一定能删，有些开关被当作可以在紧急时修改的熔断开关在用[[9]](https://doi.org/10.1145/3377813.3381350)。Piranha 自动生成删除过期开关代码的改动并分派给开关作者，2017-12 到 2019-05 间为 1,381 个开关生成了清理改动，占全部开关的 17%（论文的表格列出已删除 1,381 个、剩余 6,601 个，合计约 7,982 个开关，删除比例 17.3%）；65% 的改动未经修改直接合入，超过 85% 的改动能编译并通过测试，75% 在一周内被处理[[9]](https://doi.org/10.1145/3377813.3381350)。
+Uber 的 Piranha 论文给了一个规模参照。论文把造成技术债的开关分成三类：过期开关，所有客户端上的执行路径都已相同；孤儿开关，负责人已离职、最终状态不明；被遗忘的开关，各客户端行为仍不同，但已没人关心这种差异。认定过期并不简单：开关要先在实验组或对照组上推到 100%，推满了也不一定能删，有些开关被当作可以在紧急时修改的熔断开关在用[[9]](https://doi.org/10.1145/3377813.3381350)。Piranha 自动生成删除过期开关代码的改动并分派给开关作者，2017-12 到 2019-05 间为 1,381 个开关生成了清理改动，占全部开关的 17%。论文表格列出已删除 1,381 个、剩余 6,601 个，合计约 7,982 个，实际删除比例 17.3%；65% 的改动未经修改直接合入，超过 85% 的改动能编译并通过测试，75% 在一周内被处理[[9]](https://doi.org/10.1145/3377813.3381350)。
 
-开关平台也在把清理做成默认流程。Unleash 在开关超过类型的预期寿命后把它标成「可能过期」，人工标记过期会产生 `feature-stale-on` 事件，可以接自动化去通知、让包含过期开关的构建失败，或者自动开删除开关的合并请求[[28]](https://docs.getunleash.io/reference/technical-debt)；清理阶段的开关如果 7 天没有被使用，会自动出现在建议归档的列表里；项目还可以设开关命名规则，文档给出的理由是防止复用旧名字，复用可能意外重新启用过时的功能[[12]](https://docs.getunleash.io/reference/feature-toggles)。
+开关平台也在把清理做成默认流程。Unleash 在开关超过类型的预期寿命后把它标成「可能过期」，人工标记过期会产生 `feature-stale-on` 事件，可以接自动化去通知、让包含过期开关的构建失败，或者自动开删除开关的合并请求[[28]](https://docs.getunleash.io/reference/technical-debt)。清理阶段的开关如果 7 天没有被使用，会自动出现在建议归档的列表里；项目还可以设开关命名规则，文档给出的理由是防止复用旧名字，以免意外重新启用过时的功能[[12]](https://docs.getunleash.io/reference/feature-toggles)。
 
 复用正是过期开关最坏的结局。美国证券交易委员会（SEC）的处罚令写道，Knight 在 2003 年停用了 Power Peg 功能，代码却一直留在服务器上且可被调用；2012 年的新代码复用了以前用来激活 Power Peg 的标志位，一台服务器漏部署了新代码，带新标志位的订单在那台服务器上触发了停用 9 年的旧代码[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。完整经过和回滚的部分见 [CTL-14](./14-progressive-delivery-controllers.md) 第 5.2 节与 SRE-RunBook 的 [SRE-01](https://zyaochen.github.io/sre-runbook/01-history/)。Piranha 论文在讲过期开关的危害时引的也是这一起，并补了一点：没用的控制流路径本身就是可靠性风险，后端下发给应用的配置载荷里坏一个比特，就可能改变应用的整体行为[[9]](https://doi.org/10.1145/3377813.3381350)。
 
@@ -271,12 +267,12 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 用前四章的语言看这起事故：
 
-- 熔断开关的执行器路径有一个分支从未执行过。按第 4.2 节的矩阵，「按下」要对每一种对象类型各执行一次，execute 这一格是空的。这和 AWS 描述的退路缺陷同一形态：在一组不太可能的巧合下，多年后才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
+- 熔断开关的执行器路径有一个分支从未执行过。按第 4.2 节的测试组合，「按下」要对每一种对象类型各执行一次，execute 这一格是空的。这和 AWS 描述的退路缺陷同一形态：在一组不太可能的巧合下，多年后才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 - 判断「这次按下是安全的」所依据的经验，来自对其他类型对象的按下。标准流程被正确执行，流程本身没有覆盖这一格。
 - 熔断开关的指令走的是无阶段的全局通道。开关一次作用在全网，没有一个只影响一小部分流量的阶段可以先暴露问题；回退也走同一条通道，所以恢复同样快，1 分钟传完。
 - 复盘写到，这个内部测试工具当时用不上、也不影响客户流量，于是做了第二个变更把它关掉。实际的影响面由开关作用到的代码路径决定，与被关对象的重要性无关。
 
-复盘列出的整改项有三项[[7]](https://blog.cloudflare.com/5-december-2025-outage/)：用于快速威胁响应的数据和一般配置也要有健康校验和快速回滚；精简应急访问（break glass）能力，让关键操作在更多类型的故障下仍能完成；把关键数据面组件里用错了地方的硬失败逻辑换成记录错误后回到已知良好状态或放行。2026-05-01 的完成总结写到，新组件 Snapstone 让团队可以把任意一个配置单元纳入健康校验的渐进发布，包括「像 12 月 5 日事故里那样的全局配置系统中的控制旗标」；总结还把 11-18 和 12-05 两次事故归为同一种失效模式，即代码假定输入总是有效、假定被打破时没有优雅降级，一边是 Rust 服务调用了 `.unwrap()`，一边是 Lua 代码访问了不存在的对象[[25]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。
+复盘列出的整改项有三项[[7]](https://blog.cloudflare.com/5-december-2025-outage/)：用于快速威胁响应的数据和一般配置也要有健康校验和快速回滚；精简应急访问（break glass）能力，让关键操作在更多类型的故障下仍能完成；把关键数据面组件里用错了地方的硬失败逻辑换成记录错误后回到已知良好状态或放行。2026-05-01 的完成总结写到，新组件 Snapstone 让团队可以把任意一个配置单元纳入健康校验的渐进发布，包括「像 12 月 5 日事故里那样的全局配置系统中的控制旗标」。总结还把 11-18 和 12-05 两次事故归为同一种失效模式，即代码假定输入总是有效、假定被打破时没有优雅降级，一边是 Rust 服务调用了 `.unwrap()`，一边是 Lua 代码访问了不存在的对象[[25]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。
 
 把控制旗标也放进渐进发布，意味着熔断开关的生效时间会变长，这和熔断开关「越快越好」的初衷相冲突。本文的建议是按方向区分：把功能关掉、回到平时状态的翻转走快通道，但只限于每种对象类型都演练过的开关；打开新行为、或者作用于从未演练过的对象类型的翻转，走带健康校验的阶段推送。这是本文的推断，Cloudflare 的总结没有写明他们如何处理这个取舍。
 
@@ -286,7 +282,7 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 太平洋时间 2026-07-10 09:16，状态页发布「LaunchDarkly UI 不可用、旗标评估出错」的事件，09:26 称已定位问题并实施修复，10:48 称界面已恢复[[29]](https://status.launchdarkly.com/incidents/bl2l2fx69w0x)。10:10 发布第二条事件：Web 应用不可用并在恢复中，旗标分发网络也受影响，获取旗标值的失败率升高；同时告诉客户，客户端和服务端 SDK 有本地缓存的会继续看到最后已知值，否则退回代码里的值，Relay Proxy 有本地缓存时继续提供最后已知值，Edge SDK 继续提供最后已知值。10:40 Web 应用恢复，旗标分发和事件接收仍在恢复；10:54 生产服务恢复，但客户可能要重启应用才能完全重连；11:19 宣布全部恢复[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。
 
-恢复声明里附了一段处置说明：使用服务端 SDK 的客户可能要重启应用，SDK 才能重新连上；使用 Relay Proxy 的客户可能也要重启它，并且先重启 Relay Proxy，再重启连到它的应用；判断方法是查应用日志，受影响的 SDK 会打出包含「giving up permanently」「Invalid SDK key」「unauthorized」「not authorized」或「401」的日志，打过这些日志的服务在重启之前可能收不到旗标更新，也发不出事件[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。第三条事件专门跟踪这部分残留影响，07-13 的更新给出了范围：在 07-10 09:11 到 11:42 之间尝试与 LaunchDarkly 建立连接的 SDK 和 Relay Proxy 实例间歇性受影响，包括这段时间里重启或重新部署的应用，没有在这段时间建立连接的实例不受影响；这条事件在 07-29 关闭[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。
+恢复声明里附了一段处置说明：使用服务端 SDK 的客户可能要重启应用才能重新连上，使用 Relay Proxy 的客户也要先重启 Relay Proxy 再重启连到它的应用。判断方法是查应用日志，受影响的 SDK 会打出包含「giving up permanently」「Invalid SDK key」「unauthorized」「not authorized」或「401」的日志，打过这些日志的服务在重启之前可能收不到旗标更新，也发不出事件[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。第三条事件专门跟踪这部分残留影响，07-13 的更新给出了范围：在 07-10 09:11 到 11:42 之间尝试与 LaunchDarkly 建立连接的 SDK 和 Relay Proxy 实例间歇性受影响，包括这段时间里重启或重新部署的应用，没有在这段时间建立连接的实例不受影响，这条事件在 07-29 关闭[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。
 
 受影响窗口是 151 分钟；残留影响的事件从 07-10 开到 07-29，持续 19 天。状态页没有给出受影响客户或实例的数量，本文不作估计。按第 3.3 节的示意模型，平均寿命 24 h 的机群在这 151 分钟里约有 10.0% 的进程会重启并重新建连，还要加上同一时段里自然断开重连的长连接，这只是一个量级参考。
 
@@ -316,29 +312,29 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 - [ ] **1. 对齐开关变更时间线**：导出开关平台的审计日志，取告警起点前 60 分钟内的所有变更，包括开关、灰度百分比、定向规则、用户分群和前置开关的修改。告警起点落在某次变更后 2 个刷新周期加检测时延之内，先按开关引起处理，回退这次变更再查根因。
 - [ ] **2. 看评估原因分布**：按服务统计评估结果的原因字段（OpenFeature 的 `reason`），例如 PromQL `sum by (service, reason) (rate(feature_flag_evaluations_total[5m]))`（指标为自建埋点示例）。`ERROR` 加 `DEFAULT` 超过评估总量的 1%，或者出现 `STALE`，说明有进程没用上开关服务的规则，转第 3、7 条。
-- [ ] **3. 找掉出回路的 SDK**：`grep -lE 'giving up permanently|Invalid SDK key|not authorized|unauthorized|401' /var/log/app/*.log`（日志关键字取自 LaunchDarkly 2026-07-10 状态页[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)，其他平台换成对应的「停止重连」日志）。有命中的实例，经中继连接的先重启中继，再看应用日志判断是否还要重启应用（LaunchDarkly 07-13 的更新称通常不必再重启中继后面的应用[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)），直连的重启实例本身；重启后确认最后一次同步时间在一个刷新周期以内。
+- [ ] **3. 找掉出回路的 SDK**：运行 `grep -lE 'giving up permanently|Invalid SDK key|not authorized|unauthorized|401' /var/log/app/*.log`；这些关键字取自 LaunchDarkly 2026-07-10 状态页[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)，其他平台换成对应的「停止重连」日志。有命中的实例时，经中继连接的先重启中继，再看应用日志判断是否需要重启应用（LaunchDarkly 07-13 更新称通常不必重启中继后的应用[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)），直连的则直接重启实例；重启后确认最后一次同步时间在一个刷新周期以内。
 - [ ] **4. 量同步年龄**：每个实例暴露当前开关配置的版本号和最后一次成功同步的时间，Hodgson 建议用类似 Spring Boot Actuator 的元数据端点暴露当前开关配置[[11]](https://martinfowler.com/articles/feature-toggles.html)，例如 `curl -s localhost:8080/actuator/flags | jq '.version, .lastSync'`。同步年龄超过 2 个刷新周期（后端 15 s 间隔即 30 s）的实例视为过期，列入第 3 条处理。
 - [ ] **5. 抽查评估一致性**：取 1,000 个用户标识，在调用链上每个服务（或用各服务实际的 SDK 与版本离线）评估同一个旗标，统计两两不一致的比例。同一分桶函数下预期为 0，或者等于两边灰度比例之差；超过这个值，说明哈希、盐、groupId、分桶键或 SDK 版本不同，按第 2.4 节改成边缘评估一次。
 - [ ] **6. 按熔断开关之前查演练记录**：确认要作用的对象类型最近 90 天内被按下过（建议值）。没有记录时，优先用作用范围更窄、走过的方式（停一条规则而不是一类规则，回退变更而不是按开关），并在按下后 1 分钟内盯住 5xx 和进程崩溃。
 - [ ] **7. 开关服务不可用时冻结重启**：开关服务或其存储不可达期间，暂停发布、扩容和手动重启；新实例没有引导文件时会落到代码默认值。用第 3.3 节的式子估算失联期间已经重启的比例，超过 10% 时把这些实例单独列出，恢复后核对它们的开关取值。
 - [ ] **8. 熔断开关已按下、开关服务又失联**：立即把已按下的状态写进本地覆盖文件或引导文件（第 4.1 节的第二条路径），防止新实例回到默认值重新打开被关掉的功能。确认覆盖生效的时间，超过 60 s（建议值）记入复盘。
-- [ ] **9. 核对默认值**：用脚本对比代码里每个评估调用的默认值和开关平台上该旗标的关闭值，例如 `grep -rnoE 'boolVariation\("[a-z0-9.-]+",( *[A-Za-z_]+,)? *(true|false)' src/` 导出代码侧默认值（LaunchDarkly 服务端 SDK 的第二个参数是上下文、默认值在第三位；调用名和参数位置按所用 SDK 替换）。不一致的旗标逐个修正；权限类旗标的默认值一律为拒绝。
+- [ ] **9. 核对默认值**：用脚本对比代码里每个评估调用的默认值和开关平台上该旗标的关闭值，例如运行 `grep -rnoE 'boolVariation\("[a-z0-9.-]+",( *[A-Za-z_]+,)? *(true|false)' src/` 导出代码侧默认值。LaunchDarkly 服务端 SDK 第二个参数是上下文、默认值在第三位，其他 SDK 按实际调用名和参数位置替换。不一致的旗标逐个修正，权限类旗标的默认值一律设为拒绝。
 - [ ] **10. 盘点依赖**：导出带前置开关或父子依赖的旗标，依赖深度超过 1 层、或者代码里有两个以上旗标的组合判断而平台上没有声明依赖的，列为整改项；熔断开关挂在被保护功能的上层，一次按下关掉整个子树。
 - [ ] **11. 清理过期开关**：列出超过类型预期寿命（Unleash 默认发布与实验 40 天、运维 7 天[[12]](https://docs.getunleash.io/reference/feature-toggles)）的旗标和 7 天无评估的旗标。可能过期的超过库存的 20% 时安排一次集中清理；负责人已离开的旗标先指定新负责人再删；删除后保留旗标名一段时间不复用。
 - [ ] **12. 复盘记录六个量**：旗标键与规则版本、翻转到全部副本生效的时间、评估原因中 `ERROR` 与 `DEFAULT` 的峰值占比、跨服务不一致的比例、失联期间重启的实例比例、熔断开关从决定到生效的时间。行动项至少一条落在开关自身（关闭路径、默认值、SDK 重连），而不只是被开关包住的功能。
 
 ## 延伸阅读
 
-- 📎 [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：自动熔断器的控制律，熔断开关是它的人工版本。
-- 📎 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：开关规则走的推送通道、最后已知良好版本与全局开关的访问路径。
-- 📎 [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：Knight Capital 2012 复用标志位与回滚的完整案例。
-- 📎 [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：实验开关的分组判定，分桶不一致会稀释它的信号。
-- 📎 [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：SDK 重连的退避与抖动。
-- 📎 [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：第 7 章讲功能开关把部署和发布分开的方法论。
-- 📎 [SRE-07｜地基｜事故管理：指挥体系、沟通与先止损](https://zyaochen.github.io/sre-runbook/07-incident-management/)：事故中先止损，关开关是最常用的止损动作。
-- 📎 [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：熔断开关和第二条关闭路径的演练方法。
-- 📎 [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：把开关事件接进告警定界，对应 Runbook 第 1 条。
-- 📎 [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：WAF 规则的灰度与熔断，与第 5.1 节的规则集系统相邻。
+- [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：自动熔断器的控制律，熔断开关是它的人工版本。
+- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：开关规则走的推送通道、最后已知良好版本与全局开关的访问路径。
+- [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：Knight Capital 2012 复用标志位与回滚的完整案例。
+- [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：实验开关的分组判定，分桶不一致会稀释它的信号。
+- [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：SDK 重连的退避与抖动。
+- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：第 7 章讲功能开关把部署和发布分开的方法论。
+- [SRE-07｜地基｜事故管理：指挥体系、沟通与先止损](https://zyaochen.github.io/sre-runbook/07-incident-management/)：事故中先止损，关开关是最常用的止损动作。
+- [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：熔断开关和第二条关闭路径的演练方法。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：把开关事件接进告警定界，对应 Runbook 第 1 条。
+- [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：WAF 规则的灰度与熔断，与第 5.1 节的规则集系统相邻。
 
 ## 参考文献
 

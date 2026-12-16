@@ -1,20 +1,16 @@
 # CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏
 
-> **一句话**：协调循环每一轮都把期望状态和观测状态求差，再把差集交给执行器；它不记得上一轮做过什么，所以能从任意故障里恢复，也会把一次错误输入算出的差集忠实执行到底。自动化的爆炸半径由差集有多大、执行器多快、谁能在中途叫停三件事决定，选主、驱逐速率、比例上限和人工确认点都是在给这三件事设边界。
->
-> 🎯 **这篇文档解决什么问题**：线上常见几个反直觉现象。控制器每轮都返回成功，API Server 上却多出每秒几百次写入，工作队列的指数退避一次也没触发；控制器开了 Lease 选主，切主时仍有一笔删除在新主上任后才落地；按第 3.3 节的示意算例，一个 200 台节点的可用区失联 109 台时，15 分钟内会驱逐 1,680 个 Pod，失联 110 台时反而只驱逐 180 个；自动同步打开了防空集保护，上游清单被截成 1 条时，近 2,000 个对象照样被删。
->
-> 使用方式：第 1 章讲协调循环的结构、退避只管失败路径，以及成功路径上的自触发风暴；第 2 章算 Lease 选主的最坏余量和旧主写入怎么挡；第 3 章拆节点生命周期控制器的驱逐速率档位和中断预算；第 4 章给比例上限、限速、单元分批、原地停住和人工确认的算术；第 5 章是三起公开事故和一个示意场景。值班排障可直接翻到第 6 章。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
+> 协调循环每轮用期望状态与观测状态求差并交给执行器，它不依赖历史记录，因此既能从任意故障中恢复，也会把错误输入算出的差集执行到底。自动化的爆炸半径由差集规模、执行速率和中途叫停机制决定，选主、驱逐限速、比例上限与人工确认点都是在给这三项设边界。
 
-## 导读 · 先给结论
+## 核心结论
 
 - **退避只保护失败路径**：client-go 默认控制器限速器对单个对象做 5 ms 起翻倍、封顶 1000 s 的退避[[6]](https://github.com/kubernetes/client-go/blob/master/util/workqueue/default_rate_limiters.go)，但 controller-runtime 在 Reconcile 成功返回时调用 Forget 清零计数[[4]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/internal/controller/controller.go)。控制器每轮都往对象上写一个会变的值时，写入经 Watch 回到自己，形成没有任何退避的循环；示意算例里 8 个 worker、每轮 25 ms，就是 320 次写/s。
 - **Lease 选主不提供围栏，默认参数的最坏余量是 3 s**：client-go 选主库在源码注释里写明不保证只有一个客户端以主的身份行事[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。按核心组件默认的 15 s、10 s、2 s 推算，旧主最晚在第 12 s 放弃，候选者最早第 15 s 接管；旧主在放弃前决定的写入只要被耽搁超过 3 s，就会落进新主的任期。
 - **驱逐速率在失联比例 55% 处反向切档**：节点控制器平时每秒最多驱逐 0.1 台节点，可用区内失联比例达到 0.55 时，大于 50 台的区降到 0.01 台/s，小区直接停止[[16]](https://kubernetes.io/docs/concepts/architecture/nodes/)[[14]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。示意算例里 200 台的区失联 109 台和 110 台只差 1 台，15 分钟内被驱逐的 Pod 分别是 1,680 个和 180 个。
 - **限速限的是速度，比例上限限的是范围**：2,000 个对象、上游输入被截成 1 条的示意场景里，1 个/s 的令牌桶到第 240 s 人工介入时已删掉 250 个，只是把删光的时间拉到 33 min 9 s；单轮删除超过 5% 就拒绝执行并停在原地，删除数是 0。Argo CD 的空集保护只拦完全为空的目标集[[24]](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)，挡不住截断。
-- **公开事故里，空输入被当成全部或默认值是反复出现的触发器**：Google SRE 书记录的退役自动化把空集解释为所有机器，几分钟内擦掉了 CDN 全部机器的磁盘[[28]](https://sre.google/sre-book/automation-at-google/)；Cloudflare 2026-02-20 的清理子任务把不带值的查询参数读成全部 BYOIP 前缀，50 分钟里撤回 1,100 个前缀后才被人工终止[[29]](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)；Google Cloud 2024 年披露的 GCVE 事故中，留空的参数落入 1 年默认期限，到期后私有云被自动删除[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
+- **公开事故里，空输入被当成全部或默认值是反复出现的触发器**：Google SRE 书记录的退役自动化把空集解释为所有机器，几分钟内擦掉了 CDN 全部机器的磁盘[[28]](https://sre.google/sre-book/automation-at-google/)。Cloudflare 2026-02-20 的清理子任务把不带值的查询参数读成全部 BYOIP 前缀，50 分钟里撤回 1,100 个前缀后才被人工终止[[29]](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)。Google Cloud 2024 年披露的 GCVE 事故中，留空的参数落入 1 年默认期限，到期后私有云被自动删除[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
-本篇落在全书的执行与爆炸半径维度，同时用到另外三个：缓存视图的陈旧与选主依赖本地计时，属于信号与时延；自触发循环和多个控制器抢同一批对象，属于增益与稳定；比例上限、原地停住和人工确认点属于护栏与回退。回路五要素见 [CTL-01](./01-feedback-loop-anatomy.md)，多控制器互扰见 [CTL-04](./04-oscillation-stability.md)，API Server 一侧的 List 风暴、优先级与公平性和工作队列限速见 [CTL-11](./11-k8s-control-plane-overload.md)，配置推送的分阶段与最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)。控制循环的方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)。
+本篇落在全书的执行与爆炸半径维度，同时涉及另外三个维度：缓存视图陈旧与选主依赖本地计时属于信号与时延，自触发循环和多控制器争抢同一批对象属于增益与稳定，比例上限、原地停住和人工确认点属于安全边界与回退。回路五要素见 [CTL-01](./01-feedback-loop-anatomy.md)，多控制器互扰见 [CTL-04](./04-oscillation-stability.md)，API Server 一侧的 List 风暴、优先级与公平性和工作队列限速见 [CTL-11](./11-k8s-control-plane-overload.md)，配置推送的分阶段与最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，控制循环方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
 
 ![错误输入经差集放大成全量动作，护栏要卡在执行之前](assets/12-reconcile-automation-blast-radius/fig-01.svg)
 
@@ -53,7 +49,7 @@ $$
 
 按 `calc/12.py` 复算，前 8 次依次是 5、10、20、40、80、160、320、640 ms；$`k = 17`$ 时 655.36 s，$`k = 18`$ 起封顶 1000 s。前 18 次退避累计 1310.715 s，约 21.8 min，之后每 1000 s 重试一次。共享令牌桶管的是另一种情形：1,000 个对象同时失败重新入队，前 100 个立即放行，其余按每秒 10 个放，最后一个要等 90 s。controller-runtime 主干默认启用自带的优先级队列，这时默认限速器只有按对象的指数退避（同样是 5 ms 到 1000 s），没有这个共享令牌桶[[5]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/controller/controller.go)。
 
-controller-runtime 对 Reconcile 的三种返回分别处理[[4]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/internal/controller/controller.go)：返回错误时按限速器重新入队（`TerminalError` 除外，只计数不重试）；返回 `RequeueAfter` 时先 Forget 再按指定延迟入队；无错误返回时调用 Forget，源码注释写的是“这样它在下一次变化之前不会再被入队”。每个控制器默认只有 1 个并发 worker（`MaxConcurrentReconciles` 默认 1）[[5]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/controller/controller.go)，工作队列保证同一个对象不会同时被两个 worker 处理[[3]](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-api-machinery/controllers.md)。
+controller-runtime 对 Reconcile 的三种返回分别处理[[4]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/internal/controller/controller.go)：返回错误时按限速器重新入队（`TerminalError` 除外，只计数不重试）；返回 `RequeueAfter` 时先 Forget 再按指定延迟入队。无错误返回时同样调用 Forget，源码注释写的是“这样它在下一次变化之前不会再被入队”。每个控制器默认只有 1 个并发 worker（`MaxConcurrentReconciles` 默认 1）[[5]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/controller/controller.go)，工作队列保证同一个对象不会同时被两个 worker 处理[[3]](https://github.com/kubernetes/community/blob/master/contributors/devel/sig-api-machinery/controllers.md)。
 
 由此得出一条容易被忽略的结论：退避的输入是错误，不是“动作多”。一个持续成功、持续做事的控制器，在工作队列这一层没有任何减速机制。工作队列各项指标与 API Server 侧的限流在 [CTL-11](./11-k8s-control-plane-overload.md) 展开。
 
@@ -122,9 +118,9 @@ $$
 
 ![租约放长换来余量，代价是主节点崩溃后接管变慢](assets/12-reconcile-automation-blast-radius/fig-05.svg)
 
-30 s、20 s、4 s 这组把每个参数都翻倍，旧主最晚在第 24 s 放弃，余量只从 3 s 到 6 s，因为 $`D + R`$ 跟着变大，停顿 10 s 的写入仍会进入新任期 4 s；60 s、30 s、2 s 拉开 $`L`$ 与 $`D`$ 的比例，旧主最晚在第 32 s 放弃，余量到 28 s，停顿 10 s 的写入落在第 42 s，不再重叠，崩溃后的接管时间变成 60 s 以上。源码注释也提醒，对时钟速率差的容忍度与主的可用性成反比[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。
+30 s、20 s、4 s 这组把每个参数都翻倍，旧主最晚在第 24 s 放弃，余量只从 3 s 增到 6 s，因为 $`D + R`$ 跟着变大，停顿 10 s 的写入仍会进入新任期 4 s。60 s、30 s、2 s 拉开了 $`L`$ 与 $`D`$ 的比例，旧主最晚在第 32 s 放弃，余量达到 28 s，停顿 10 s 的写入落在第 42 s 而不再重叠，代价是崩溃后的接管时间变成 60 s 以上。源码注释也提醒，对时钟速率差的容忍度与主的可用性成反比[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。
 
-放弃之后进程怎么办，也影响旧写入的窗口。kube-controller-manager 默认在失去领导权时记录日志并退出进程，主干源码里另有默认关闭的 alpha 恢复逻辑，开启后不退出、改由写入闸门拦住写请求[[25]](https://github.com/kubernetes/kubernetes/blob/master/cmd/kube-controller-manager/app/controllermanager.go)；controller-runtime 的 Manager 在失去领导权时向启动流程返回错误，让程序退出[[15]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/manager/internal.go)。退出能停住后续动作，停不住已经发出、还没落地的那一笔。
+放弃之后进程怎么办，也影响旧写入的窗口。kube-controller-manager 默认在失去领导权时记录日志并退出进程，主干源码里另有默认关闭的 alpha 恢复逻辑，开启后不退出、改由写入闸门拦住写请求[[25]](https://github.com/kubernetes/kubernetes/blob/master/cmd/kube-controller-manager/app/controllermanager.go)。controller-runtime 的 Manager 在失去领导权时向启动流程返回错误，让程序退出[[15]](https://github.com/kubernetes-sigs/controller-runtime/blob/main/pkg/manager/internal.go)。退出能停住后续动作，停不住已经发出、还没落地的那一笔。
 
 ### 2.3 旧主的写入怎么挡
 
@@ -133,15 +129,15 @@ client-go 选主库的包注释写明，它不保证只有一个客户端以主�
 所以防护放在写入的落点上，按落点分两类：
 
 1. **写 Kubernetes 对象**：用乐观并发。更新时带上读到的 `resourceVersion`，对象在此期间被改过，API Server 返回 409 Conflict[[9]](https://kubernetes.io/docs/reference/using-api/api-concepts/)；删除时带 UID 和 `resourceVersion` 前置条件。新主已经动过的对象，旧主的陈旧写入会被拒绝。新主还没动过的对象，陈旧写入会成功，但下一轮协调会按当前状态纠正它，前提是这个动作可以被纠正。
-2. **写外部系统**（云 API、负载均衡、DNS、数据库管理面）：外部系统不认识 `resourceVersion`。可行的做法有三种，按强度排列：外部系统支持条件写入时，把 Lease 的 `leaseTransitions` 当作代际号随请求带上，下游只接受不小于已见代际号的请求，这就是 [DATA-07](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/) 讲的围栏令牌；不支持时，所有外部动作做成幂等（先查后建、带客户端幂等键）；对删除这类不可逆动作，执行前再确认一次距上次成功续约的剩余时间大于这次调用的超时。
+2. **写外部系统**（云 API、负载均衡、DNS、数据库管理面）：外部系统不认识 `resourceVersion`，可行做法按强度排有三种。外部系统支持条件写入时，把 Lease 的 `leaseTransitions` 当作代际号随请求带上，下游只接受不小于已见代际号的请求，这就是 [DATA-07](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/) 讲的围栏令牌。不支持条件写入时，所有外部动作做成幂等（先查后建、带客户端幂等键）。对删除这类不可逆动作，执行前再确认一次距上次成功续约的剩余时间大于这次调用的超时。
 
 client-go 主干源码里出现了 alpha 的写入闸门：选主器不在任期内时，经它包装的客户端发出的非安全方法请求会被拒绝，进行中的写入会被取消[[12]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。它在进程内工作，挡得住“放弃之后还在发”的请求，挡不住进程整体被冻结期间已经离开本机的请求，所以第 1、2 条仍然需要。
 
-两个执行器竞争同一份外部状态的公开案例是 AWS 2025 年 10 月的 DynamoDB 事故：DNS Enactor 在三个可用区冗余且完全独立地运行，其中一个遇到异常延迟，它在开始应用时做的“本计划比已应用的更新”检查到写入时已经过时，一份旧得多的计划覆盖了区域端点上的新计划；另一个 Enactor 的清理流程随即删掉这份旧计划，区域端点的 IP 地址全部被移除[[36]](https://aws.amazon.com/message/101925/)。这里没有选主，但结构相同：检查与动作之间隔着一段不受控的延迟。完整分析见 [SRE-14](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)。
+两个执行器竞争同一份外部状态的公开案例是 AWS 2025 年 10 月的 DynamoDB 事故：DNS Enactor 在三个可用区冗余且完全独立地运行，其中一个遇到异常延迟，它在开始应用时做的“本计划比已应用的更新”检查到写入时已经过时，一份旧得多的计划覆盖了区域端点上的新计划。另一个 Enactor 的清理流程随即删掉这份旧计划，导致区域端点的 IP 地址全部被移除[[36]](https://aws.amazon.com/message/101925/)。这里没有选主，但结构相同：检查与动作之间隔着一段不受控的延迟。完整分析见 [SRE-14](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)。
 
 ## 第 3 章 · 级联驱逐：节点生命周期控制器的速率档位与中断预算
 
-节点驱逐是 Kubernetes 自带的最大执行器之一，一次动作搬走一整台机器上的 Pod。它的速率护栏设计得很细，细到差 1 台节点结果就差一个数量级。kubelet 按本机资源水线做的驱逐是另一套机制，见 [SYS-15](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
+节点驱逐是 Kubernetes 自带的最大执行器之一，一次动作搬走一整台机器上的 Pod。它的驱逐限速按失联比例分档，差 1 台节点结果就差一个数量级。kubelet 按本机资源水线做的驱逐是另一套机制，见 [SYS-15](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
 
 ### 3.1 从失联到驱逐的时间链
 
@@ -153,7 +149,7 @@ Pod 这一侧，Kubernetes 自动为 `not-ready` 和 `unreachable` 两个污点�
 
 ### 3.2 速率档位与 55% 处的反向切档
 
-节点文档的规则[[16]](https://kubernetes.io/docs/concepts/architecture/nodes/)：大多数情况下速率上限是 `--node-eviction-rate`，默认 0.1，即每 10 s 最多驱逐 1 台节点上的 Pod。控制器按可用区统计同一时刻不健康（Ready 为 Unknown 或 False）的节点比例，达到 `--unhealthy-zone-threshold`（默认 0.55）时降低速率：区内节点数不超过 `--large-cluster-size-threshold`（默认 50）时停止驱逐，否则降到 `--secondary-node-eviction-rate`（默认 0.01），即每 100 s 一台。参数说明补充了两点：阈值判定要求至少 3 个节点不 Ready；不分区的集群把整个集群当作一个区[[14]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。
+节点文档的规则[[16]](https://kubernetes.io/docs/concepts/architecture/nodes/)：大多数情况下速率上限是 `--node-eviction-rate`，默认 0.1，即每 10 s 最多驱逐 1 台节点上的 Pod。控制器按可用区统计同一时刻不健康（Ready 为 Unknown 或 False）的节点比例，达到 `--unhealthy-zone-threshold`（默认 0.55）时降低速率。区内节点数不超过 `--large-cluster-size-threshold`（默认 50）时停止驱逐，否则降到 `--secondary-node-eviction-rate`（默认 0.01），即每 100 s 一台。参数说明补充了两点：阈值判定要求至少 3 个节点不 Ready；不分区的集群把整个集群当作一个区[[14]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。
 
 另有两个边界[[16]](https://kubernetes.io/docs/concepts/architecture/nodes/)：多可用区集群里某个区的节点全部不健康时，按正常速率驱逐，因为分区部署的目的就是让负载在一个区整体失效时移到健康区；所有区都完全不健康时，控制器认为是控制面与节点之间的连接出了问题，不做任何驱逐。
 
@@ -172,7 +168,7 @@ Pod 这一侧，Kubernetes 自动为 `not-ready` 和 `unreachable` 两个污点�
 
 ![多失联 1 台，15 分钟内被驱逐的 Pod 从 1,680 个降到 180 个](assets/12-reconcile-automation-blast-radius/fig-07.svg)
 
-109 台这一档最危险。分区内的 109 台机器多半还活着，只是控制面看不到；驱逐把它们的工作负载在 15 分钟内往 91 台健康节点上压了 62%。若健康节点因此出现内存压力、kubelet 心跳超时，被标为不健康，失联比例越过 55%，驱逐才降速，这时护栏是在损害发生之后才起作用。第 5.4 节把这个过程写成完整的示意场景。
+109 台这一档最危险。分区内的 109 台机器多半还活着，只是控制面看不到；驱逐把它们的工作负载在 15 分钟内往 91 台健康节点上压了 62%。若健康节点因此出现内存压力、kubelet 心跳超时，被标为不健康，失联比例越过 55%，驱逐才降速，这时降速保护是在损害发生之后才起作用。第 5.4 节把这个过程写成完整的示意场景。
 
 对策按作用点分三类。一是容量：多区部署按“失去一个区后其余区每台承担 1.50 倍”预留，与 [CTL-10](./10-predictive-scaling-headroom.md) 的缓冲算术一致。二是延迟：有大量本地状态的工作负载可以显式设置更长的 `tolerationSeconds`，文档举的例子是 6000 s，用来赌分区会恢复、从而避免驱逐[[18]](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/)。三是观测：节点生命周期控制器导出 `node_collector_zone_health`（各区健康节点百分比）、`node_collector_unhealthy_nodes_in_zone` 和 `node_collector_evictions_total`[[19]](https://github.com/kubernetes/kubernetes/blob/master/pkg/controller/nodelifecycle/metrics.go)，告警阈值放在 55% 之下，比如区健康度低于 70%，留出人工判断的时间。
 
@@ -190,7 +186,7 @@ PDB 是“每个应用最多少几个”，节点预算是“每次最多动几�
 
 ## 第 4 章 · 自动化的安全设计：干跑、比例上限、原地停住与人工确认
 
-前三章的护栏都由平台自带，参数已经替你选好。自己写的控制器、清理任务和运维脚本，执行器的速度通常只受 worker 数和下游吞吐限制，护栏要自己加。
+前三章的保护机制都由平台自带，默认参数已经选好。自研控制器、清理任务和运维脚本的执行速度通常只受 worker 数和下游吞吐限制，安全限制要自己加。
 
 ### 4.1 空集与截断：差集最大的两种输入
 
@@ -198,11 +194,11 @@ PDB 是“每个应用最多少几个”，节点预算是“每次最多动几�
 
 这个保护只认“完全为空”。上游清单生成器出错只输出了 1 个资源、配置源只返回了第一页、过滤条件写错只命中一个命名空间，都是截断，空集保护一概放行。第 5 章的三起事故里，Cloudflare 的输入是“参数不带值”，Google 退役自动化的输入是空集，GCVE 的输入是一个留空的参数，它们的共同点是：输入在语法上合法，在语义上表示“全部”或“默认”。
 
-### 4.2 四种护栏的算术
+### 4.2 四种防误删限制的算术
 
-示意场景：控制器管理 2,000 个对象，上游输入被截成 1 条，控制器算出 1,999 个删除；无护栏时 16 个 worker、每次删除 50 ms，即 320 个/s；人从告警到暂停控制器需要 240 s。
+示意场景：控制器管理 2,000 个对象，上游输入被截成 1 条，控制器算出 1,999 个删除；不做限制时 16 个 worker、每次删除 50 ms，即 320 个/s；人从告警到暂停控制器需要 240 s。
 
-- **无护栏**：6.25 s 删完，人到场时 1,999 个已经没了。
+- **不做限制**：6.25 s 删完，人到场时 1,999 个已经没了。
 - **令牌桶，突发 10、每秒 1 个**：第 240 s 删了 250 个，占 12.50%；删光要 1,989 s（33 min 9 s）。限速把“几秒内全没”变成“半小时内全没”，给人留了窗口，范围没变。
 - **单元分批**：2,000 个对象分成 10 个单元，每单元 200 个，第一波只动 1 个单元，观察一段时间再推进。最坏情况是第一波单元整单元删光，200 个，占 10.00%，与速率无关。
 - **单轮比例上限 5%**：执行前比较计划删除数与现存对象数，超过 5%（这里是 100 个）就拒绝整轮、保持现状并告警。计划删除占 99.95%，删除数为 0。
@@ -211,7 +207,7 @@ PDB 是“每个应用最多少几个”，节点预算是“每次最多动几�
 
 ![限速只决定删光要多久，比例上限才把误删挡在 0](assets/12-reconcile-automation-blast-radius/fig-08.svg)
 
-比例上限的阈值取多少，看正常变更的分布：日常一轮最多删 1% 的对象，就把上限放在 5%，让正常变更永远碰不到它，碰到它的几乎只有错误输入。确实需要大规模删除时（下线一个区、迁移整批资源），走带人工确认的单独路径，第 4.4 节再说。四种护栏不互斥：比例上限挡住明显的错误输入，单元分批挡住比例上限之下、但语义错误的变更，令牌桶给前两者漏过去的情况留出人工反应时间。
+比例上限的阈值取多少，看正常变更的分布：日常一轮最多删 1% 的对象，就把上限放在 5%，让正常变更永远碰不到它，碰到它的几乎只有错误输入。确实需要大规模删除时（下线一个区、迁移整批资源），走带人工确认的单独路径，第 4.4 节再说。四种限制不互斥：比例上限挡住明显的错误输入，单元分批挡住比例上限之下、但语义错误的变更，令牌桶给前两者漏过去的情况留出人工反应时间。
 
 ### 4.3 停在原地：输入异常时保持最后一次的结果
 
@@ -228,13 +224,13 @@ PDB 是“每个应用最多少几个”，节点预算是“每次最多动几�
 
 ## 第 5 章 · 典型故障与公开事故：空输入、空参数与阈值下方的级联
 
-几起相关事故已在别处展开：AWS S3 2017-02-28 的命令参数输错导致移除的服务器多于预期，AWS 的结论是工具允许过快地移除过多容量，整改是放慢移除速度并在低于子系统最低容量时拒绝执行[[35]](https://aws.amazon.com/message/41926/)，行动项分析见 [SRE-08](https://zyaochen.github.io/sre-runbook/08-postmortem/)；Atlassian 2022 年 4 月的站点误删与恢复见 [DATA-05](https://zyaochen.github.io/sre-data/05-corruption-backup-pitr/)；Datadog 2023-03-08 集群自动扩缩器加节点到上限见 [CTL-09](./09-autoscaling-loops.md)；Spotify 2026-09-29 发布系统反复覆写副本数也在 [CTL-09](./09-autoscaling-loops.md)。下面三起公开事故的触发都是一个语义上表示“全部”或“默认”的输入。
+几起相关事故已在别处展开：AWS S3 2017-02-28 的命令参数输错导致移除的服务器多于预期，AWS 的结论是工具允许过快地移除过多容量，整改是放慢移除速度并在低于子系统最低容量时拒绝执行[[35]](https://aws.amazon.com/message/41926/)，行动项分析见 [SRE-08](https://zyaochen.github.io/sre-runbook/08-postmortem/)。Atlassian 2022 年 4 月的站点误删与恢复见 [DATA-05](https://zyaochen.github.io/sre-data/05-corruption-backup-pitr/)，Datadog 2023-03-08 集群自动扩缩器加节点到上限以及 Spotify 2026-09-29 发布系统反复覆写副本数见 [CTL-09](./09-autoscaling-loops.md)。下面三起公开事故的触发都是一个语义上表示“全部”或“默认”的输入。
 
 ### 5.1 【公开事故】Cloudflare 2026-02-20：清理子任务把不带值的参数读成全部前缀
 
 Cloudflare 的复盘（2026-02-21 发布）交代的经过如下[[29]](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)。删除客户 BYOIP（自带 IP）前缀原本是人工处理的请求，作为“Code Orange: Fail Small”工作的一部分，他们把它自动化成一个定期运行的子任务：查询应当删除的前缀，然后删除前缀及其关联对象。子任务调用 Addressing API 时写的是 `/v1/prefixes?pending_delete`，参数没有带值；服务端用 `Query().Get("pending_delete")` 取值，得到空字符串，于是把这个请求当成查询全部 BYOIP 前缀。子任务把返回的每个前缀都当作待删除，开始系统性地删除全部 BYOIP 前缀和所有依赖对象，包括服务绑定。
 
-时间线（UTC）：2 月 5 日 21:53 有缺陷的代码合入；2 月 20 日 17:46 包含它的 Addressing API 发布完成；17:56 影响开始；18:13 因 one.one.one.one 网站报错介入；18:18 宣布内部事故；18:21 呼叫 Addressing API 团队；18:46 一名工程师终止子任务并停用其定期执行；19:19 发布指引让客户在控制台自行重新宣告前缀；23:03 最后约 300 个前缀由工程师手工恢复，这些前缀的服务配置被另一个缺陷从边缘删掉了，无法自助恢复。复盘称事故总时长 6 小时 7 分钟；按复盘自己的时间线，17:56 到 23:03 是 5 小时 7 分钟，从文首写的 17:48 算起是 5 小时 15 分钟，复盘没有解释这个差异。
+时间线（UTC）：2 月 5 日 21:53 有缺陷的代码合入，2 月 20 日 17:46 包含它的 Addressing API 发布完成，17:56 影响开始。18:13 因 one.one.one.one 网站报错介入，18:18 宣布内部事故，18:21 呼叫 Addressing API 团队，18:46 一名工程师终止子任务并停用其定期执行。19:19 发布指引让客户在控制台自行重新宣告前缀；23:03 最后约 300 个前缀由工程师手工恢复，这些前缀的服务配置被另一个缺陷从边缘删掉了，无法自助恢复。复盘称事故总时长 6 小时 7 分钟；按复盘自己的时间线，17:56 到 23:03 是 5 小时 7 分钟，从文首写的 17:48 算起是 5 小时 15 分钟，复盘没有解释这个差异。
 
 ![清理子任务撤回前缀 50 分钟，最后靠人工终止](assets/12-reconcile-automation-blast-radius/fig-09.svg)
 
@@ -252,13 +248,13 @@ Cloudflare 的复盘（2026-02-21 发布）交代的经过如下[[29]](https://b
 
 《Site Reliability Engineering》第 7 章的边栏“Automation: Enabling Failure at Scale”记录了这起事故[[28]](https://sre.google/sre-book/automation-at-google/)，完整经过见 [SRE-24](https://zyaochen.github.io/sre-runbook/24-aiops-to-agents/) 的 5.3 节。机架退役的自动化在磁盘覆写（Diskerase）成功之后失败，调试时整个流程被从头重启；这一次算出的待擦除机器集合是空集，判断本身没错，但空集被当成特殊值解释为“全部”，几分钟内所有托管机房（colo）里的几乎全部 CDN 机器都被擦了盘。数据中心继续服务用户，外部只看到延迟略升；团队用将近两天重装机器，之后加了合理性检查、速率限制，并让退役工作流可以幂等重入[[28]](https://sre.google/sre-book/automation-at-google/)。
 
-这起事故的三个要素在本篇都有对应：空集作为特殊值（第 4.1 节）；执行器高效到几分钟内覆盖全部机器，没有速率护栏（第 4.2 节）；从头重跑一个已经执行了一半的流程，是 Sieve 说的中间态问题（第 1.4 节），整改里的“幂等”正是针对它。复盘没有写机器数量和日期，这里不补。
+这起事故的三个要素在本篇都有对应：空集作为特殊值（第 4.1 节）；执行器高效到几分钟内覆盖全部机器，没有速率限制（第 4.2 节）；从头重跑一个已经执行了一半的流程，是 Sieve 说的中间态问题（第 1.4 节），整改里的“幂等”正是针对它。复盘没有写机器数量和日期，这里不补。
 
 ### 5.3 【公开事故】Google Cloud GCVE（2024 年 5 月披露）：留空的参数变成一年后的自动删除
 
-Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。说明列出的整改包括弃用那个内部工具（说明另写到，这个容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库并人工复查所有 GCVE 私有云、修正这类部署流程把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
+Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。整改措施包括弃用那个内部工具（该容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库、人工复查所有 GCVE 私有云，以及修正这类部署流程把私有云设为待删除的系统行为[[30]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
-这起事故补上了前两起没有的维度：时间。错误输入在 2023 年初进入系统，执行器在一年后才动作，这个默认期限在那之前无人知晓。到期删除是一个以时间为触发的控制器，它的差集在一年前就已经算好。对这类延迟执行的自动化，第 4 章的护栏要加一条：不可逆动作执行前，重新确认触发它的参数来自明确的输入，而不是缺省值；无人显式设置的到期时间，到期前通知并进入人工确认。复盘也写明，客户发起的删除会先通知，这条路径恰好是默认值路径没有的。
+这起事故补上了前两起没有的维度：时间。错误输入在 2023 年初进入系统，执行器在一年后才动作，这个默认期限在那之前无人知晓。到期删除是一个以时间为触发的控制器，它的差集在一年前就已经算好。对这类延迟执行的自动化，第 4 章的安全限制要加一条：不可逆动作执行前，重新确认触发它的参数来自明确的输入，而不是缺省值；无人显式设置的到期时间，到期前通知并进入人工确认。复盘也写明，客户发起的删除会先通知，这条路径恰好是默认值路径没有的。
 
 ### 5.4 【示意】网络分区卡在 54.5%：驱逐把健康节点压过线
 
@@ -273,14 +269,14 @@ Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 U
 
 ## 第 6 章 · Runbook：风暴、旧主写入、驱逐失控与误删
 
-- [ ] **判断是否自触发**：`sum by (controller) (rate(controller_runtime_reconcile_total{result="success"}[5m]))` 除以该控制器管理的对象数，远高于这些对象 spec 的变化频率（第 1.3 节示意算例约为每秒 0.64 次，低于 1 也可能是自触发）且 spec 没有在变，按第 1.3 节检查是否每轮写回时间戳类字段、CRD 是否启用 status 子资源、Watch 是否挂了 `GenerationChangedPredicate`。
+- [ ] **判断是否自触发**：用 `sum by (controller) (rate(controller_runtime_reconcile_total{result="success"}[5m]))` 除以受管对象数。如果结果远高于这些对象 spec 的变化频率且 spec 未变（第 1.3 节示意算例约为每秒 0.64 次，低于 1 也可能是自触发），按第 1.3 节检查是否每轮写回时间戳类字段、CRD 是否启用 status 子资源、Watch 是否挂了 `GenerationChangedPredicate`。
 - [ ] **看退避是否在工作**：`rate(workqueue_retries_total{name="<controller>"}[5m])` 很高而 `workqueue_depth` 持续增长，说明失败路径在退避；成功率高、深度高、重试低，说明问题在成功路径（第 1.2 节）。退避已到 1000 s 封顶的对象，看日志里的首个错误，不要只看最近一次。
 - [ ] **核对缓存是否就绪**：控制器重启后的头几分钟出现成批删除，检查删除逻辑是否在 `WaitForCacheSync` 之前运行、是否用“期望里没有”推出“该删”（第 1.1 节）。
 - [ ] **看选主状态**：`kubectl -n kube-system get lease kube-controller-manager -o yaml`，记下 `holderIdentity`、`renewTime` 和 `leaseTransitions`。一小时内 `leaseTransitions` 增加 2 次以上，查 API Server 延迟和组件 CPU 限流；切主前后 20 s 内有外部系统的写入，按第 2.3 节核对是否被旧主重复执行。
 - [ ] **算选主余量**：用实际的 $`L`$、$`D`$、$`R`$ 算 $`L - D - R`$，小于该组件观测到的 p99 GC 停顿加 API 写请求 p99 时延之和时，放长 $`L`$，或者给外部写入加代际号与幂等键（第 2.2 节）。
 - [ ] **看各区健康度**：`node_collector_zone_health` 低于 70% 或 `node_collector_unhealthy_nodes_in_zone` 一分钟内增加 10% 以上，先确认是不是分区：从失联节点所在网段之外的跳板机直接访问节点，节点活着就按分区处理。
-- [ ] **判断驱逐档位**：`kubectl get nodes -L topology.kubernetes.io/zone` 按区统计 NotReady 比例，对照第 3.2 节的表算当前速率，再用第 3.3 节的公式估算 15 分钟内会被驱逐的 Pod 数和健康节点的负载倍数；倍数超过 1.5，考虑临时调低 `--node-eviction-rate` 或关闭 taint-eviction-controller。
-- [ ] **排空卡住**：`kubectl get pdb -A` 看 ALLOWED DISRUPTIONS 为 0 的 PDB；驱逐反复返回 429 时，确认是否有 CrashLoopBackOff 或不 Ready 的 Pod 在默认的 `IfHealthyBudget` 下挡住排空，评估改为 `AlwaysAllow`；返回 500 时找选中同一 Pod 的多个 PDB（第 3.4 节）。
+- [ ] **判断驱逐档位**：`kubectl get nodes -L topology.kubernetes.io/zone` 按区统计 NotReady 比例，对照第 3.2 节算当前速率，再用第 3.3 节公式估算 15 分钟内将被驱逐的 Pod 数和健康节点的负载倍数。倍数超过 1.5 时，考虑临时调低 `--node-eviction-rate` 或关闭 taint-eviction-controller。
+- [ ] **排空卡住**：`kubectl get pdb -A` 看 ALLOWED DISRUPTIONS 为 0 的 PDB。驱逐反复返回 429 时，确认是否有 CrashLoopBackOff 或不 Ready 的 Pod 在默认的 `IfHealthyBudget` 下挡住排空，并评估改为 `AlwaysAllow`；返回 500 时找选中同一 Pod 的多个 PDB（第 3.4 节）。
 - [ ] **核对百分比取整**：副本数少于 10 的服务，把 PDB 和 Deployment 里的百分比换算成整数，PDB 向上、Deployment 向下；单副本服务配了 `minAvailable: 1` 会让排空永远卡住。
 - [ ] **发现批量误删时先停执行器**：GitOps 应用把 `spec.syncPolicy.automated.enabled` 设为 `false`[[24]](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)；自研控制器把副本数缩到 0 或打开自己的暂停开关；之后再查输入。先查输入再停，损失按第 4.2 节的速率继续累积。
 - [ ] **量差集大小**：在下一次同步之前用 `kubectl diff` 或 `kubectl apply --dry-run=server` 看计划变更；计划删除数超过现存对象的 5%，或期望集合比上一次成功应用时缩小 50% 以上，按错误输入处理，保持现状并通知负责人。
@@ -288,17 +284,17 @@ Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 U
 
 ## 延伸阅读
 
-- 📎 [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
-- 📎 [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)
-- 📎 [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)
-- 📎 [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)
-- 📎 [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
-- 📎 [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)
-- 📎 [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
-- 📎 [SRE-08｜地基｜复盘与组织学习：无责复盘、行动项闭环、怎么读公开事故](https://zyaochen.github.io/sre-runbook/08-postmortem/)
-- 📎 [SRE-14｜韧性｜数据面高可用：数据库、缓存、KV 的副本、一致性与故障域](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)
-- 📎 [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)
-- 📎 [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)
+- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
+- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)
+- [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)
+- [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)
+- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
+- [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)
+- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
+- [SRE-08｜地基｜复盘与组织学习：无责复盘、行动项闭环、怎么读公开事故](https://zyaochen.github.io/sre-runbook/08-postmortem/)
+- [SRE-14｜韧性｜数据面高可用：数据库、缓存、KV 的副本、一致性与故障域](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)
+- [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)
+- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)
 
 ## 参考文献
 
