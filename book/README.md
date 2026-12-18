@@ -89,6 +89,7 @@
 | JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与活体取证 | CTL-05–08 聚焦跨服务自适应并发与熔断控制器，单进程内部运行时外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
 | IaC 状态切分与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 | CTL-13–16 只讲推送与发布控制回路，底层平台工程与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | 全球多 CDN 切流、DNS TTL 排空、移动端弱网退避、客户端分阶段放量与边缘混沌逃逸 | CTL-07、CTL-16 讲重试预算与流量切流控制理论，全球边缘、CDN 与移动客户端实践外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
+| 1978–2026 分布式共识、选主、租约围栏、成员管理（Gossip/SWIM）与确定性仿真的理论推演 | CTL-04、CTL-12 聚焦线上反馈控制环、协调风暴与排障 Runbook，共识与分布式协调算法的理论推导与仿真外链姊妹卷 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/) |
 
 ## 限制
 
