@@ -87,29 +87,50 @@ class HooksTest(unittest.TestCase):
     def test_on_post_build_copies_playground(self):
         root = Path(self.config["config_file_path"]).parent
         (root / "playground").mkdir()
-        (root / "playground" / "index.html").write_text("<html>pg</html>", encoding="utf-8")
+        (root / "playground" / "index.html").write_text(
+            "<html>pg</html>", encoding="utf-8"
+        )
         (root / "playground" / "app.js").write_text("// mod", encoding="utf-8")
         site = root / "site"
         workers = site / "assets" / "javascripts" / "workers"
         workers.mkdir(parents=True)
-        (workers / "search.abc.js").write_text("x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y", encoding="utf-8")
+        (workers / "search.abc.js").write_text(
+            "x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y",
+            encoding="utf-8",
+        )
         self.config["site_dir"] = str(site)
         hooks.on_post_build(self.config)
-        self.assertEqual((site / "playground" / "index.html").read_text(encoding="utf-8"), "<html>pg</html>")
-        self.assertEqual((site / "playground" / "app.js").read_text(encoding="utf-8"), "// mod")
+        self.assertEqual(
+            (site / "playground" / "index.html").read_text(encoding="utf-8"),
+            "<html>pg</html>",
+        )
+        self.assertEqual(
+            (site / "playground" / "app.js").read_text(encoding="utf-8"), "// mod"
+        )
         # stale playground content is replaced, not merged
-        (root / "playground" / "index.html").write_text("<html>v2</html>", encoding="utf-8")
+        (root / "playground" / "index.html").write_text(
+            "<html>v2</html>", encoding="utf-8"
+        )
         # restore the unpatched worker so the second invocation mirrors a fresh build
-        (workers / "search.abc.js").write_text("x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y", encoding="utf-8")
+        (workers / "search.abc.js").write_text(
+            "x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y",
+            encoding="utf-8",
+        )
         hooks.on_post_build(self.config)
-        self.assertEqual((site / "playground" / "index.html").read_text(encoding="utf-8"), "<html>v2</html>")
+        self.assertEqual(
+            (site / "playground" / "index.html").read_text(encoding="utf-8"),
+            "<html>v2</html>",
+        )
 
     def test_on_post_build_without_playground_is_noop(self):
         root = Path(self.config["config_file_path"]).parent
         site = root / "site"
         workers = site / "assets" / "javascripts" / "workers"
         workers.mkdir(parents=True)
-        (workers / "search.abc.js").write_text("x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y", encoding="utf-8")
+        (workers / "search.abc.js").write_text(
+            "x;for(i=0;i<n;i++){var s=r[i],o=this.edges[s];e=e+s+o.id}return e},y",
+            encoding="utf-8",
+        )
         self.config["site_dir"] = str(site)
         hooks.on_post_build(self.config)
         self.assertFalse((site / "playground").exists())
