@@ -98,20 +98,45 @@
       svg += svgText(x1 - 6, y1 - (y1 - y0) - 8, `容量 μ=${mu}`, { anchor: "end", size: 10.5, mono: true, fill: "var(--red-stroke)" });
 
       // goodput curve: x*(1-p) 归一化到 [0,1]，到崩溃点陡降；恢复点以下才能自回
+      // 真正的迟滞环是「两条分支」：绿色健康分支（λ ≤ 崩溃点）+ 红色失败分支（λ ≥ 恢复点）
+      // 实现要点：只画「连续同 frac 符号」的区段；跨过崩溃/恢复区时重新开始，避免错位斜线
       const yOf = (frac) => y1 - frac * (y1 - y0);
-      let prev = null;
-      for (let l = 0; l <= mu * 1.33; l += 10) {
-        const x = metaHealthy(l, retries, budget, mu, this.tau());
-        const frac = x == null ? 0 : (x * (1 - metaPTimeout(x, mu, this.tau()))) / mu;
-        const px = toX(l), py = yOf(Math.max(0, Math.min(1.15, frac)));
-        if (prev) svg += sketchLine(prev[0], prev[1], px, py, { seed: `m-c-${l}`, stroke: frac > 0 ? "var(--green-stroke)" : "var(--red-stroke)", width: frac > 0 ? 3 : 2.2, single: true });
-        prev = [px, py];
+      function drawBranch(fromL, toL, isHealthy) {
+        const stroke = isHealthy ? "var(--green-stroke)" : "var(--red-stroke)";
+        const step = 8;
+        let prev = null;
+        for (let l = fromL; l <= toL + 0.001; l += step) {
+          let frac, ok;
+          if (isHealthy) {
+            const x = metaHealthy(l, retries, budget, mu, META.TAU);
+            ok = x != null;
+            frac = ok ? (x * (1 - metaPTimeout(x, mu, META.TAU))) / mu : 0;
+          } else {
+            // 失败分支只存在于 λ ≥ 恢复点
+            frac = 0;
+            ok = l >= rec - 1e-9;
+          }
+          const px = toX(l);
+          const py = yOf(Math.max(0, Math.min(1.15, frac)));
+          if (ok && prev) {
+            svg += sketchLine(prev[0], prev[1], px, py, { seed: `m-b-${isHealthy ? "h" : "f"}-${Math.round(l)}`, stroke, width: isHealthy ? 3 : 2.4, single: true });
+          } else if (ok && !prev) {
+            svg += sketchCircle(px, py, 3.4, { seed: `m-b-${isHealthy ? "h" : "f"}-s-${Math.round(l)}`, fill: "var(--paper-card)", stroke, width: 2.4 });
+          }
+          prev = ok ? [px, py] : null;
+        }
       }
+      // 健康分支：λ 0 → 崩溃点
+      drawBranch(0, Math.min(col, mu * 1.33), true);
+      // 失败分支：λ 恢复点 → 图上界
+      drawBranch(Math.max(rec, 0), mu * 1.33, false);
 
-      // collapse & recover markers
-      svg += sketchZigzag(toX(col), y1, toX(col), y0 + 18, { stroke: "var(--red-stroke)", width: 2 });
+      // collapse & recover markers（垂直参考线，不用 sketchZigzag —— 后者对垂直线的偏移会远超点位本身）
+      svg += sketchLine(toX(col), y1, toX(col), y0 + 18, { seed: "m-col-line", stroke: "var(--red-stroke)", width: 2, dashed: "5 4", single: true });
+      svg += sketchCircle(toX(col), y1, 5, { seed: "m-col-dot", fill: "var(--red-fill)", stroke: "var(--red-stroke)", width: 2 });
       svg += svgText(toX(col), y0 + 10, `崩溃点 ≈${Math.round(col)}`, { size: 10.5, mono: true, weight: 700, fill: "var(--red-stroke)" });
-      svg += sketchZigzag(toX(rec), y1, toX(rec), y0 + 58, { stroke: "var(--blue-stroke)", width: 2 });
+      svg += sketchLine(toX(rec), y1, toX(rec), y0 + 58, { seed: "m-rec-line", stroke: "var(--blue-stroke)", width: 2, dashed: "5 4", single: true });
+      svg += sketchCircle(toX(rec), y1, 5, { seed: "m-rec-dot", fill: "var(--blue-fill)", stroke: "var(--blue-stroke)", width: 2 });
       svg += svgText(toX(rec), y0 + 50, `恢复点 ≈${Math.round(rec)}`, { size: 10.5, mono: true, weight: 700, fill: "var(--blue-stroke)" });
 
       // hysteresis band
