@@ -367,4 +367,4 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 
 ---
 
-上一篇：[CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](./19-training-job-control.md) · [目录](./README.md) · 下一篇：[CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](./21-control-runbook-index.md)
+上一篇：[CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](./19-training-job-control.md) · [目录](./README.md) · 下一篇：[CTL-23｜算力与流量保护｜概率型 Agent 接入控制环：Simplex 安全壳、控制障碍函数与零 LLM 确定性接管](./23-probabilistic-agent-simplex-control.md)

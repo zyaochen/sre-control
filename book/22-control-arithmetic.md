@@ -1,6 +1,6 @@
 # CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本
 
-> 前 20 篇正文用到的控制工程算式收成七组、29 个子命令，全部封装在 `tools/arith.py` 中，涵盖排队拐点、时延增益上限、重试放大、摘除负载、慢卡与检查点以及发布样本量。每条公式标明出处、成立前提、正文里使其失效的案例，以及可直接复跑的校验命令。
+> 前 20 篇正文用到的控制工程算式收成七组、29 个子命令，全部封装在 `tools/arith.py` 中，涵盖排队拐点、时延增益上限、重试放大、摘除负载、慢卡与检查点以及发布样本量。每条公式标明出处、成立前提、正文里使其失效的案例，以及可直接复跑的校验命令；概率型 Agent 控制环的 5 个专项模型（相位裕度塌陷、因果鲁棒 DCBF、ADT 迟滞切换、滑动窗口积分预算与共模耦合可用性）独立收在 `calc/23.py`（见 [CTL-23](./23-probabilistic-agent-simplex-control.md)）。
 
 ## 核心结论
 
@@ -684,7 +684,7 @@ $ python3 tools/arith.py mm1 1.2 10
 error: utilization must be in [0, 1)
 ```
 
-单测把各组代表算例钉在正文数字上，改脚本后先跑单测，再对照本篇的终端输出。
+单测把各组代表算例钉在正文数字上，改脚本后先跑单测，再对照本篇的终端输出。此外，各正文篇配有独立的 `calc/NN.py` 复算脚本；新增 [CTL-23](./23-probabilistic-agent-simplex-control.md) 的五个概率型 Agent 控制模型收在 `calc/23.py` 中，可运行 `python3 calc/23.py --selftest` 或 `--json` 复算 FOPDT 推理时延相位裕度、因果鲁棒 DCBF 投影、ADT 迟滞切换、滑动窗口积分预算与循环依赖可用性。
 
 ### 8.2 评审中的六种误用
 
@@ -711,6 +711,7 @@ error: utilization must be in [0, 1)
 
 - [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：偷看、mSPRT 与 Kayenta 计分
+- [CTL-23｜算力与流量保护｜概率型 Agent 接入控制环：Simplex 安全壳、控制障碍函数与零 LLM 确定性接管](./23-probabilistic-agent-simplex-control.md)：`calc/23.py` 中的五个概率型 Agent 安全控制模型与零 LLM 接管算例
 - [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联与尾延迟算术
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)：传播时延、BDP 与 ECMP 碰撞
 

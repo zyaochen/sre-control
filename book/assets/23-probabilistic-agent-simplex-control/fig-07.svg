@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 458" width="1200" height="458">
+<rect x="0" y="0" width="1200" height="458" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">恢复回路与 LLM 耦合达 60% 时，年停机时间暴涨至基线的 18.5 倍</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">年均 24 次故障、自动止血 2 min、控制器死锁后人工接管 60 min；不同循环依赖耦合度 β 下的年停机分钟数</text>
+<text x="207.1" y="146.9" font-size="14" fill="#1F2329" text-anchor="end">零 LLM 基线 (β=0)</text>
+<rect x="221.1" y="128" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="128" width="32.3" height="28" rx="4" fill="#34C724" data-role="bar"/>
+<text x="261.4" y="146.5" font-size="13" fill="#2EA121" font-weight="bold">48.1 min</text>
+<text x="207.1" y="188.9" font-size="14" fill="#1F2329" text-anchor="end">仅 LLM 波动 (β=0)</text>
+<rect x="221.1" y="170" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="170" width="41.6" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="270.7" y="188.5" font-size="13" fill="#646A73">61.9 min</text>
+<text x="207.1" y="230.9" font-size="14" fill="#1F2329" text-anchor="end">遥测/鉴权耦合 (β=0.15)</text>
+<rect x="221.1" y="212" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="212" width="180.4" height="28" rx="4" fill="#BBBFC4" data-role="bar"/>
+<text x="409.5" y="230.5" font-size="13" fill="#646A73">268.6 min</text>
+<text x="207.1" y="272.9" font-size="14" fill="#1F2329" text-anchor="end">共享控制面 (β=0.35)</text>
+<rect x="221.1" y="254" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="254" width="365.5" height="28" rx="4" fill="#FF8800" data-role="bar"/>
+<text x="594.6" y="272.5" font-size="13" fill="#D46B08" font-weight="bold">544.2 min</text>
+<text x="207.1" y="314.9" font-size="14" fill="#1F2329" text-anchor="end">区域/风暴耦合 (β=0.60)</text>
+<rect x="221.1" y="296" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="296" width="596.9" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="826" y="314.5" font-size="13" fill="#D83931" font-weight="bold">888.8 min</text>
+<text x="207.1" y="356.9" font-size="14" fill="#1F2329" text-anchor="end">自托管闭环 (β=0.85)</text>
+<rect x="221.1" y="338" width="938.9" height="28" rx="4" fill="#F2F3F5" data-role="track"/>
+<rect x="221.1" y="338" width="828.3" height="28" rx="4" fill="#F54A45" data-role="bar"/>
+<text x="1057.4" y="356.5" font-size="13" fill="#D83931" font-weight="bold">1233.3 min</text>
+<line x1="256.4" y1="122" x2="256.4" y2="372" stroke="#8F959E" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="256.4" y="390" font-size="12" fill="#646A73" text-anchor="middle">4 个 9 红线 (52.6 min/年)</text>
+<text x="40" y="434" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/23.py 模型 5 算例</text>
+</svg>
