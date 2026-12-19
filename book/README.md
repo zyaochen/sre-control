@@ -90,7 +90,7 @@
 | IaC 状态切分与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 | CTL-13–16 只讲推送与发布控制回路，底层平台工程与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
 | 全球多 CDN 切流、DNS TTL 排空、移动端弱网退避、客户端分阶段放量与边缘混沌逃逸 | CTL-07、CTL-16 讲重试预算与流量切流控制理论，全球边缘、CDN 与移动客户端实践外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
 | 1978–2026 分布式共识、选主、租约围栏、成员管理（Gossip/SWIM）与确定性仿真的理论推演 | CTL-04、CTL-12 聚焦线上反馈控制环、协调风暴与排障 Runbook，共识与分布式协调算法的理论推导与仿真外链姊妹卷 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/) |
-| 22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化验证仿真 | 本书聚焦线上排障、定量算术与值班 Runbook，跨层全栈事故、评审推演与可执行形式化仿真外链其余三卷编外体系 | [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/) |
+| 22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化验证仿真 | 本书聚焦线上排障、定量算术与值班 Runbook，跨层全栈事故、评审推演与可执行形式化仿真外链其余四卷编外体系 | [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
 
 ## 限制
 
