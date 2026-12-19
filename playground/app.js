@@ -274,9 +274,10 @@
         if (prev) svg += sketchLine(prev[0], prev[1], x, y, { seed: `q-c-${r.toFixed(2)}`, stroke: r < 0.7 ? "var(--green-stroke)" : r < 0.9 ? "var(--amber-stroke)" : "var(--red-stroke)", width: 3, single: true });
         prev = [x, y];
       }
-      // knee
+      // knee（垂直参考线，不用 sketchZigzag —— 后者对垂直线的偏移会远超点位本身）
       const kneeX = x0 + 0.7 * (x1 - x0);
-      svg += sketchZigzag(kneeX, yBot, kneeX, yTop + 30, { stroke: "var(--amber-stroke)", width: 2 });
+      svg += sketchLine(kneeX, yBot, kneeX, yTop + 30, { seed: "q-knee", stroke: "var(--amber-stroke)", width: 2, dashed: "5 4", single: true });
+      svg += sketchCircle(kneeX, yBot, 5, { seed: "q-knee-dot", fill: "var(--amber-fill)", stroke: "var(--amber-stroke)", width: 2 });
       svg += svgText(kneeX, yTop + 20, "拐点 ≈70%：增益 dW/dρ 从这里开始爆炸", { size: 10.5, weight: 700, fill: "var(--amber-text)" });
       // current point
       const curSoj = s / (1 - rho) * 1000;
