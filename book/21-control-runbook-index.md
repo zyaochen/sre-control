@@ -1,10 +1,10 @@
 # CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库
 
-> 本卷收拢前 20 篇正文的 238 项排查清单与 51 起公开案例（50 起公开事故与 1 则厂商公告）及 22 个示意场景，按阶段、控制维度和使用时机建立索引，并摘出每份清单第一条可直接执行的命令。文末归结六种共同放大器，以及把公开事故改写成可验证演练题的五个步骤。
+> 本卷收拢 21 篇正文（CTL-01～CTL-20、CTL-23）的 250 项排查清单与 51 起公开案例（50 起公开事故与 1 则厂商公告）及 24 个示意场景，按阶段、控制维度和使用时机建立索引，并摘出每份清单第一条可直接执行的命令。文末归结六种共同放大器，以及把公开事故改写成可验证演练题的五个步骤。
 
 ## 核心结论
 
-- **20 份正文清单共 238 项**：控制论基础、伸缩与编排、变更控制、算力与流量保护各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 262 项。
+- **21 份正文清单共 250 项**：控制论基础、伸缩与编排、变更控制各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项），算力与流量保护 60 项（含 [CTL-23](./23-probabilistic-agent-simplex-control.md) 12 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 274 项。
 - **维持效应把短触发拖成长故障**：DynamoDB 2015 年一次短暂网络中断后，重试让元数据服务停在高负载，恢复用了 4 小时 51 分钟[[1]](https://aws.amazon.com/message/5467D2/)；Cloudflare 2020 年交换机 6 分钟后自愈，自动切主却让 API 与控制台受影响 6 小时 33 分钟[[2]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。
 - **全局一次性推送让故障没有阶段可停**：Cloudflare 2025-12-05 的熔断开关 1 分钟传遍全网[[3]](https://blog.cloudflare.com/5-december-2025-outage/)；Google Cloud 2025-06-12 一条策略几秒复制到全球[[4]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；CrowdStrike 2024-07-19 的内容更新推了 78 分钟[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。
 - **恢复期是第二个事故窗口**：Facebook 2021-10-04 担心流量激增和功耗反转，没有一次打开全部服务[[6]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；Azure Front Door 2025-10-29 先手工放少数站点，1 小时 50 分钟后才交回自动调度[[7]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
@@ -16,16 +16,16 @@
 | 章节 | 回答的线上问题 | 核心内容 | 首选工具 |
 |---|---|---|---|
 | 第 1 章 · 清单索引 | 全书有多少项检查，按维度和时机翻哪份 | 脚本实数、维度表、时机表 | 计数脚本 |
-| 第 2 章 · 第一条命令 | 每份清单先敲什么，判据是什么 | 21 份清单的首条命令 | 各篇 Runbook |
+| 第 2 章 · 第一条命令 | 每份清单先敲什么，判据是什么 | 22 份清单的首条命令 | 各篇 Runbook |
 | 第 3 章 · 信号、重试与互锁 | 小触发怎样被回路放大 | 17 起公开事故 | 官方复盘 |
 | 第 4 章 · 全局推送 | 配置、开关和发布怎样一次伤到全网 | 11 起公开事故 | 官方复盘 |
-| 第 5 章 · 自动化、算力与流量层 | 自动化、控制面、功率、算力与切流怎样坏 | 23 起公开案例、22 个示意 | 官方复盘 |
+| 第 5 章 · 自动化、算力与流量层 | 自动化、控制面、功率、算力与切流怎样坏 | 23 起公开案例、24 个示意 | 官方复盘 |
 | 第 6 章 · 放大器与演练 | 共同结构是什么，怎样改成演练题 | 六种放大器、五步改题 | `tools/arith.py` |
 | 第 7 章 · Runbook | 值班和评审时怎样用这些清单 | 12 条检查项 | 命令与判据 |
 
-## 第 1 章 · 20 份正文清单、238 项检查：按阶段、维度与使用时机索引
+## 第 1 章 · 21 份正文清单、250 项检查：按阶段、维度与使用时机索引
 
-清单项数用脚本数。全书 20 篇正文每篇末章是一份 Runbook。
+清单项数用脚本数。全书 21 篇正文（CTL-01～CTL-20、CTL-23）每篇末章是一份 Runbook（图 1、图 2 保持前 20 篇基线分布，新增 CTL-23 计入算力与流量保护及保护机制与回退维度）。
 
 ### 1.1 用脚本数清每份清单
 
@@ -35,7 +35,7 @@
 python3 - <<'EOF'
 import collections, pathlib, re
 DIM = {"信号与时延": "01 02 09 10 11 15", "增益与稳定": "03 04 05 08",
-       "执行与爆炸半径": "06 12 13 18 20", "护栏与回退": "07 14 16 17 19"}
+       "执行与爆炸半径": "06 12 13 18 20", "保护机制与回退": "07 14 16 17 19 23"}
 stage, dim, row = collections.Counter(), collections.Counter(), collections.defaultdict(list)
 for p in sorted(pathlib.Path("book").glob("[0-9][0-9]-*.md")):
     nn, t = p.name[:2], p.read_text(encoding="utf-8")
@@ -53,21 +53,21 @@ EOF
 ```
 
 ```text
-控制论底座 01:12 02:12 03:12 04:12 小计 48
+控制论基础 01:12 02:12 03:12 04:12 小计 48
 过载与准入 05:12 06:10 07:12 08:12 小计 46
 伸缩与编排 09:12 10:12 11:12 12:12 小计 48
 变更控制 13:12 14:12 15:12 16:12 小计 48
-算力与流量护栏 17:12 18:12 19:12 20:12 小计 48
+算力与流量保护 17:12 18:12 19:12 20:12 23:12 小计 60
 索引 21:12 22:12 小计 24
-正文 238 索引卷 24 全书 262
-按维度: 信号与时延 72，增益与稳定 48，执行与爆炸半径 58，护栏与回退 60
+正文 250 索引卷 24 全书 274
+按维度: 信号与时延 72，增益与稳定 48，执行与爆炸半径 58，保护机制与回退 72
 ```
 
-正文清单只有 CTL-06 是 10 项，其余 19 篇均为 12 项。索引卷的 24 项是本篇第 7 章与 CTL-22 第 9 章的参数评审核对。
+正文清单只有 CTL-06 是 10 项，其余 20 篇均为 12 项。索引卷的 24 项是本篇第 7 章与 CTL-22 第 9 章的参数评审核对。
 
 ### 1.2 按四个维度归类
 
-每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，其余 4 份按主线归入。[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 核对的预测输入和判定样本属于信号是否可信，[CTL-18](./18-gpu-power-thermal-throttling.md) 聚焦单卡降频在同步屏障下的爆炸半径，[CTL-19](./19-training-job-control.md) 聚焦检查点回退、坏机隔离与重启预算限制。
+每份清单跨几个维度，这里按主维度归类：16 份沿用 MAINLINE 里各维度首次展开的篇目，其余 5 份按主线归入。[CTL-10](./10-predictive-scaling-headroom.md) 与 [CTL-15](./15-canary-sequential-testing.md) 核对的预测输入和判定样本属于信号是否可信，[CTL-18](./18-gpu-power-thermal-throttling.md) 聚焦单卡降频在同步屏障下的爆炸半径，[CTL-19](./19-training-job-control.md) 聚焦检查点回退、坏机隔离与重启预算限制，[CTL-23](./23-probabilistic-agent-simplex-control.md) 聚焦概率型 Agent 的 Simplex 安全壳、DCBF 投影与零 LLM 带外接管。
 
 ![四个维度里信号与时延的清单最多，6 份 72 项](assets/21-control-runbook-index/fig-02.svg)
 
@@ -76,7 +76,7 @@ EOF
 | 信号与时延 | CTL-01、CTL-02、CTL-09、CTL-10、CTL-11、CTL-15（6 份，72 项） | 控制器读的是哪个量、多旧、方向对不对 | CTL-01 第 2 条量感知时延；CTL-02 第 3 条 |
 | 增益与稳定 | CTL-03、CTL-04、CTL-05、CTL-08（4 份，48 项） | 是否进入亚稳态、振荡或互锁 | CTL-03 第 1 条判定亚稳态；CTL-04 第 1 条量振荡周期 |
 | 执行与爆炸半径 | CTL-06、CTL-12、CTL-13、CTL-18、CTL-20（5 份，58 项） | 一次动作影响多大、多快生效 | CTL-12 第 10 条先停执行器；CTL-18 第 3 条看异常位图；CTL-20 第 3 条定步长 |
-| 保护机制与回退 | CTL-07、CTL-14、CTL-16、CTL-17、CTL-19（5 份，60 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条；CTL-19 第 10–12 条先隔离再补位 |
+| 保护机制与回退 | CTL-07、CTL-14、CTL-16、CTL-17、CTL-19、CTL-23（6 份，72 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条；CTL-19 第 10–12 条；CTL-23 第 8、11 条带外切断 |
 
 ### 1.3 按五个使用时机调取
 
@@ -128,12 +128,13 @@ EOF
 - **CTL-15（12 项，第 2 条）**：第 1 条确认判定的每条序列都按金丝雀和基线分开。第 2 条：`sum by (version) (increase(http_requests_total{service="svc"}[30m]))`。判据：两臂合计错误数少于 20 个，按样本不足处理，延长而不判定。
 - **CTL-16（12 项，第 2 条）**：第 1 条导出开关平台告警前 60 分钟的审计日志。第 2 条：`sum by (service, reason) (rate(feature_flag_evaluations_total[5m]))`。判据：`ERROR` 加 `DEFAULT` 超过评估总量的 1%，或出现 `STALE`，说明有进程没用上开关服务的规则。
 
-### 2.5 算力与流量保护与索引卷（CTL-17–20、CTL-22：5 份，60 项）
+### 2.5 算力与流量保护与索引卷（CTL-17–20、CTL-23、CTL-22：6 份，72 项）
 
 - **CTL-17（12 项，第 3 条）**：第 1 条确认保护对象的过载耐受，回路时延超过耐受时间的 50% 时下调阈值。第 3 条：`grep -H . /sys/class/powercap/intel-rapl:*/{name,enabled,constraint_*_name,constraint_*_power_limit_uw,constraint_*_time_window_us}`。判据：`long_term` 上限低于该机型日常峰值，说明有人或某个控制器留下了上限。
 - **CTL-18（12 项，第 1 条）**：`nvidia-smi --query-gpu=index,persistence_mode --format=csv,noheader`（配合第 2 条查 `pstate,power.limit,enforced.power.limit`）。判据：非 `Enabled` 时容器退出会让 `-pl` 与 `-lgc` 退回默认值；`enforced < power.limit` 说明存在带外残留封顶，先 `DRAIN` 节点。
 - **CTL-19（12 项，第 6 条）**：第 1 条统计近 14 天意外中断求作业级 $`M`$ 与 $`\text{ETTR}`$（万卡低于 90% 先拆四项损耗）。第 6 条：`srun --wait=60 --kill-on-bad-exit=1`（同时配第 4 条通信超时 60–120 s 与第 10 条 `kubectl cordon <node>`）。判据：阻断单进程坏退后其余节点无限空等，以及未隔离坏机重回调度池。
 - **CTL-20（12 项，第 3 条）**：第 1 条按 $`u \cdot N/(N-1)`$ 算疏散后利用率，超过 0.8 先扩容或降级再切。第 3 条：`python3 -c 'cap=12000; own=5000; h=0.0; print(round((0.9*cap-own)/(1-h)))'`。判据：输出是第一步最多能放的 req/s，超过就拆成更多步。
+- **CTL-23（12 项，第 1 条）**：`python3 calc/23.py`（核对真实告警上下文的 Agent p99 推理时延与临界时延 $`\tau_{\text{crit}}`$）。判据：$`\tau_{\text{p99}} > 0.3\,T_p`$ 或相位裕度低于 $`45^\circ`$ 时严禁直连主闭环，必须降级为 Simplex 异步候选者。
 - **CTL-22（12 项，第 1 条）**：`python3 tools/arith.py mmc <c> <ρ> <S>`。判据：输出的 $`E[W]`$ 超过 $`S/2`$ 时下调目标利用率。
 
 
@@ -363,7 +364,7 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.24 【示意】各篇的示意场景
 
-以下 22 个场景按机制构造，数字是算例，不对应具名组织；CTL-01 第 5.3 节取自 SRE Workbook 的虚构公司算例。
+以下 24 个场景按机制构造，数字是算例，不对应具名组织；CTL-01 第 5.3 节取自 SRE Workbook 的虚构公司算例。
 
 | 篇·节 | 场景 |
 |---|---|
@@ -389,6 +390,8 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 | CTL-18 5.4 | 机柜无死区封顶切入 512 卡训练 |
 | CTL-19 5.4 | 双层默认重启叠加未隔离坏卡空烧 5,913.6 卡时 |
 | CTL-20 5.4 | 灰色故障下自动切回反复翻转 |
+| CTL-23 5.3 | 日志污染叠加单步限幅缺位引发 60 分钟慢漂移雪崩 |
+| CTL-23 5.3 | 区域灰故障拖垮推理网关，零 LLM Simplex 3 秒内静态接管 |
 
 ## 第 6 章 · 六种共同放大器，以及把公开事故改成演练题
 
@@ -565,4 +568,4 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 ---
 
-上一篇：[CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md) · [目录](./README.md) · 下一篇：[CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)
+上一篇：[CTL-23｜算力与流量保护｜概率型 Agent 接入控制环：Simplex 安全壳、控制障碍函数与零 LLM 确定性接管](./23-probabilistic-agent-simplex-control.md) · [目录](./README.md) · 下一篇：[CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)

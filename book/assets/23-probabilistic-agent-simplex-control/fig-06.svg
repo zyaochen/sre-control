@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
+<rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">单步 5% 限幅挡不住 12 步慢漂移，积分预算把损失锁在 15%</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">Agent 每 5 min 发出一次 -4.5% 微步缩容（均合法通过 5% 单步检查）后的剩余可用容量占比</text>
+<text x="40" y="140" font-size="12" fill="#646A73">剩余容量（%）</text>
+<line x1="79.6" y1="452" x2="938" y2="452" stroke="#C9CDD4" stroke-width="1"/>
+<text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">40</text>
+<line x1="79.6" y1="377" x2="938" y2="377" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="381" font-size="12" fill="#646A73" text-anchor="end">60</text>
+<line x1="79.6" y1="302" x2="938" y2="302" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="306" font-size="12" fill="#646A73" text-anchor="end">80</text>
+<line x1="79.6" y1="227" x2="938" y2="227" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="231" font-size="12" fill="#646A73" text-anchor="end">100</text>
+<line x1="79.6" y1="152" x2="938" y2="152" stroke="#EFF0F1" stroke-width="1"/>
+<text x="69.6" y="156" font-size="12" fill="#646A73" text-anchor="end">120</text>
+<text x="79.6" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 0</text>
+<text x="222.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 2</text>
+<text x="365.7" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 4</text>
+<text x="508.8" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 6</text>
+<text x="651.9" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 8</text>
+<text x="795" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 10</text>
+<text x="938" y="474" font-size="12" fill="#646A73" text-anchor="middle">步 12</text>
+<text x="508.8" y="498" font-size="12" fill="#646A73" text-anchor="middle">60 分钟滑动窗口内的连续操作步数</text>
+<polyline points="79.6,227 222.7,260 365.7,283.2 508.8,283.2 651.9,283.2 795,283.2 938,283.2" fill="none" stroke="#3370FF" stroke-width="2.5"/>
+<circle cx="79.6" cy="227" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="87.6" y="217" font-size="12" fill="#245BDB" font-weight="bold">100%</text>
+<circle cx="222.7" cy="260" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="222.7" y="248" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">91.2%</text>
+<circle cx="365.7" cy="283.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="365.7" y="271.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="508.8" cy="283.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="508.8" y="271.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="651.9" cy="283.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="651.9" y="271.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="795" cy="283.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<text x="795" y="271.2" font-size="12" fill="#245BDB" font-weight="bold" text-anchor="middle">85%</text>
+<circle cx="938" cy="283.2" r="4" fill="#FFFFFF" stroke="#3370FF" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,339.5 222.7,339.5 365.7,339.5 508.8,339.5 651.9,339.5 795,339.5 938,339.5" fill="none" stroke="#FF8800" stroke-width="2.5"/>
+<circle cx="79.6" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="222.7" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="365.7" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="508.8" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="651.9" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="795" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<circle cx="938" cy="339.5" r="4" fill="#FFFFFF" stroke="#FF8800" stroke-width="2" data-role="series-point"/>
+<polyline points="79.6,227 222.7,260 365.7,290 508.8,317.4 651.9,342.5 795,365.4 938,386.4" fill="none" stroke="#F54A45" stroke-width="2.5"/>
+<circle cx="79.6" cy="227" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<circle cx="222.7" cy="260" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="222.7" y="282" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">91.2%</text>
+<circle cx="365.7" cy="290" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="365.7" y="312" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">83.2%</text>
+<circle cx="508.8" cy="317.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="508.8" y="305.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">75.9%</text>
+<circle cx="651.9" cy="342.5" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="651.9" y="330.5" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">69.2%</text>
+<circle cx="795" cy="365.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="795" y="353.4" font-size="12" fill="#D83931" font-weight="bold" text-anchor="middle">63.1%</text>
+<circle cx="938" cy="386.4" r="4" fill="#FFFFFF" stroke="#F54A45" stroke-width="2" data-role="series-point"/>
+<text x="950" y="284.2" font-size="13" fill="#245BDB" font-weight="bold">积分预算 15% + 85% 底线</text>
+<text x="950" y="300.2" font-size="12" fill="#245BDB">85%</text>
+<text x="950" y="344" font-size="13" fill="#D46B08" font-weight="bold">实时峰值负载 (70%)</text>
+<text x="950" y="387.4" font-size="13" fill="#D83931" font-weight="bold">仅单步 5% 限幅</text>
+<text x="950" y="403.4" font-size="12" fill="#D83931">57.5%</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/23.py 模型 4 算例</text>
+</svg>

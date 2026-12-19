@@ -1,0 +1,100 @@
+{
+ "type": "graph",
+ "title": "Simplex 用确定性监督器和基线控制器包住概率型 Agent",
+ "subtitle": "高性能 Agent 只提出候选动作；安全裁决、基线接管与带外熔断均不含 LLM 依赖",
+ "source": "来源：Lui Sha (2001)、Seto et al. (1998) 与本文架构整理",
+ "stages": [
+  {
+   "name": "传感",
+   "nodes": [
+    {
+     "id": "tel",
+     "title": "实时遥测",
+     "sub": "负载 · 容量 · 延迟",
+     "tone": "base"
+    }
+   ]
+  },
+  {
+   "name": "双轨决策",
+   "nodes": [
+    {
+     "id": "agent",
+     "title": "概率型 Agent",
+     "sub": "异步推理 · 5–45 s",
+     "tone": "contrast"
+    },
+    {
+     "id": "base",
+     "title": "零 LLM 基线控制器",
+     "sub": "本地确定性 · 亚秒级",
+     "tone": "good",
+     "emph": true
+    }
+   ]
+  },
+  {
+   "name": "安全裁决",
+   "nodes": [
+    {
+     "id": "sup",
+     "title": "监督器与 DCBF 投影",
+     "sub": "滞回切换 · 积分预算",
+     "tone": "main",
+     "emph": true
+    },
+    {
+     "id": "oob",
+     "title": "带外物理切断开关",
+     "sub": "独立于推理与控制面",
+     "tone": "risk"
+    }
+   ]
+  },
+  {
+   "name": "执行",
+   "nodes": [
+    {
+     "id": "plant",
+     "title": "被控生产集群",
+     "sub": "多 AZ 流量与副本",
+     "tone": "base"
+    }
+   ]
+  }
+ ],
+ "edges": [
+  {
+   "from": "tel",
+   "to": "agent"
+  },
+  {
+   "from": "tel",
+   "to": "base"
+  },
+  {
+   "from": "tel",
+   "to": "sup"
+  },
+  {
+   "from": "agent",
+   "to": "sup",
+   "label": "候选"
+  },
+  {
+   "from": "base",
+   "to": "sup",
+   "label": "基线"
+  },
+  {
+   "from": "oob",
+   "to": "sup",
+   "label": "切断"
+  },
+  {
+   "from": "sup",
+   "to": "plant",
+   "label": "执行"
+  }
+ ]
+}

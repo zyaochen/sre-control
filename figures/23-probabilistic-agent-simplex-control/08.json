@@ -1,0 +1,45 @@
+{
+ "type": "flow",
+ "title": "Agent 动作落盘前须过四道确定性校验，超时即切零 LLM 基线",
+ "subtitle": "所有校验均在执行器侧以无 LLM 的确定性代码执行，任何一环否决都直接拦截或切回基线",
+ "source": "来源：OPA、Kubernetes Admission 文档与本文算例整理",
+ "numbered": true,
+ "steps": [
+  {
+   "title": "结构与策略校验",
+   "lines": [
+    "OPA / CEL 准入核验",
+    "白名单动作与目标范围"
+   ],
+   "tone": "base"
+  },
+  {
+   "title": "步长与积分预算",
+   "lines": [
+    "单步变更不超过 5%",
+    "60 min 累积损失封顶"
+   ],
+   "metric": "≤ 15%",
+   "tone": "base"
+  },
+  {
+   "title": "离散 CBF 投影",
+   "lines": [
+    "按 Δh + αh ≥ 0 裁剪",
+    "脉冲动作压回安全集"
+   ],
+   "metric": "0 越界",
+   "tone": "main",
+   "emph": true
+  },
+  {
+   "title": "看门狗切基线",
+   "lines": [
+    "超时或越界切零 LLM 基线",
+    "带外开关支持物理切断"
+   ],
+   "metric": "≥ 300 s",
+   "tone": "good"
+  }
+ ]
+}

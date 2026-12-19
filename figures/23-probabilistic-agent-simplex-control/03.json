@@ -1,0 +1,54 @@
+{
+ "type": "bars",
+ "title": "时延从 0.1 s 拉长到 30 s，系统能承受的增益上限暴跌 122 倍",
+ "subtitle": "一阶加纯滞后对象（Tp = 10 s）的临界最大增益 K_max；低于标称增益 2.0 的红色区间直接发散",
+ "source": "来源：本文 calc/23.py 模型 1 算例",
+ "unit": "",
+ "log": true,
+ "rows": [
+  {
+   "label": "确定性 0.1 s",
+   "value": 157.72,
+   "tone": "good"
+  },
+  {
+   "label": "确定性 1 s",
+   "value": 16.35,
+   "tone": "base"
+  },
+  {
+   "label": "确定性 2 s",
+   "value": 8.5,
+   "tone": "base"
+  },
+  {
+   "label": "单轮 Agent 5 s",
+   "value": 3.81,
+   "tone": "base"
+  },
+  {
+   "label": "工具链 Agent 10 s",
+   "value": 2.26,
+   "tone": "contrast"
+  },
+  {
+   "label": "多步 CoT 15 s",
+   "value": 1.76,
+   "tone": "risk"
+  },
+  {
+   "label": "拥塞 p99 30 s",
+   "value": 1.29,
+   "tone": "risk"
+  },
+  {
+   "label": "重试积压 45 s",
+   "value": 1.16,
+   "tone": "risk"
+  }
+ ],
+ "ref": {
+  "value": 2.0,
+  "label": "标称增益 K0 = 2.0"
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "type": "bars",
+ "title": "恢复回路与 LLM 耦合达 60% 时，年停机时间暴涨至基线的 18.5 倍",
+ "subtitle": "年均 24 次故障、自动止血 2 min、控制器死锁后人工接管 60 min；不同循环依赖耦合度 β 下的年停机分钟数",
+ "source": "来源：本文 calc/23.py 模型 5 算例",
+ "unit": " min",
+ "rows": [
+  {
+   "label": "零 LLM 基线 (β=0)",
+   "value": 48.1,
+   "tone": "good"
+  },
+  {
+   "label": "仅 LLM 波动 (β=0)",
+   "value": 61.9,
+   "tone": "base"
+  },
+  {
+   "label": "遥测/鉴权耦合 (β=0.15)",
+   "value": 268.6,
+   "tone": "base"
+  },
+  {
+   "label": "共享控制面 (β=0.35)",
+   "value": 544.2,
+   "tone": "contrast"
+  },
+  {
+   "label": "区域/风暴耦合 (β=0.60)",
+   "value": 888.8,
+   "tone": "risk"
+  },
+  {
+   "label": "自托管闭环 (β=0.85)",
+   "value": 1233.3,
+   "tone": "risk"
+  }
+ ],
+ "ref": {
+  "value": 52.6,
+  "label": "4 个 9 红线 (52.6 min/年)"
+ }
+}

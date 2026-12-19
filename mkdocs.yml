@@ -2,7 +2,7 @@
 # Local preview: pip install -r docs-site/requirements.txt && mkdocs serve
 site_name: SRE-Control
 site_url: https://zyaochen.github.io/sre-control/
-site_description: SRE 的运行时控制工程：把自适应并发、弃载、重试与熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶和全局切流放进同一套反馈控制语言，讲控制器怎么设计、参数怎么算、控制器自己怎么失稳。22 篇，附排障清单与复算脚本。
+site_description: SRE 的运行时控制工程：把自适应并发、弃载、重试与熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶、全局切流与概率型 Agent Simplex 安全控制放进同一套反馈控制语言，讲控制器怎么设计、参数怎么算、控制器自己怎么失稳。23 篇，附排障清单与复算脚本。
 repo_url: https://github.com/zyaochen/sre-control
 repo_name: zyaochen/sre-control
 edit_uri: blob/main/book/
@@ -80,7 +80,7 @@ extra:
     过载与准入: 过载与准入 · 自适应并发、弃载、重试预算与熔断摘除
     伸缩与编排: 伸缩与编排 · 自动扩缩、预测缓冲、K8s 控制面流控与协调循环
     变更控制: 变更控制 · 配置推送、渐进发布、金丝雀统计判定与功能开关
-    算力与流量保护: 算力与流量保护 · 功率封顶、GPU 降频、训练作业控制与全局切流
+    算力与流量保护: 算力与流量保护 · 功率封顶、GPU 降频、训练作业控制、全局切流与概率型 Agent Simplex 控制
     索引: 索引 · 控制面排障清单总表、控制器失效案例库与控制算术速查
   social:
     - icon: fontawesome/brands/github

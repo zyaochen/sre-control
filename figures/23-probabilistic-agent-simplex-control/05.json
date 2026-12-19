@@ -1,0 +1,39 @@
+{
+ "type": "bars",
+ "title": "不对称回差叠 300 s 驻留，把切换抖动从 152 次/时压到 7.5 次/时",
+ "subtitle": "噪声边界（AR(1) 均值 0.125，σ = 0.042）下 24 小时仿真；五种切换策略的每小时翻转次数",
+ "source": "来源：本文 calc/23.py 模型 3 算例",
+ "unit": " 次/时",
+ "log": true,
+ "rows": [
+  {
+   "label": "零迟滞 (T=0)",
+   "value": 152.29,
+   "tone": "risk"
+  },
+  {
+   "label": "回差 0.10/0.14 (T=0)",
+   "value": 88.62,
+   "tone": "contrast"
+  },
+  {
+   "label": "回差 0.10/0.17 (T=0)",
+   "value": 53.71,
+   "tone": "base"
+  },
+  {
+   "label": "回差 + 180 s 驻留",
+   "value": 17.88,
+   "tone": "base"
+  },
+  {
+   "label": "回差 + 300 s 驻留",
+   "value": 7.46,
+   "tone": "main"
+  }
+ ],
+ "ref": {
+  "value": 78.6,
+  "label": "ADT 稳定上限 (τ_a* = 45.8 s)"
+ }
+}

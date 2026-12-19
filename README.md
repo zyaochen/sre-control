@@ -1,8 +1,8 @@
 # SRE-Control
 
-我写的一本面向 SRE 的运行时控制工程电子书。限流、弃载、重试、熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶和全局切流，在书里都按同一种结构来读：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。很多线上大事故里部件没坏，坏的是这条回路，所以每篇讲一个控制器怎么设计、参数怎么算、它自己怎么失稳、失灵时怎么备用保障，并配公开事故复盘和一份能照做的 Runbook 清单。全书贯穿四个维度：信号与时延、增益与稳定、执行与爆炸半径、保护机制与回退。
+我写的一本面向 SRE 的运行时控制工程电子书。限流、弃载、重试、熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶、全局切流与概率型 Agent Simplex 安全控制，在书里都按同一种结构来读：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。很多线上大事故里部件没坏，坏的是这条回路，所以每篇讲一个控制器怎么设计、参数怎么算、它自己怎么失稳、失灵时怎么备用保障，并配公开事故复盘和一份能照做的 Runbook 清单。全书贯穿四个维度：信号与时延、增益与稳定、执行与爆炸半径、保护机制与回退。
 
-全书 22 篇，分控制论基础、过载与准入、伸缩与编排、变更控制、算力与流量保护五个阶段，最后两篇是索引卷：CTL-21 汇总全书 262 项检查和 51 起公开案例，CTL-22 汇总七组控制工程公式和 29 个子命令的复算脚本。
+全书 23 篇（正文 CTL-01～CTL-20、CTL-23 共 21 篇，外加两篇索引卷），分控制论基础、过载与准入、伸缩与编排、变更控制、算力与流量保护五个阶段：CTL-21 汇总全书 274 项检查和 51 起公开案例，CTL-22 汇总七组控制工程公式和 29 个子命令的复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 CTL-00 读起，里面有篇目表和按线上症状跳读的路径；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -38,15 +38,15 @@
 
 | 路径 | 内容 |
 |---|---|
-| `book/README.md` | CTL-00 总览：四维地图、22 篇篇目、按症状跳读的路径和与其他书的分工 |
+| `book/README.md` | CTL-00 总览：四维地图、23 篇篇目、按症状跳读的路径和与其他书的分工 |
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `CTL-NN` 一致 |
-| `book/assets/NN-slug/fig-KK.svg` | 配图，共 198 张，已提交在仓库里，克隆即可离线看 |
+| `book/assets/NN-slug/fig-KK.svg` | 配图，共 206 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
 | `book.json` | 篇号前缀、阶段名与校验机制阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
 | `tools/check_book.py` | 全书校验机制：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 与 spec 是否一致 |
 | `tools/arith.py` | 复算书里的七组控制工程算术，只依赖 Python 标准库 |
-| `calc/NN.py` | 每篇一个复算脚本（CTL-01～CTL-20），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
+| `calc/NN.py` | 每篇一个复算脚本（CTL-01～CTL-20、CTL-23），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
 | `tools/test_check_book.py`、`tools/test_arith.py` | 上面两个脚本的单测 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站的配置、构建钩子、样式和锁定依赖 |
 | `.github/workflows/` | `check.yml` 跑 ruff、单测和校验机制；`pages.yml` 构建在线版并在推送 `main` 后发布 |
@@ -56,7 +56,7 @@
 ```bash
 python3 -m unittest discover -s tools      # check_book 与 arith 的单测
 python3 -m unittest discover -s docs-site  # MkDocs 构建钩子的单测
-python3 tools/check_book.py --all          # 22 篇加总览，共 23 份 Markdown 的门禁
+python3 tools/check_book.py --all          # 23 篇加总览，共 24 份 Markdown 的门禁
 python3 calc/05.py                         # 复算某一篇正文里的全部算例
 python3 tools/arith.py retry 0.5 3 3       # 复算示例：底层失败率 50%，每层重试 3 次，共 3 层
 ```
