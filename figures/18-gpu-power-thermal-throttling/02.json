@@ -44,7 +44,7 @@
         },
         {
           "id": "swtherm",
-          "title": "软件热控闭环",
+          "title": "软件热控完整链路",
           "sub": "T.Limit <= 0 °C 触发",
           "tone": "contrast"
         },
@@ -117,19 +117,58 @@
     }
   ],
   "edges": [
-    {"from": "inband", "to": "arb"},
-    {"from": "oob", "to": "arb"},
-    {"from": "temp", "to": "swtherm"},
-    {"from": "temp", "to": "hwtherm"},
-    {"from": "pin", "to": "hwbrk"},
-    {"from": "arb", "to": "m04"},
-    {"from": "swtherm", "to": "m20"},
-    {"from": "hwtherm", "to": "m48"},
-    {"from": "hwbrk", "to": "m88"},
-    {"from": "m04", "to": "steady"},
-    {"from": "m20", "to": "drain_t"},
-    {"from": "m48", "to": "drain_hw"},
-    {"from": "m88", "to": "drain_hw"}
+    {
+      "from": "inband",
+      "to": "arb"
+    },
+    {
+      "from": "oob",
+      "to": "arb"
+    },
+    {
+      "from": "temp",
+      "to": "swtherm"
+    },
+    {
+      "from": "temp",
+      "to": "hwtherm"
+    },
+    {
+      "from": "pin",
+      "to": "hwbrk"
+    },
+    {
+      "from": "arb",
+      "to": "m04"
+    },
+    {
+      "from": "swtherm",
+      "to": "m20"
+    },
+    {
+      "from": "hwtherm",
+      "to": "m48"
+    },
+    {
+      "from": "hwbrk",
+      "to": "m88"
+    },
+    {
+      "from": "m04",
+      "to": "steady"
+    },
+    {
+      "from": "m20",
+      "to": "drain_t"
+    },
+    {
+      "from": "m48",
+      "to": "drain_hw"
+    },
+    {
+      "from": "m88",
+      "to": "drain_hw"
+    }
   ],
   "source": "依据 NVIDIA nvidia-smi 文档、NVML R550 位图定义与 DCGM 字段 ID 112/1420-1424 绘制"
 }

@@ -1,7 +1,7 @@
 {
   "type": "layers",
   "title": "越往上层信息越全，越往下层单次拒绝越便宜",
-  "subtitle": "从调用方本地到存储引擎的五层弃载点：平时靠深层精细分流，极端洪峰靠浅层兜底保命",
+  "subtitle": "从调用方本地到存储引擎的五层弃载点：平时靠深层精细分流，极端洪峰靠浅层备用保障保命",
   "source": "来源：AWS Builders' Library、Google SRE Book、Envoy Overload Manager 文档与本文第 3 章",
   "arrows": true,
   "layers": [
@@ -10,8 +10,14 @@
       "note": "0 网络开销",
       "tone": "good",
       "items": [
-        {"label": "客户端自适应限流", "sub": "按 requests / accepts 自限"},
-        {"label": "上游协同准入", "sub": "顺带回传下游准入水位"}
+        {
+          "label": "客户端自适应限流",
+          "sub": "按 requests / accepts 自限"
+        },
+        {
+          "label": "上游协同准入",
+          "sub": "顺带回传下游准入水位"
+        }
       ]
     },
     {
@@ -19,8 +25,14 @@
       "note": "约 5 us",
       "tone": "base",
       "items": [
-        {"label": "iptables / eBPF 限连", "sub": "不进用户态进程"},
-        {"label": "tcp_listener_accept", "sub": "建链前直接关闭套接字"}
+        {
+          "label": "iptables / eBPF 限连",
+          "sub": "不进用户态进程"
+        },
+        {
+          "label": "tcp_listener_accept",
+          "sub": "建链前直接关闭套接字"
+        }
       ]
     },
     {
@@ -28,8 +40,15 @@
       "note": "约 50 us",
       "tone": "main",
       "items": [
-        {"label": "RST_STREAM / GOAWAY", "sub": "分配流对象前拒绝"},
-        {"label": "decode_headers 弃载", "sub": "解析头部后回本地 503", "emph": true}
+        {
+          "label": "RST_STREAM / GOAWAY",
+          "sub": "分配流对象前拒绝"
+        },
+        {
+          "label": "decode_headers 弃载",
+          "sub": "解析头部后回本地 503",
+          "emph": true
+        }
       ]
     },
     {
@@ -37,8 +56,14 @@
       "note": "约 400 us",
       "tone": "base",
       "items": [
-        {"label": "优先级与租户分桶", "sub": "Zuul 1–100 分 / Envoy 分桶"},
-        {"label": "TLS 与鉴权已完成", "sub": "5 倍入站即耗尽 CPU"}
+        {
+          "label": "优先级与租户分桶",
+          "sub": "Zuul 1–100 分 / Envoy 分桶"
+        },
+        {
+          "label": "TLS 与鉴权已完成",
+          "sub": "5 倍入站即耗尽 CPU"
+        }
       ]
     },
     {
@@ -46,8 +71,14 @@
       "note": "最准但最贵",
       "tone": "contrast",
       "items": [
-        {"label": "线程池 LIFO + CoDel", "sub": "感知真实排队与截止时间"},
-        {"label": "存储分区调节器", "sub": "感知热键、写字节与复制滞后"}
+        {
+          "label": "线程池 LIFO + CoDel",
+          "sub": "感知真实排队与截止时间"
+        },
+        {
+          "label": "存储分区调节器",
+          "sub": "感知热键、写字节与复制滞后"
+        }
       ]
     }
   ]

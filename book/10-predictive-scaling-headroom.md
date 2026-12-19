@@ -14,7 +14,7 @@
 
 按全书四个控制维度看，信号与时延对应就绪时延、提前量和预测误差随提前量的增长；增益与稳定对应两个控制器的合成规则和缩容稳定窗口；执行与爆炸半径对应缓冲分几层以及每层的唤醒速度；边界与回退对应 ForecastOnly、残差越限判据、最大容量上限和静态下限。反馈回路与死区的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，利用率拐点见 [CTL-02](./02-queueing-for-controllers.md)，HPA 本身的算法与稳定窗口见 [CTL-09](./09-autoscaling-loops.md)。容量规划（按季度、按采购周期的需求预测与水位线）属于 [SRE-10](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)，此处只讨论分钟到小时尺度上的预测控制器。
 
-![预测器提前下单、反应式兜底，两路取大后交给分层缓冲执行](assets/10-predictive-scaling-headroom/fig-01.svg)
+![预测器提前下单、反应式备用保障，两路取大后交给分层缓冲执行](assets/10-predictive-scaling-headroom/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -188,7 +188,7 @@ description: "Priority class used by overprovisioning."
 
 ### 4.1 取较大值，不取平均
 
-主流实现给出的答案一致。AWS 在多条扩缩策略同时生效时让每条策略独立计算期望容量，然后取最大值，文档的例子是目标跟踪要 10 台、预测要 8 台，伸缩组取 10 台 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。HPA 配置多个指标时对每个指标分别算副本数，取最大的那个 [[8]](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)，KEDA 的 cron 触发器正是借这条规则当动态下限用 [[16]](https://keda.sh/docs/2.21/scalers/cron/)。Google 的预测扩缩在实时信号高于预测时以实时值为准，因此开启预测的实例组可用性只会更高 [[12]](https://docs.cloud.google.com/compute/docs/autoscaler/predictive-autoscaling)。Scryer 的说法是，预测不到的突发由亚马逊的反应式扩缩兜底，两者互补 [[1]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-a3f8fc922270)。
+主流实现给出的答案一致。AWS 在多条扩缩策略同时生效时让每条策略独立计算期望容量，然后取最大值，文档的例子是目标跟踪要 10 台、预测要 8 台，伸缩组取 10 台 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)。HPA 配置多个指标时对每个指标分别算副本数，取最大的那个 [[8]](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)，KEDA 的 cron 触发器正是借这条规则当动态下限用 [[16]](https://keda.sh/docs/2.21/scalers/cron/)。Google 的预测扩缩在实时信号高于预测时以实时值为准，因此开启预测的实例组可用性只会更高 [[12]](https://docs.cloud.google.com/compute/docs/autoscaler/predictive-autoscaling)。Scryer 的说法是，预测不到的突发由亚马逊的反应式扩缩备用保障，两者互补 [[1]](https://netflixtechblog.com/scryer-netflixs-predictive-auto-scaling-engine-a3f8fc922270)。
 
 取较大值的理由可以用仿真看清楚。示意场景（`calc/10.py` 第 4 章）：120 分钟内先来一波预测器完全掌握的早高峰（第 20 到 26 分钟从 2,100 爬到 6,300 req/s），再来一波它完全不知道的突发（第 75 到 80 分钟从 2,800 爬到 7,000 req/s）。控制器参数设为冷启动 240 s、提前量 300 s，HPA 每 15 s 同步、容忍度 10%、缩容稳定窗口 300 s，每副本按 70 req/s 规划、100 req/s 饱和。
 
@@ -291,10 +291,10 @@ Neon 在 2025 年 5 月 16 日和 19 日两次发生 AWS us-east-1 的数据库�
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：前馈与反馈、死区与纯滞后的定义。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：目标利用率为什么不能贴着 100% 设。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：盲窗内的过载如何被重试锁住。
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：预测与反应式并联时的互扰。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：前馈与反馈、死区与纯滞后的定义。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：目标利用率为什么不能贴着 100% 设。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：盲窗内的过载如何被重试锁住。
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：预测与反应式并联时的互扰。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：重试放大算术，可用来理解 Pokémon GO 案例里负载均衡层与客户端的重试。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：反应式控制器本身的算法与时延拆解。
 - [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)：大批量扩容对控制面的冲击。

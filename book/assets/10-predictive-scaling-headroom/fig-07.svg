@@ -106,5 +106,5 @@
 <text x="971.7" y="360.5" font-size="13" fill="#D83931" font-weight="bold">纯预测</text>
 <text x="220.7" y="376" font-size="13" fill="#D46B08" font-weight="bold">反应式 4,000 ＜ 5,600</text>
 <text x="951.7" y="376" font-size="13" fill="#D83931" font-weight="bold" text-anchor="end">纯预测停在 4,000</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/10.py 第 4 章闭环仿真；容量 = 就绪副本 × 100 req/s</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/10.py 第 4 章完整链路仿真；容量 = 就绪副本 × 100 req/s</text>
 </svg>

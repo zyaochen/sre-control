@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 483" width="1200" height="483">
 <rect x="0" y="0" width="1200" height="483" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">错误输入经差集放大成全量动作，护栏要卡在执行之前</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">协调循环的一轮：期望与观测求差集，差集交给执行器；橙色是本篇讨论的护栏位置</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">错误输入经差集放大成全量动作，保护机制要卡在执行之前</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">协调循环的一轮：期望与观测求差集，差集交给执行器；橙色是本篇讨论的保护机制位置</text>
 <text x="113.6" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">输入</text>
 <text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">计算</text>
-<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">护栏</text>
+<text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">保护机制</text>
 <text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">执行</text>
 <text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">对象</text>
 <polyline points="191.2,200 232.2,200 232.2,259 269.2,259" fill="none" stroke="#8F959E" stroke-width="2"/>

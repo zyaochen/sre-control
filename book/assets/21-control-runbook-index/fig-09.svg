@@ -36,7 +36,7 @@
 <circle cx="510" cy="299.6" r="13" fill="#E4FAE1" stroke="#34C724" stroke-width="2"/>
 <text x="510" y="304.1" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">5</text>
 <text x="306" y="309.5" font-size="14" fill="#2EA121" font-weight="bold">回填清单</text>
-<text x="306" y="332.2" font-size="13" fill="#646A73">差距落成条目或护栏</text>
+<text x="306" y="332.2" font-size="13" fill="#646A73">差距落成条目或保护机制</text>
 <text x="600" y="247.9" font-size="18" fill="#1F2329" font-weight="bold" text-anchor="middle">检测、叫停、恢复三个时延</text>
 <text x="40" y="396" font-size="12" fill="#646A73" data-role="source">来源：本篇第 6.2 节</text>
 </svg>

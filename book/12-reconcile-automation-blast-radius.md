@@ -1,4 +1,4 @@
-# CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏
+# CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制
 
 > 协调循环每轮用期望状态与观测状态求差并交给执行器，它不依赖历史记录，因此既能从任意故障中恢复，也会把错误输入算出的差集执行到底。自动化的爆炸半径由差集规模、执行速率和中途叫停机制决定，选主、驱逐限速、比例上限与人工确认点都是在给这三项设边界。
 
@@ -12,7 +12,7 @@
 
 本篇落在全书的执行与爆炸半径维度，同时涉及另外三个维度：缓存视图陈旧与选主依赖本地计时属于信号与时延，自触发循环和多控制器争抢同一批对象属于增益与稳定，比例上限、原地停住和人工确认点属于安全边界与回退。回路五要素见 [CTL-01](./01-feedback-loop-anatomy.md)，多控制器互扰见 [CTL-04](./04-oscillation-stability.md)，API Server 一侧的 List 风暴、优先级与公平性和工作队列限速见 [CTL-11](./11-k8s-control-plane-overload.md)，配置推送的分阶段与最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，控制循环方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
 
-![错误输入经差集放大成全量动作，护栏要卡在执行之前](assets/12-reconcile-automation-blast-radius/fig-01.svg)
+![错误输入经差集放大成全量动作，保护机制要卡在执行之前](assets/12-reconcile-automation-blast-radius/fig-01.svg)
 
 | 章节 | 回答的线上问题 | 核心机制 | 首选工具 |
 |---|---|---|---|
@@ -284,14 +284,14 @@ Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 U
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)
 - [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)
-- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
+- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)
 - [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
-- [SRE-08｜地基｜复盘与组织学习：无责复盘、行动项闭环、怎么读公开事故](https://zyaochen.github.io/sre-runbook/08-postmortem/)
+- [SRE-08｜地基｜复盘与组织学习：无责复盘、行动项完整链路、怎么读公开事故](https://zyaochen.github.io/sre-runbook/08-postmortem/)
 - [SRE-14｜韧性｜数据面高可用：数据库、缓存、KV 的副本、一致性与故障域](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)
 - [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)
 - [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)
@@ -372,4 +372,4 @@ Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 U
 
 ---
 
-上一篇：[CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md) · [目录](./README.md) · 下一篇：[CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
+上一篇：[CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md) · [目录](./README.md) · 下一篇：[CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)

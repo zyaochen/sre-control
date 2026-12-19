@@ -4,12 +4,12 @@
 
 ## 核心结论
 
-- **20 份正文清单共 238 项**：控制论底座、伸缩与编排、变更控制、算力与流量护栏各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 262 项。
+- **20 份正文清单共 238 项**：控制论基础、伸缩与编排、变更控制、算力与流量保护各 48 项，过载与准入 46 项（[CTL-06](./06-load-shedding.md) 是 10 项）。加上 [CTL-22](./22-control-arithmetic.md) 与本篇各 12 项，全书 262 项。
 - **维持效应把短触发拖成长故障**：DynamoDB 2015 年一次短暂网络中断后，重试让元数据服务停在高负载，恢复用了 4 小时 51 分钟[[1]](https://aws.amazon.com/message/5467D2/)；Cloudflare 2020 年交换机 6 分钟后自愈，自动切主却让 API 与控制台受影响 6 小时 33 分钟[[2]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。
 - **全局一次性推送让故障没有阶段可停**：Cloudflare 2025-12-05 的熔断开关 1 分钟传遍全网[[3]](https://blog.cloudflare.com/5-december-2025-outage/)；Google Cloud 2025-06-12 一条策略几秒复制到全球[[4]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；CrowdStrike 2024-07-19 的内容更新推了 78 分钟[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)。
 - **恢复期是第二个事故窗口**：Facebook 2021-10-04 担心流量激增和功耗反转，没有一次打开全部服务[[6]](https://engineering.fb.com/2021/10/05/networking-traffic/outage-details/)；Azure Front Door 2025-10-29 先手工放少数站点，1 小时 50 分钟后才交回自动调度[[7]](https://azure.status.microsoft/en-us/status/history/?trackingId=YKYN-BWZ)。
 
-本篇在四个维度上的位置：第 1 章按维度给清单归类；第 3–5 章的失效环节里，传感器失真属于信号与时延，正反馈与互锁属于增益与稳定，推送范围属于执行与爆炸半径，退路缺失与恢复放量属于护栏与回退；第 6 章的放大器是这些维度的交叉点。文中公开资料核对于 2026 年 12 月。
+本篇在四个维度上的位置：第 1 章按维度给清单归类；第 3–5 章的失效环节里，传感器失真属于信号与时延，正反馈与互锁属于增益与稳定，推送范围属于执行与爆炸半径，退路缺失与恢复放量属于保护机制与回退；第 6 章的放大器是这些维度的交叉点。文中公开资料核对于 2026 年 12 月。
 
 ![正文 20 份清单共 238 项，五个阶段各约 48 项](assets/21-control-runbook-index/fig-01.svg)
 
@@ -76,7 +76,7 @@ EOF
 | 信号与时延 | CTL-01、CTL-02、CTL-09、CTL-10、CTL-11、CTL-15（6 份，72 项） | 控制器读的是哪个量、多旧、方向对不对 | CTL-01 第 2 条量感知时延；CTL-02 第 3 条 |
 | 增益与稳定 | CTL-03、CTL-04、CTL-05、CTL-08（4 份，48 项） | 是否进入亚稳态、振荡或互锁 | CTL-03 第 1 条判定亚稳态；CTL-04 第 1 条量振荡周期 |
 | 执行与爆炸半径 | CTL-06、CTL-12、CTL-13、CTL-18、CTL-20（5 份，58 项） | 一次动作影响多大、多快生效 | CTL-12 第 10 条先停执行器；CTL-18 第 3 条看异常位图；CTL-20 第 3 条定步长 |
-| 护栏与回退 | CTL-07、CTL-14、CTL-16、CTL-17、CTL-19（5 份，60 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条；CTL-19 第 10–12 条先隔离再补位 |
+| 保护机制与回退 | CTL-07、CTL-14、CTL-16、CTL-17、CTL-19（5 份，60 项） | 控制器失灵时停在哪里、谁接管 | CTL-07 第 5 条切断重试与对冲；CTL-16 第 7 条；CTL-19 第 10–12 条先隔离再补位 |
 
 ### 1.3 按五个使用时机调取
 
@@ -100,7 +100,7 @@ EOF
 
 ![告警响后先按症状选清单，再敲那份清单的第一条命令](assets/21-control-runbook-index/fig-04.svg)
 
-### 2.1 控制论底座（CTL-01–04：4 份，48 项）
+### 2.1 控制论基础（CTL-01–04：4 份，48 项）
 
 - **CTL-01（12 项，第 1 条）**：`kubectl get hpa <name> -o yaml`。判据：写不出传感器的完整链路（谁采集、多久一次、窗口多长）时，先补这一段。
 - **CTL-02（12 项，第 1 条）**：PromQL `sum(inflight_requests) / (sum(rate(requests_total[1m])) * sum(rate(request_duration_seconds_sum[1m])) / sum(rate(request_duration_seconds_count[1m])))`。判据：偏离 1 超过 20% 时，口径对齐之前不拿这些信号驱动控制器。
@@ -128,7 +128,7 @@ EOF
 - **CTL-15（12 项，第 2 条）**：第 1 条确认判定的每条序列都按金丝雀和基线分开。第 2 条：`sum by (version) (increase(http_requests_total{service="svc"}[30m]))`。判据：两臂合计错误数少于 20 个，按样本不足处理，延长而不判定。
 - **CTL-16（12 项，第 2 条）**：第 1 条导出开关平台告警前 60 分钟的审计日志。第 2 条：`sum by (service, reason) (rate(feature_flag_evaluations_total[5m]))`。判据：`ERROR` 加 `DEFAULT` 超过评估总量的 1%，或出现 `STALE`，说明有进程没用上开关服务的规则。
 
-### 2.5 算力与流量护栏与索引卷（CTL-17–20、CTL-22：5 份，60 项）
+### 2.5 算力与流量保护与索引卷（CTL-17–20、CTL-22：5 份，60 项）
 
 - **CTL-17（12 项，第 3 条）**：第 1 条确认保护对象的过载耐受，回路时延超过耐受时间的 50% 时下调阈值。第 3 条：`grep -H . /sys/class/powercap/intel-rapl:*/{name,enabled,constraint_*_name,constraint_*_power_limit_uw,constraint_*_time_window_us}`。判据：`long_term` 上限低于该机型日常峰值，说明有人或某个控制器留下了上限。
 - **CTL-18（12 项，第 1 条）**：`nvidia-smi --query-gpu=index,persistence_mode --format=csv,noheader`（配合第 2 条查 `pstate,power.limit,enforced.power.limit`）。判据：非 `Enabled` 时容器退出会让 `-pl` 与 `-lgc` 退回默认值；`enforced < power.limit` 说明存在带外残留封顶，先 `DRAIN` 节点。
@@ -223,7 +223,7 @@ EOF
 
 失败保护路径的缺陷删掉了全部 GCE IP 段，金丝雀判定不安全，结论却没传回推送流程；Anycast 冗余掩盖了逐站点撤回，4 小时 17 分钟后最后一个站点收到配置，全部区域失去外部连接 18 分钟[[24]](https://status.cloud.google.com/incident/compute/16007)。失效环节：判定没有进回路，传感器被冗余掩盖（[CTL-13](./13-config-push-poison-pill.md) 第 5.1 节）。
 
-### 4.2 【公开事故】Cloudflare 2025-11-18：每 5 分钟生成一次的毒丸
+### 4.2 【公开事故】Cloudflare 2025-11-18：每 5 分钟生成一次的异常载荷
 
 权限变更让特征文件超过代理预分配的 200 个特征上限，代理 panic；生成器每 5 分钟跑一次，好坏文件交替，错误率来回摆动。从影响开始到停止生成共 176 分钟[[25]](https://blog.cloudflare.com/18-november-2025-outage/)。失效环节：推送器就是生成器，代理没有退回上一份文件的路径（[CTL-13](./13-config-push-poison-pill.md) 第 5.2 节）。
 
@@ -233,7 +233,7 @@ EOF
 
 ### 4.4 【公开事故】CrowdStrike 2024-07-19：内容更新没有分阶段
 
-UTC 04:09 推送快速响应内容，05:27 撤回，这 78 分钟里推送一直在进行[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)；校验器按 21 个输入检查、解释器只拿到 20 个，整改后才给模板实例加了部署环[[26]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。失效环节：配置执行器没有阶段，校验与解释的契约不一致（[CTL-13](./13-config-push-poison-pill.md) 第 5.4 节）。
+UTC 04:09 推送快速响应内容，05:27 撤回，这 78 分钟里推送一直在进行[[5]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)；校验器按 21 个输入检查、解释器只拿到 20 个，整改后才给模板实例加了部署环[[26]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。失效环节：配置执行器没有阶段，校验与解释的约定不一致（[CTL-13](./13-config-push-poison-pill.md) 第 5.4 节）。
 
 ### 4.5 【公开事故】Cloudflare 2025-12-05：熔断开关第一次作用在 execute 规则上
 
@@ -355,11 +355,11 @@ Cilium 大量 LIST 让 API Server 内存到 50 GB，一台崩溃后请求转到�
 
 ### 5.22 【公开事故】BigScience BLOOM-176B 2022-03/04/05：存盘前两步崩溃丢 7.3 h 与评估死锁空转
 
-2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作，CTL-19 推算 40 s 存盘对应的 Daly 最优间隔远短于 7.29 h。04-30 评估死锁致 384 卡 `GPU-Util` 显示 `100%` 空转超 3 小时、查因与回滚累计损失约 18 小时，05-18 复发后定位为验证集 `DataLoader` 锁竞态[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
+2022-03-21 在 250 步保存周期末差 2 步崩溃丢 7.3 小时工作，CTL-19 推算 40 s 存盘对应的 Daly 最优间隔远短于 7.29 h。04-30 评估死锁致 384 卡 `GPU-Util` 显示 100% 空转超 3 小时、查因与回滚累计损失约 18 小时，05-18 复发后定位为验证集 `DataLoader` 锁竞态[[48]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)。失效环节：保存周期脱离故障率，通信看门狗缺位且 `GPU-Util` 失真（[CTL-19](./19-training-job-control.md) 第 5.2 节）。
 
 ### 5.23 【公开事故】Meta AI 研究集群（HPCA 2025 披露）：1,024 卡作业循环重排 35 次触发 548 次抢占
 
-一个 1,024 卡作业遇 `NODE_FAIL` 后无上限重入队 35 次，累计触发 548 次低优任务抢占、波及超 7,000 张 GPU；常规每 5 分钟运行的周期性健康检查漏掉了 40 台柠檬节点[[52]](https://arxiv.org/abs/2410.21680)。失效环节：重入队无进度门禁与速率上限，常规周期性健康检查漏检间歇故障（[CTL-19](./19-training-job-control.md) 第 5.3 节）。
+一个 1,024 卡作业遇 `NODE_FAIL` 后无上限重入队 35 次，累计触发 548 次低优任务抢占、波及超 7,000 张 GPU；常规每 5 分钟运行的周期性健康检查漏掉了 40 台柠檬节点[[52]](https://arxiv.org/abs/2410.21680)。失效环节：重入队无进度校验机制与速率上限，常规周期性健康检查漏检间歇故障（[CTL-19](./19-training-job-control.md) 第 5.3 节）。
 
 ### 5.24 【示意】各篇的示意场景
 
@@ -453,7 +453,7 @@ python3 tools/arith.py flaps 0.5 3 6 10
 ## 延伸阅读
 
 - [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)：第 6.2 节与第 7 章用到的 `tools/arith.py` 子命令。
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：标注失效环节时用的回路要素。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：标注失效环节时用的回路要素。
 - [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：方法论一侧的清单与事故库。
 - [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：演练题怎样组织成 game day。
 
@@ -565,4 +565,4 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 ---
 
-上一篇：[CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md) · [目录](./README.md) · 下一篇：[CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)
+上一篇：[CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md) · [目录](./README.md) · 下一篇：[CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)

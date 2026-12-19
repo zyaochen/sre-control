@@ -9,7 +9,7 @@
 <text x="300.5" y="177" font-size="14" fill="#1F2329" text-anchor="middle">上层控制器 9 s</text>
 <rect x="440.9" y="144" width="256.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="569.4" y="167" font-size="14" fill="#1F2329" text-anchor="middle">惩罚超额者优先</text>
-<text x="569.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">下发契约限值</text>
+<text x="569.4" y="187" font-size="12" fill="#646A73" text-anchor="middle">下发约定限值</text>
 <rect x="709.8" y="144" width="256.9" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="838.3" y="177" font-size="14" fill="#1F2329" text-anchor="middle">限值随电源切换</text>
 <rect x="40" y="228" width="942.7" height="72" rx="12" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="layer"/>

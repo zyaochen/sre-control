@@ -31,7 +31,7 @@
 
 Google SRE 第 21 章指出，把服务容量建模成固定的每秒查询数，或用请求表面静态特征充当资源消耗代理，往往是个糟糕的指标，因为不同查询的资源开销差异很大，且会随发起请求的客户端代码、时段乃至软件新版本而变化[[2]](https://sre.google/sre-book/handling-overload/)。
 
-用 `calc/05.py` 的示意算例对比两者。设某实例有 32 个工作线程，正常查询每请求占用线程 20 ms，真实容量为 $`32 / 0.020 = 1,600\text{ req/s}`$。运维按 75% 利用率设了 `1,200 req/s` 静态令牌桶，平时平均在途数仅 $`1,200 \times 0.020 = 24`$。当慢查询或下游抖动使单次耗时翻倍到 40 ms，真实容量降为 $`32 / 0.040 = 800\text{ req/s}`$：
+用 `calc/05.py` 的示意算例对比两者。设某实例有 32 个工作线程，正常查询每请求占用线程 20 ms，真实容量为 $`32 / 0.020 = 1,600\text{ req/s}`$。运维按 75% 利用率设了 1,200 req/s 静态令牌桶，平时平均在途数仅 $`1,200 \times 0.020 = 24`$。当慢查询或下游抖动使单次耗时翻倍到 40 ms，真实容量降为 $`32 / 0.040 = 800\text{ req/s}`$：
 
 - **静态令牌桶（1,200 req/s）**：只数请求个数，继续每秒放进 1,200 个请求，达到当前容量的 1.5 倍，等待队列以每秒 400 个请求的速度膨胀，几秒内拖超时客户端并诱发重试放大。
 - **并发信号量（`L = 40`）**：限制同一时刻最多 40 个请求在途（32 个执行 + 8 个短缓冲），超限立即返回 HTTP 503。耗时翻倍至 40 ms 后，槽位周转放慢，信号量按 $`\lambda = L / W`$ 自动把放行速率压回 800 req/s，平均时延封顶在 $`40 / 800 = 50\text{ ms}`$[[1]](https://people.cs.umass.edu/~emery/classes/cmpsci691st/readings/OS/Littles-Law-50-Years-Later.pdf)[[4]](https://github.com/Netflix/concurrency-limits)。
@@ -71,7 +71,7 @@ $$L_{k+1} = \begin{cases} \max\!\left(L_{\min},\, \lfloor b_D \cdot L_k \rfloor\
 
 Chiu 与 Jain 在 1989 年证明，四类线性增减组合（AIAD、AIMD、MIAD、MIMD）里，只有 AIMD（$`a_I > 0, 0 < b_D < 1`$）能从任意初值同时收敛到高效率与多方公平[[5]](https://web.stanford.edu/class/cs244/papers/cong_av.pdf)：加性增长沿 45° 线推进保持差值不变，乘性退避沿径向回缩把差值按 $`b_D`$ 等比压缩。按 `calc/05.py` 复算，共享容量 80 的两个调用方从 $`x_1 = 10, x_2 = 70`$（Jain 公平指数 0.6400）出发，在 $`a_I = 2, b_D = 0.75`$ 下迭代 14 拍升至 0.8559，第 28 拍达 0.9591。
 
-Netflix `AIMDLimit.java` 默认取 `minLimit = 20`、`maxLimit = 200`、`backoffRatio = 0.9`、超时 5 s，并用 `inflight * 2 >= currentLimit` 防空闲上漂[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)。纯 AIMD 做服务端限流有两处短板：一是只能等请求超时或报错才退避，稳态不停锯齿探顶；二是快砍慢爬的时间常数高度不对称。GitLab Gitaly 每 30 s 校准一次：正常 `+1`，cgroup 内存超 90% 或 CPU 节流达 50% 时 `×0.5`[[19]](https://docs.gitlab.com/administration/gitaly/concurrency_limiting/)。从 `max_limit = 60` 连续两次砍半到 `min_limit = 20` 只需 60 s，而按每 30 s 加 1 爬回 60 要花 40 个周期即 1,200 s（20 min）。CockroachDB 的弹性准入控制器同样采用快降慢升，但调节的是弹性任务令牌桶的 CPU 利用率上限而非并发数，降升步长比为 2 倍。它以 2.5 s 窗口追踪 1 ms 的 `p99` 调度延迟目标，超标减 $`2\Delta`$、达标且有请求在等时加 $`1\Delta`$，并以约 0.1%/s 的小步长与 2.5 s 长窗口抑制振荡[[24]](https://www.cockroachlabs.com/blog/goroutine-scheduling-elastic-admission-control-cockroachdb/)。
+Netflix `AIMDLimit.java` 默认取 `minLimit = 20`、`maxLimit = 200`、`backoffRatio = 0.9`、超时 5 s，并用 `inflight * 2 >= currentLimit` 防空闲上漂[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)。纯 AIMD 做服务端限流有两处短板：一是只能等请求超时或报错才退避，稳态不停锯齿探顶；二是快砍慢爬的时间常数高度不对称。GitLab Gitaly 每 30 s 校准一次：正常 +1，cgroup 内存超 90% 或 CPU 节流达 50% 时 `×0.5`[[19]](https://docs.gitlab.com/administration/gitaly/concurrency_limiting/)。从 `max_limit = 60` 连续两次砍半到 `min_limit = 20` 只需 60 s，而按每 30 s 加 1 爬回 60 要花 40 个周期即 1,200 s（20 min）。CockroachDB 的弹性准入控制器同样采用快降慢升，但调节的是弹性任务令牌桶的 CPU 利用率上限而非并发数，降升步长比为 2 倍。它以 2.5 s 窗口追踪 1 ms 的 `p99` 调度延迟目标，超标减 $`2\Delta`$、达标且有请求在等时加 $`1\Delta`$，并以约 0.1%/s 的小步长与 2.5 s 长窗口抑制振荡[[24]](https://www.cockroachlabs.com/blog/goroutine-scheduling-elastic-admission-control-cockroachdb/)。
 
 ### 2.2 TCP Vegas：用吞吐差估算排队长度，靠死区消除稳态锯齿
 
@@ -98,7 +98,7 @@ $$g = \text{clamp}\!\left(\frac{\text{minRTT} \cdot (1 + B)}{\text{sampleRTT}},\
 
 ### 2.4 Gradient2：长短双均线替代最小 RTT，躲开快路径偏置
 
-历史最小值只要混入几次缓存命中或参数校验拒绝，就会把 `minRTT` 钉死在正常请求达不到的低位[[11]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/Gradient2Limit.java)。Netflix `Gradient2Limit.java` 改用双均线比值：外层 `WindowedLimit` 每 1 s 算一次当前均值 `shortRtt`，要求攒够至少 10 个样本并忽略 `< 100 μs` 样本[[12]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/WindowedLimit.java)。内层 `ExpAvgMeasurement` 维护默认 `longWindow = 600` 的长指数均线 `longRtt`（前 10 窗预热，衰减率 $`2 / 601 \approx 0.00333`$），配默认 `tolerance = 1.5`、固定余量 `queueSize = 4` 与双向平滑 `0.2`[[11]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/Gradient2Limit.java)：
+历史最小值只要混入几次缓存命中或参数校验拒绝，就会把 `minRTT` 钉死在正常请求达不到的低位[[11]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/Gradient2Limit.java)。Netflix `Gradient2Limit.java` 改用双均线比值：外层 `WindowedLimit` 每 1 s 算一次当前均值 `shortRtt`，要求攒够至少 10 个样本并忽略 `< 100 μs` 样本[[12]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/WindowedLimit.java)。内层 `ExpAvgMeasurement` 维护默认 `longWindow = 600` 的长指数均线 `longRtt`（前 10 窗预热，衰减率 $`2 / 601 \approx 0.00333`$），配默认 `tolerance = 1.5`、固定余量 `queueSize = 4` 与双向平滑 0.2[[11]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/Gradient2Limit.java)：
 
 $$g = \text{clamp}\!\left(1.5 \cdot \frac{\text{longRtt}}{\text{shortRtt}},\, 0.5,\, 1.0\right), \qquad L_{k+1} = 0.8 \cdot L_k + 0.2 \cdot (L_k \cdot g + 4)$$
 
@@ -116,7 +116,7 @@ Cardwell 等人在 TCP BBR 论文中指出：无排队时延只在拐点左侧�
 
 基准被压低或过期会让梯度长期小于 1，常见三类诱因：
 
-1. **快路径污染**：监听器混入 0.2–2 ms 的 `/healthz` 探针或 `401` 快拒绝。按 `calc/05.py` 复算，正常无载 `minRTT = 25 ms`、当前 `sampleRTT = 28 ms`、缓冲 25% 时，$`g = 31.25 / 28 = 1.116`$，上限从 100 升至 122。一旦 `minRTT` 被探针污染为 2.0 ms（缓冲后 2.5 ms），$`2.5 / 28 = 0.089`$ 会截断为 `0.5`，上限在 8 个窗口内沿 `100 → 57 → 33 → 20 → 13 → 9 → 6 → 4 → 3` 压到底线。因此 `adaptive_concurrency` 需置于 `healthcheck` 过滤器之后[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
+1. **快路径污染**：监听器混入 0.2–2 ms 的 `/healthz` 探针或 401 快拒绝。按 `calc/05.py` 复算，正常无载 `minRTT = 25 ms`、当前 `sampleRTT = 28 ms`、缓冲 25% 时，$`g = 31.25 / 28 = 1.116`$，上限从 100 升至 122。一旦 `minRTT` 被探针污染为 2.0 ms（缓冲后 2.5 ms），$`2.5 / 28 = 0.089`$ 会截断为 0.5，上限在 8 个窗口内沿 `100 → 57 → 33 → 20 → 13 → 9 → 6 → 4 → 3` 压到底线。因此 `adaptive_concurrency` 需置于 `healthcheck` 过滤器之后[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)。
 2. **发布或切流使真实无载耗时变长**：如新版本跨可用区调用使无载 RTT 从 20 ms 升至 32 ms（+60%），旧 `minRTT = 20 ms` 若不更新会把多出的 12 ms 永远当排队[[8]](https://www.cs.princeton.edu/techreports/2000/628.pdf)。Envoy 为此规定：当计算出的上限连续 5 个采样窗口贴死最小底线时，立即提前重测 `minRTT`[[16]](https://github.com/envoyproxy/envoy/blob/main/source/extensions/filters/http/adaptive_concurrency/controller/gradient_controller.cc)。
 3. **缓存命中率卡在采样分位数上**：Uber Cinnamon 默认取窗口 `p90` 时延；当某服务缓存命中率约为 90% 时，命中多的窗口 `p90` 很低、命中少的窗口 `p90` 很高。Uber 的做法是把分位数改为 `p95` 或 `p80`[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)；按示意算例，命中 1 ms、回源 40 ms 时，`p90` 会在两者间跳变 40 倍。
 
@@ -128,7 +128,7 @@ Cardwell 等人在 TCP BBR 论文中指出：无排队时延只在拐点左侧�
 
 破除带载上漂有两种工程手段。一是主动降窗排空：Netflix `GradientLimit` 重探前把上限压回 `max(minLimit, queueSize)`[[10]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/GradientLimit.java)，Envoy 则压回 `min_concurrency`。二是 Uber Cinnamon 的统计判据：取最近 50 个窗口的最大并发与折算吞吐计算协方差，过载区加并发不涨吞吐（协方差为负），重置时直接压低上限[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
 
-第二条上漂路径是低负载空闲探顶。Envoy `gradient_controller.cc` 未校验活跃在途数是否接近上限[[16]](https://github.com/envoyproxy/envoy/blob/main/source/extensions/filters/http/adaptive_concurrency/controller/gradient_controller.cc)，闲时 `sampleRTT` 小于缓冲基线，十几拍就会把上限推到默认 `max_concurrency_limit = 1000`。突发洪峰来临时，即便梯度每拍打到底线 `0.5`，上限从 1,000 退回 28 也要走完 `1000 → 522 → 277 → 150 → 83 → 47 → 28` 共 6 个窗口。因此 Envoy 需按实例真实承载力收紧 `max_concurrency_limit`，自研或库级限流需保留 `inflight * 2 >= limit` 或「不超过活跃并发 10 倍」上界[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
+第二条上漂路径是低负载空闲探顶。Envoy `gradient_controller.cc` 未校验活跃在途数是否接近上限[[16]](https://github.com/envoyproxy/envoy/blob/main/source/extensions/filters/http/adaptive_concurrency/controller/gradient_controller.cc)，闲时 `sampleRTT` 小于缓冲基线，十几拍就会把上限推到默认 `max_concurrency_limit = 1000`。突发洪峰来临时，即便梯度每拍打到底线 0.5，上限从 1,000 退回 28 也要走完 `1000 → 522 → 277 → 150 → 83 → 47 → 28` 共 6 个窗口。因此 Envoy 需按实例真实承载力收紧 `max_concurrency_limit`，自研或库级限流需保留 `inflight * 2 >= limit` 或「不超过活跃并发 10 倍」上界[[6]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/AIMDLimit.java)[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
 
 ## 第 4 章 · 生产实现解剖：Envoy 双定时器状态机、采样期代价与四层保护
 
@@ -178,7 +178,7 @@ TCP BBR 的 `ProbeRTT` 在 10 s 内未测到更低 RTT 时才压窗至少 200 ms
 
 综合 Netflix、Envoy、Uber Cinnamon 与 GitLab Gitaly 的生产实践，防住各类边界失效需要四层保护机制：
 
-![自适应并发的四层失效模式与工程护栏](assets/05-adaptive-concurrency/fig-08.svg)
+![自适应并发的四层失效模式与工程保护机制](assets/05-adaptive-concurrency/fig-08.svg)
 
 - **采样过滤层**：置于 `healthcheck` 之后，忽略 `< 100 μs` 样本。单窗至少攒够 10 个（Netflix）或 250 个（Uber Cinnamon 在 2–30 s 窗口内的门限）成功业务样本才更新上限，且样本只计业务执行时间、不含限流队列自身等待[[12]](https://github.com/Netflix/concurrency-limits/blob/main/concurrency-limits-core/src/main/java/com/netflix/concurrency/limits/limit/WindowedLimit.java)[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。90% 缓存命中率服务避开 `p90` 分位数。
 - **基线防漂层**：用排空探测、先减半再探测或 50 窗并发—吞吐协方差校验阻止带载上漂，配连续 5 窗触底提前重测防止慢发布锁死[[14]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/adaptive_concurrency_filter)[[18]](https://www.uber.com/us/en/blog/cinnamon-auto-tuner-adaptive-concurrency-in-the-wild/)。
@@ -213,33 +213,33 @@ Discord 2026 年 3 月 25 日的语音中断里，网关的会话启动限流按
 
 以下为按机制构造的示意场景，数字为算例（复算见 `calc/05.py`）。
 
-某查询服务部署 10 个 Pod，总流量 5,000 req/s（单 Pod 500 req/s），无载耗时 `RTT_0 = 50 ms`（单 Pod 平均并发 25，CPU 28%）。上线 Envoy 自适应并发时，工程师将 `interval` 设为 `10s`、`jitter` 设为 `0%`，其余用默认值（`min_concurrency = 3`，`request_count = 50`），未配跨节点重试。上线后服务 CPU 仅 28%、`gradient` 稳在 `1000`，却每隔 10 s 准时爆出近 1 s 的 HTTP 503 尖峰，全周期平均错误率达 7.33%。
+某查询服务部署 10 个 Pod，总流量 5,000 req/s（单 Pod 500 req/s），无载耗时 `RTT_0 = 50 ms`（单 Pod 平均并发 25，CPU 28%）。上线 Envoy 自适应并发时，工程师将 `interval` 设为 10s、`jitter` 设为 0%，其余用默认值（`min_concurrency = 3`，`request_count = 50`），未配跨节点重试。上线后服务 CPU 仅 28%、`gradient` 稳在 1000，却每隔 10 s 准时爆出近 1 s 的 HTTP 503 尖峰，全周期平均错误率达 7.33%。
 
-原因是 10 个零抖动边车每 10 s 同步将并发上限压回 3，单 Pod 探测吞吐跌至 $`3 / 0.050 = 60\text{ req/s}`$，收满 50 个样本耗时 833 ms，窗内 417 个请求拒掉 367 个（窗内拒绝率 88%），且 10 台 100% 重叠导致重试也无处可逃。将 `interval` 改回 `60s`、开启 `jitter: 15%`、设 `min_concurrency: 30`（探测吞吐 600 req/s > 500 req/s）并拆出 `min_concurrency_limit: 5` 后，探测期 503 立即归 0%。
+原因是 10 个零抖动边车每 10 s 同步将并发上限压回 3，单 Pod 探测吞吐跌至 $`3 / 0.050 = 60\text{ req/s}`$，收满 50 个样本耗时 833 ms，窗内 417 个请求拒掉 367 个（窗内拒绝率 88%），且 10 台 100% 重叠导致重试也无处可逃。将 `interval` 改回 60s、开启 `jitter: 15%`、设 `min_concurrency: 30`（探测吞吐 600 req/s > 500 req/s）并拆出 `min_concurrency_limit: 5` 后，探测期 503 立即归 0%。
 
 ## 第 6 章 · Runbook：自适应并发控制器的上线整定与线上排障
 
-命令以 Envoy 管理端口 `9901` 与 Prometheus 指标为例，按实际部署替换端口与前缀。
+命令以 Envoy 管理端口 9901 与 Prometheus 指标为例，按实际部署替换端口与前缀。
 
 - [ ] **1. 区分真实过载与探测窗丢包**：执行 `curl -s 'http://127.0.0.1:9901/stats?filter=adaptive_concurrency'`，比对 `rq_blocked` 增长是否总伴随 `min_rtt_calculation_active == 1`。若平时 `sample_rtt_msecs` 贴近 `min_rtt_msecs` 仅探测期报 503，按第 5 条调高 `min_concurrency` 与 `jitter`。
-- [ ] **2. 排查快路径向下污染 `minRTT`**：若业务正常耗时 20 ms 而 `min_rtt_msecs` 掉到 `1`–`2`、`gradient` 卡在 `500`（0.5）、上限贴底，把 `healthcheck` 与本地鉴权挪到 `adaptive_concurrency` 之前，并过滤 `< 100 μs` 样本。
+- [ ] **2. 排查快路径向下污染 `minRTT`**：若业务正常耗时 20 ms 而 `min_rtt_msecs` 掉到 1–2、`gradient` 卡在 500（0.5）、上限贴底，把 `healthcheck` 与本地鉴权挪到 `adaptive_concurrency` 之前，并过滤 `< 100 μs` 样本。
 - [ ] **3. 排查长过载基准向上漂移**：持续高延迟告警期间，若 `min_rtt_msecs`、`targetLatency` 或 `longRtt` 一轮轮跟涨且并发上限不降反升，先临时收紧 `max_concurrency_limit` 至拐点的 1.2 倍，再补排空探测或 50 窗并发—吞吐协方差判据。
 - [ ] **4. 用算术均值而非 `p50` 算日常并发**：禁用 `RPS × p50`，用 `sum(rate(http_request_duration_seconds_sum[1m])) / sum(rate(http_request_duration_seconds_count[1m]))` 取真实平均耗时。再运行 `python3 -c 'rps=500; mean_ms=35; print(round(rps*mean_ms/1000, 2))'` 核算基准活跃并发。
-- [ ] **5. 核算探测丢包预算并拆开两个下限**：运行下式估算窗长与丢包率。`python3 -c 'rps=500; rtt=20; mc=3; rc=50; iv=60; mu=mc/(rtt/1000); w=rc/min(rps,mu); d=max(0,rps*w-rc); print(round(w*1000), round(d/(rps*iv)*100,2))'`。确保全周期探测丢包率 `< 0.1%`、`jitter >= 15%`，显式拆开探测 `min_concurrency` 与过载保底 `min_concurrency_limit`。
-- [ ] **6. 封堵空闲期上限上漂**：低谷期检查 `concurrency_limit` 是否涨到默认 `1000`；将 `max_concurrency_limit` 收紧至实例拐点并发的 2–3 倍，库级限流开启 `inflight * 2 >= limit` 或 10 倍活跃并发上界。
+- [ ] **5. 核算探测丢包预算并拆开两个下限**：运行下式估算窗长与丢包率。`python3 -c 'rps=500; rtt=20; mc=3; rc=50; iv=60; mu=mc/(rtt/1000); w=rc/min(rps,mu); d=max(0,rps*w-rc); print(round(w*1000), round(d/(rps*iv)*100,2))'`。确保全周期探测丢包率 < 0.1%、`jitter >= 15%`，显式拆开探测 `min_concurrency` 与过载保底 `min_concurrency_limit`。
+- [ ] **6. 封堵空闲期上限上漂**：低谷期检查 `concurrency_limit` 是否涨到默认 1000；将 `max_concurrency_limit` 收紧至实例拐点并发的 2–3 倍，库级限流开启 `inflight * 2 >= limit` 或 10 倍活跃并发上界。
 - [ ] **7. 检测信号量许可泄漏**：若流量已回落而 `inflight` 长期卡满 `limit` 并持续拒单，说明异步拒绝分支漏调完成回调；立即切运行时开关旁路恢复，排查线程池丢任务路径并加装许可租约超时回收。
 - [ ] **8. 错开缓存命中率与采样分位数**：若流量平稳但 `sample_rtt_msecs` 在相邻窗口间十倍跳变，核查缓存命中率是否贴近采样分位数（如 90% 命中率配 `p90`），改用 `p80` 或 `p95` 并保证单窗样本数不少于 10–50 个。
 - [ ] **9. 校验 cgroup 观察器口径与 AIMD 爬升耗时**：先查 `rate(gitaly_concurrency_limiting_backoff_events_total[5m])` 的触发源。内存压力需剔除可回收文件页缓存，CPU 节流要考虑多线程分子累加，并将 $`(L_{\max} - L_{\min}) \cdot T_{\text{cal}}`$ 全程爬升时间控制在 1–3 分钟内。
 - [ ] **10. 配齐跨节点单次重试与重试预算**：在上游集群开启 503 单次重试，挂载 `previous_hosts` 避开刚限流的副本，并配 `retry_budget`（10%–20%）防重试风暴，详见 [CTL-07](./07-retry-budget-deadline.md)。
 - [ ] **11. 拆分实时核心池与批处理 / 匿名池**：按请求身份或优先级隔离慢批处理与未认证爬虫（如实时保底 90%、批处理 10%，或认证/匿名独立池），防慢请求污染共享 RTT。
-- [ ] **12. 演练运行时一键旁路与静态硬顶兜底**：上线前验证 `adaptive_concurrency.enabled` 置 `false` 可秒级旁路，同时保留集群静态 `circuit_breakers.thresholds.max_requests` 与连接池上限托底。
+- [ ] **12. 演练运行时一键旁路与静态硬顶备用保障**：上线前验证 `adaptive_concurrency.enabled` 置 `false` 可秒级旁路，同时保留集群静态 `circuit_breakers.thresholds.max_requests` 与连接池上限托底。
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：Vegas 的队列死区与传感器基准偏置的一般定义。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：$`L = \lambda W`$ 算术均值约束与容量拐点的排队论基础。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：快速返回 503 如何与重试预算配合避免维持效应。
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：窗口长度、平滑系数与上下游多级限流串联互扰。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：Vegas 的队列死区与传感器基准偏置的一般定义。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：$`L = \lambda W`$ 算术均值约束与容量拐点的排队论基础。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：快速返回 503 如何与重试预算配合避免维持效应。
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：窗口长度、平滑系数与上下游多级限流串联互扰。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：信号量门前短队列的驻留时间控制与按优先级弃载。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：客户端自适应节流、重试预算与剩余超时传播。
 - [CTL-08｜过载与准入｜熔断与异常实例摘除：滑动窗口统计、半开探测、最小请求阈值与最大摘除比例](./08-circuit-breaker-outlier.md)：单慢副本持续返回 503 时的异常摘除协同。
@@ -300,4 +300,4 @@ Discord 2026 年 3 月 25 日的语音中断里，网关的会话启动限流按
 
 ---
 
-上一篇：[CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md) · [目录](./README.md) · 下一篇：[CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)
+上一篇：[CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md) · [目录](./README.md) · 下一篇：[CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)

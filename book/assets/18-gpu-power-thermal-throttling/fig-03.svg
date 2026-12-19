@@ -46,7 +46,8 @@
 <text x="58" y="463.9" font-size="14" fill="#1F2329">0x20 SwThermalSlowdown</text>
 <text x="345.3" y="452.9" font-size="14" fill="#1F2329">GPU 核心或 HBM 超最高工作温度</text>
 <text x="345.3" y="474.9" font-size="14" fill="#1F2329">（T.Limit ＜= 0 °C）</text>
-<text x="671.9" y="463.9" font-size="14" fill="#1F2329">软件闭环逐步下调时钟</text>
+<text x="671.9" y="452.9" font-size="14" fill="#1F2329">软件完整链路逐步下调</text>
+<text x="671.9" y="474.9" font-size="14" fill="#1F2329">时钟</text>
 <text x="903.7" y="452.9" font-size="14" fill="#1F2329">字段 112</text>
 <text x="903.7" y="474.9" font-size="14" fill="#1F2329">/ 1422</text>
 <text x="1023.9" y="452.9" font-size="14" fill="#D46B08" font-weight="bold">告警并排查局</text>

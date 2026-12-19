@@ -144,7 +144,7 @@ $`k = 2`$ 时是 33.3%，$`k = 3`$ 时 50.0%，$`k = 5`$ 时 66.7%，$`k = 10`$ 
 
 OpenFeature 规范对评估调用的要求很直接（第 1.4.10 条）：客户端上的方法不抛异常、不异常终止，评估调用在异常执行时一律返回默认值。默认值是每次评估的必填参数，与旗标键一起由调用方传入；provider 返回的值类型不符也按异常处理，返回默认值[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。规范给 provider 定义了状态 `NOT_READY`、`READY`、`STALE`、`ERROR`、`FATAL`，客户端模式还有 `RECONCILING`[[6]](https://openfeature.dev/specification/sections/flag-evaluation)；provider 缓存了规则或已评估的结果、而这些状态不能再视为最新时，可以发出 `PROVIDER_STALE` 事件[[21]](https://openfeature.dev/specification/sections/events)。规范还提到一个常见的噪声来源：应用先于旗标在管理系统里定义就部署上线，日志会被 `FLAG_NOT_FOUND` 和相关的调用栈淹没[[6]](https://openfeature.dev/specification/sections/flag-evaluation)。
 
-LaunchDarkly 的服务端评估算法在开头做几项预备检查，其中 SDK 离线、找不到旗标定义、上下文没有合法的键这三项，任何一项不满足都返回调用方给的兜底值，原因记为 `ERROR` 并带上错误码[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。
+LaunchDarkly 的服务端评估算法在开头做几项预备检查，其中 SDK 离线、找不到旗标定义、上下文没有合法的键这三项，任何一项不满足都返回调用方给的备用保障值，原因记为 `ERROR` 并带上错误码[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。
 
 所以代码里每一处评估调用都带着一个默认值，它就是这个控制器在失灵时的停靠点，作用和 [CTL-13](./13-config-push-poison-pill.md) 讲的最后已知良好版本一样，区别是它写在代码里，由写代码的人在功能开发时决定，之后很少有人再看。
 
@@ -155,7 +155,7 @@ LaunchDarkly 的服务端评估算法在开头做几项预备检查，其中 SDK
 - **运行中、内存缓存在**：继续用最后已知值。Unleash 文档写明，SDK 和 Edge 都在本地缓存旗标状态，只按预定间隔与服务端通信，连接断开只意味着收不到新的更新[[2]](https://docs.getunleash.io/reference/sdks)；LaunchDarkly 服务端 SDK 内存里的缓存值没有过期时间[[22]](https://launchdarkly.com/docs/sdk/features/storing-data)。
 - **新启动、有引导文件**：用文件里的值。多数 Unleash 后端 SDK 支持从文件、环境变量或其他本地资源引导，可以完全不联网工作[[2]](https://docs.getunleash.io/reference/sdks)。文件的值可能比线上旧。
 - **新启动、无任何副本**：Unleash SDK 不支持引导时要在启动时连上服务端取初始数据，取不到时全部旗标按关闭或指定的默认值评估[[2]](https://docs.getunleash.io/reference/sdks)；LaunchDarkly 的内存存储在应用重启时要重新加载全部内容[[22]](https://launchdarkly.com/docs/sdk/features/storing-data)。
-- **用持久存储、缓存过期且存储不可用**：LaunchDarkly 服务端 SDK 可以把旗标数据放在 Redis 或 DynamoDB 里，靠一个缓存 TTL 控制多久回读一次数据库；缓存新鲜时即使数据库不可用也照常评估，缓存过期后再读数据库，数据库不可用就返回兜底值[[22]](https://launchdarkly.com/docs/sdk/features/storing-data)。这一条把一次数据库故障变成了开关故障。
+- **用持久存储、缓存过期且存储不可用**：LaunchDarkly 服务端 SDK 可以把旗标数据放在 Redis 或 DynamoDB 里，靠一个缓存 TTL 控制多久回读一次数据库；缓存新鲜时即使数据库不可用也照常评估，缓存过期后再读数据库，数据库不可用就返回备用保障值[[22]](https://launchdarkly.com/docs/sdk/features/storing-data)。这一条把一次数据库故障变成了开关故障。
 - **SDK 判定错误不可恢复**：进程停在最后已知值，直到重启，第 3.4 节展开。
 
 ![开关服务失联时，进程停在哪取决于它手里有没有副本](assets/16-feature-flags-kill-switch/fig-06.svg)
@@ -175,7 +175,7 @@ $`D`$ 取 LaunchDarkly 2026-07-10 状态页给出的受影响窗口 151 分钟�
 1. **默认值等于「安全的旧行为」**。Hodgson 建议的约定是开关关闭时启用现有或旧的行为，打开时启用新行为，测试组合也建立在这个约定上[[11]](https://martinfowler.com/articles/feature-toggles.html)。Google Cloud 2025-06-12 事故后的整改是关键二进制的所有变更都要有功能开关保护，并且默认关闭[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。
 2. **熔断开关的默认值取「功能照常」，再给已按下的状态加持久化**。熔断开关平时处于未按下的状态，默认值取未按下，开关服务失联时功能照常，这是平时的正常状态。问题出在开关已经按下、开关服务又失联的时候：热进程记得「已按下」，新进程回到默认值「未按下」，被关掉的功能在新实例上重新打开，而这往往发生在事故处理中。第 4.1 节的本地覆盖路径就是为这种情况准备的。
 3. **权限类开关失败时拒绝**。按付费等级、角色开放功能的开关，失败放行就是越权。Cloudflare 在 Code Orange 整改里逐个复审了各产品的失败方式：能用最后已知良好配置就用（fail stale），不能就根据降级服务和拒绝服务哪个更好，选择 fail open 或 fail close[[25]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。
-4. **代码默认值和平台上的「关闭值」保持一致**。LaunchDarkly 区分两个值：旗标的定向被关闭或前置条件不满足时返回旗标配置里的关闭变体，SDK 离线或找不到旗标时返回代码里的兜底值[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。两者不一致时，「平台上关掉旗标」和「平台不可达」会让同一段代码走两条路。这类不一致可以在 CI 里对照开关平台导出的配置做静态检查。
+4. **代码默认值和平台上的「关闭值」保持一致**。LaunchDarkly 区分两个值：旗标的定向被关闭或前置条件不满足时返回旗标配置里的关闭变体，SDK 离线或找不到旗标时返回代码里的备用保障值[[3]](https://launchdarkly.com/docs/sdk/concepts/flag-evaluation-rules)。两者不一致时，「平台上关掉旗标」和「平台不可达」会让同一段代码走两条路。这类不一致可以在 CI 里对照开关平台导出的配置做静态检查。
 
 ### 3.4 失联以后的重连：哪些错误算永久
 
@@ -326,7 +326,7 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 ## 延伸阅读
 
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：自动熔断器的控制律，熔断开关是它的人工版本。
-- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：开关规则走的推送通道、最后已知良好版本与全局开关的访问路径。
+- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：开关规则走的推送通道、最后已知良好版本与全局开关的访问路径。
 - [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：Knight Capital 2012 复用标志位与回滚的完整案例。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：实验开关的分组判定，分桶不一致会稀释它的信号。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：SDK 重连的退避与抖动。
@@ -400,4 +400,4 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 ---
 
-上一篇：[CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md) · [目录](./README.md) · 下一篇：[CTL-17｜算力与流量护栏｜功率封顶控制环：机柜与机房超额订阅、封顶时延与优先级降频](./17-power-capping-control.md)
+上一篇：[CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md) · [目录](./README.md) · 下一篇：[CTL-17｜算力与流量保护｜功率封顶控制环：机柜与机房超额订阅、封顶时延与优先级降频](./17-power-capping-control.md)
