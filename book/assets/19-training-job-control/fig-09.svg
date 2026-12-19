@@ -34,9 +34,9 @@
 <text x="1010" y="423.6" font-size="13" fill="#1F2329" text-anchor="end">无进程退出且未超时，空转无法自清场</text>
 <polyline points="1020,432 192,432" fill="none" stroke="#8F959E" stroke-width="2" stroke-dasharray="6 4"/>
 <polygon points="192,426 182,432 192,438" fill="#8F959E"/>
-<rect x="40" y="448" width="136.5" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
-<text x="108.2" y="464.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">事后补齐的联动护栏</text>
-<line x1="184.5" y1="460" x2="1160" y2="460" stroke="#EFF0F1" stroke-width="1"/>
+<rect x="40" y="448" width="161.9" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
+<text x="121" y="464.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">事后补齐的联动保护机制</text>
+<line x1="209.9" y1="460" x2="1160" y2="460" stroke="#EFF0F1" stroke-width="1"/>
 <text x="750" y="498.6" font-size="13" fill="#1F2329">验证集设 num_workers=0，另补异步错</text>
 <text x="750" y="518.5" font-size="13" fill="#1F2329">误检测</text>
 <polyline points="740,527 1008,527" fill="none" stroke="#8F959E" stroke-width="2"/>

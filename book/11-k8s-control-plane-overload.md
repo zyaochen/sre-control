@@ -145,7 +145,7 @@ APF 是 API Server 入口处的准入控制器。它的执行器有三档：立�
 
 各优先级可以把一部分席位借给忙的优先级，名义席位减去可借出部分是动态上限的下限 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`workload-low` 可借出 90%，下限 24 席；`leader-election` 可借出 0%，25 席始终保底；`node-high` 和 `system` 的名义席位是 98 和 74，下限是 73 和 50。默认配置没设借入上限，源码这时把可借入数设为服务器总并发 [[6]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/util/flowcontrol/apf_controller.go)。这是一个按近期需求周期调整的控制器，1.25 及以前没有。
 
-默认 FlowSchema 的分法如下 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`system:masters` 进豁免级；节点心跳进 `node-high`，kubelet 其他请求进 `system`；内置控制器的选主进 `leader-election`。同时，kube-controller-manager、kube-scheduler 和 kube-system 的 ServiceAccount 进 `workload-high`；其余 ServiceAccount 进 `workload-low`；剩下的进 `global-default`；兜底的 `catch-all` 13 席、不排队。选主单独隔离的理由是：选主失败会让控制器重启，新控制器同步 Informer 又带来更贵的流量。
+默认 FlowSchema 的分法如下 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go) [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)：`system:masters` 进豁免级；节点心跳进 `node-high`，kubelet 其他请求进 `system`；内置控制器的选主进 `leader-election`。同时，kube-controller-manager、kube-scheduler 和 kube-system 的 ServiceAccount 进 `workload-high`；其余 ServiceAccount 进 `workload-low`；剩下的进 `global-default`；备用保障的 `catch-all` 13 席、不排队。选主单独隔离的理由是：选主失败会让控制器重启，新控制器同步 Informer 又带来更贵的流量。
 
 ### 3.2 一个请求占几个席位、占多久
 
@@ -286,10 +286,10 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 ## 延伸阅读
 
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：席位数、到达率与服务时间的关系。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：重新 LIST 风暴为何在触发消失后还能自我维持。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：席位数、到达率与服务时间的关系。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：重新 LIST 风暴为何在触发消失后还能自我维持。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：429 重试与 `Retry-After` 的放大算术。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：协调循环的热循环、选主与级联驱逐。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：协调循环的热循环、选主与级联驱逐。
 - [DATA-08｜共识与协调｜元数据控制面高可用：etcd BoltDB 配额锁死、碎片压缩、Watch 内存风暴与 ZooKeeper 会话闪断](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)：etcd 一侧的配额、压缩与 watch 实现。
 - [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与声明式的运维方法论。
 - [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：OpenAI 2024-12-11 事故的完整经过。
@@ -364,4 +364,4 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 ---
 
-上一篇：[CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md) · [目录](./README.md) · 下一篇：[CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)
+上一篇：[CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md) · [目录](./README.md) · 下一篇：[CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)

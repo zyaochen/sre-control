@@ -1,4 +1,4 @@
-# CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号
+# CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号
 
 > 限流、弃载与自动扩缩控制的多是排队系统。排队论给出三条硬约束：在途请求数等于到达率乘以时延，比 CPU 更早暴露过载；时延对利用率的增益随工作点相差上百倍，目标利用率必须按服务台数、突发度与扇出宽度倒推；控制器读到的分位数与利用率都带窗口滞后，滞后期间队列按到达率与处理能力之差线性累积。
 
@@ -355,15 +355,15 @@ Heroku 在 2013 年 2 月的说明里承认了三类问题：部分请求出现�
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素与时延、增益的一般定义，本篇是传感器一侧的排队论细节。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：排队时延超过客户端超时以后，维持效应怎样把系统锁在坏状态里。
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：第 2 章的增益变化和第 4 章的信号滞后怎样引起振荡。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素与时延、增益的一般定义，本篇是传感器一侧的排队论细节。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：排队时延超过客户端超时以后，维持效应怎样把系统锁在坏状态里。
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：第 2 章的增益变化和第 4 章的信号滞后怎样引起振荡。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：按利特尔定律定的并发上限怎样自适应。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：排队时延信号接上弃载执行器。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：第 5.3 节比例扩缩的速率策略与稳定窗口。
 - [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：容量目标、冗余水位和压测方法。
 - [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：利特尔定律在连接池上的用法。
-- [OBS-01｜信号与采集｜遥测数学底座：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](https://zyaochen.github.io/sre-observability/01-telemetry-math-histograms/)：分位数估计误差的系统讲法。
+- [OBS-01｜信号与采集｜遥测数学基础设施：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](https://zyaochen.github.io/sre-observability/01-telemetry-math-histograms/)：分位数估计误差的系统讲法。
 - [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：`rate` 窗口与规则评估带来的延迟。
 - [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CFS 节流与 PSI 的内核机制。
 
@@ -419,4 +419,4 @@ Heroku 在 2013 年 2 月的说明里承认了三类问题：部分请求出现�
 
 ---
 
-上一篇：[CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md) · [目录](./README.md) · 下一篇：[CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)
+上一篇：[CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md) · [目录](./README.md) · 下一篇：[CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)

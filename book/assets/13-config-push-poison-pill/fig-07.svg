@@ -6,7 +6,7 @@
 <text x="356.8" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">校验</text>
 <text x="600" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">生效</text>
 <text x="843.2" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">确认</text>
-<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">兜底</text>
+<text x="1086.4" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">备用保障</text>
 <polyline points="191.2,232.5 269.2,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="269.2,226.5 279.2,232.5 269.2,238.5" fill="#8F959E"/>
 <polyline points="434.4,232.5 512.4,232.5" fill="none" stroke="#8F959E" stroke-width="2"/>
@@ -28,7 +28,7 @@
 <text x="113.6" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">版本号 · 摘要</text>
 <rect x="283.2" y="200" width="147.2" height="65" rx="8" fill="#FFFFFF" stroke="#DEE0E3" stroke-width="1.5" data-role="node"/>
 <text x="356.8" y="227.9" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">解析与校验</text>
-<text x="356.8" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">同一份契约</text>
+<text x="356.8" y="247.7" font-size="12" fill="#646A73" text-anchor="middle">同一份约定</text>
 <rect x="283.2" y="321.2" width="147.2" height="65" rx="8" fill="#FFF5EB" stroke="#FFBA6B" stroke-width="1.5" data-role="node"/>
 <text x="356.8" y="349.1" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="middle">拒收</text>
 <text x="356.8" y="368.9" font-size="12" fill="#646A73" text-anchor="middle">上报拒收 · 计数</text>

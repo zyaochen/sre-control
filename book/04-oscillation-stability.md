@@ -1,4 +1,4 @@
-# CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰
+# CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰
 
 > 控制器来回摆动通常源于四类失稳：增益超过回路时延允许的上界，执行器卡在限幅时积分项仍在累加，开关式控制器缺少状态记忆，或多个各自稳定的控制器叠在同一个被控量上。排查与整定围绕四件事展开：按回路时延定增益上限而非盲目加密采样，给积分项加抗饱和，用迟滞、退避与衰减惩罚压制抖动，以及按时间尺度、单一属主或互斥隔离多个控制器。
 
@@ -306,13 +306,13 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：本篇引用的离散模型、稳定界、死区与迟滞的定义。
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：被控对象的增益怎样随利用率变化，信号滞后从哪里来。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路把系统锁在坏状态里，与本篇的振荡是两种不同的失稳。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：本篇引用的离散模型、稳定界、死区与迟滞的定义。
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：被控对象的增益怎样随利用率变化，信号滞后从哪里来。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：正反馈回路把系统锁在坏状态里，与本篇的振荡是两种不同的失稳。
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：并发上限控制器的增益与稳定性。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：异常摘除与熔断的恢复振荡。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA、KEDA 与节点扩缩的参数细节。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：多个协调循环之间的级联与速率限制。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：多个协调循环之间的级联与速率限制。
 - [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式控制循环的思想。
 - [DATA-06｜共识与协调｜多数派共识算术：Raft 选主与日志提交、ReadIndex 线性一致读、Pre-Vote 与网络分区行为](https://zyaochen.github.io/sre-data/06-raft-paxos-quorum/)：Raft 选主、Pre-Vote 与部分分区。
 - [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)：数据中心内部 BGP 的抖动处理与收敛。
@@ -375,4 +375,4 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 
 ---
 
-上一篇：[CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md) · [目录](./README.md) · 下一篇：[CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)
+上一篇：[CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md) · [目录](./README.md) · 下一篇：[CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)

@@ -1,8 +1,8 @@
 # SRE-Control
 
-我写的一本面向 SRE 的运行时控制工程电子书。限流、弃载、重试、熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶和全局切流，在书里都按同一种结构来读：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。很多线上大事故里部件没坏，坏的是这条回路，所以每篇讲一个控制器怎么设计、参数怎么算、它自己怎么失稳、失灵时怎么兜底，并配公开事故复盘和一份能照做的 Runbook 清单。全书贯穿四个维度：信号与时延、增益与稳定、执行与爆炸半径、护栏与回退。
+我写的一本面向 SRE 的运行时控制工程电子书。限流、弃载、重试、熔断、自动扩缩、Kubernetes 控制面流控、配置推送、渐进发布与金丝雀判定、功率封顶和全局切流，在书里都按同一种结构来读：传感器量出信号，控制器算出动作，执行器改变系统，系统再改变信号。很多线上大事故里部件没坏，坏的是这条回路，所以每篇讲一个控制器怎么设计、参数怎么算、它自己怎么失稳、失灵时怎么备用保障，并配公开事故复盘和一份能照做的 Runbook 清单。全书贯穿四个维度：信号与时延、增益与稳定、执行与爆炸半径、保护机制与回退。
 
-全书 22 篇，分控制论底座、过载与准入、伸缩与编排、变更控制、算力与流量护栏五个阶段，最后两篇是索引卷：CTL-21 汇总全书 262 项检查和 51 起公开案例，CTL-22 汇总七组控制工程公式和 29 个子命令的复算脚本。
+全书 22 篇，分控制论基础、过载与准入、伸缩与编排、变更控制、算力与流量保护五个阶段，最后两篇是索引卷：CTL-21 汇总全书 262 项检查和 51 起公开案例，CTL-22 汇总七组控制工程公式和 29 个子命令的复算脚本。
 
 正文在 [`book/`](book/README.md)，从总览 CTL-00 读起，里面有篇目表和按线上症状跳读的路径；各篇末尾有上一篇、目录、下一篇的链接。
 
@@ -22,7 +22,7 @@
 - [SRE-Observability](https://zyaochen.github.io/sre-observability/)：遥测采集、时序与日志、变更感知
 - [SRE-Facility](https://zyaochen.github.io/sre-facility/)：姊妹书，讲机房供电、制冷与硬件机群的物理面
 - [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/)：GPU 算力池化、万卡训练容错与检查点、在线推理显存与投机解码、模型网关与 Agent 运维治理
-- [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)：JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与活体取证
+- [SRE-Runtime](https://zyaochen.github.io/sre-runtime/)：JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与在线真实取证
 - [SRE-Platform](https://zyaochen.github.io/sre-platform/)：IaC 状态与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps、混沌工程与区域级冷启动
 - [SRE-Edge](https://zyaochen.github.io/sre-edge/)：全球 Anycast/DNS/多 CDN 调度、多级缓存护源、边缘计算与抗 DDoS、移动端弱网/离线韧性与 95 计费 FinOps
 
@@ -30,7 +30,7 @@
 
 - [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/)：1978–2026 分布式共识、复制、事务与形式化验证算法的理论推演、企业魔改与仿真
 - [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)：22 起跨层公开生产大停机的逐分钟全栈解剖、级联分类学与 12 书反查表
-- [SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)：覆盖全部 12 层的 50 道生产级开放推演题、信封背面算术与三档评估标尺
+- [SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)：覆盖全部 12 层的 50 道生产级开放推演题、快速量级估算与三档评估标尺
 - [可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)：9 套 CI 实跑 TLA+ 双配置反例与 10 个纯标准库离散事件仿真相变实验
 
 ## 目录结构
@@ -41,14 +41,14 @@
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `CTL-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图，共 198 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
-| `book.json` | 篇号前缀、阶段名与门禁阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
-| `tools/check_book.py` | 全书门禁：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
+| `book.json` | 篇号前缀、阶段名与校验机制阈值，由 `tools/check_book.py` 读取；检查脚本、配图构建、站点钩子和 CI 与我的其他书稿仓库共用同一份 |
+| `tools/check_book.py` | 全书校验机制：标题格式、开篇与导读、内联引用与参考文献一一对应、配图标题与 spec 对齐、Runbook 清单、篇幅和禁用词 |
 | `tools/build_figures.py` | 从 spec 生成 SVG；`--check` 校验已提交的 SVG 与 spec 是否一致 |
 | `tools/arith.py` | 复算书里的七组控制工程算术，只依赖 Python 标准库 |
 | `calc/NN.py` | 每篇一个复算脚本（CTL-01～CTL-20），正文里注明「按 `calc/NN.py` 复算」的数字和代码块输出由它打印，只依赖 Python 标准库，在仓库根目录用 `python3 calc/NN.py` 运行 |
 | `tools/test_check_book.py`、`tools/test_arith.py` | 上面两个脚本的单测 |
 | `mkdocs.yml`、`docs-site/` | 在线阅读站的配置、构建钩子、样式和锁定依赖 |
-| `.github/workflows/` | `check.yml` 跑 ruff、单测和门禁；`pages.yml` 构建在线版并在推送 `main` 后发布 |
+| `.github/workflows/` | `check.yml` 跑 ruff、单测和校验机制；`pages.yml` 构建在线版并在推送 `main` 后发布 |
 
 ## 怎么检查
 

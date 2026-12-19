@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 558" width="1200" height="558">
 <rect x="0" y="0" width="1200" height="558" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预测器提前下单、反应式兜底，两路取大后交给分层缓冲执行</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">预测器提前下单、反应式备用保障，两路取大后交给分层缓冲执行</text>
 <text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">前馈支路提前 T_lead 按预测分位数扩容，反馈支路按实测负载补齐预测漏掉的部分；合成器只取较大值，缩容只听反应式</text>
 <text x="144" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">信号</text>
 <text x="448" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">两个控制器</text>
-<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">合成与护栏</text>
+<text x="752" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">合成与保护机制</text>
 <text x="1056" y="143" font-size="13" fill="#646A73" font-weight="bold" text-anchor="middle">执行</text>
 <polyline points="252,242 330,242" fill="none" stroke="#8F959E" stroke-width="2"/>
 <polygon points="330,236 340,242 330,248" fill="#8F959E"/>

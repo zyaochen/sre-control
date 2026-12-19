@@ -70,5 +70,5 @@
 <text x="869" y="456.4" font-size="13" fill="#D83931" font-weight="bold">二元闭合 + 3 副本底线</text>
 <text x="432.9" y="439.9" font-size="13" fill="#D83931" font-weight="bold" text-anchor="middle">6 分钟重开 10 次，锁在 3 副本</text>
 <text x="637" y="304" font-size="13" fill="#245BDB" font-weight="bold" text-anchor="end">撑过 60 s 窗口，HPA 扩至 7 副本</text>
-<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/08.py 闭环离散时间仿真（示意参数）</text>
+<text x="40" y="544" font-size="12" fill="#646A73" data-role="source">来源：本文 calc/08.py 完整链路离散时间仿真（示意参数）</text>
 </svg>

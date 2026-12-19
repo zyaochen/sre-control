@@ -1,4 +1,4 @@
-# CTL-20｜算力与流量护栏｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞
+# CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞
 
 > 全局切流是一条时延以分钟计、执行器一次动一整个区域的控制回路：健康检查和错误率是传感器，自动规则或值班人员是控制器，DNS 权重、Anycast 通告、边缘权重和 GSLB 容量系数是执行器，被控对象是目标区的缓存、连接和容量。设计上需要守住四个数：每步步长按目标区回源余量算，步间观察窗口长于执行时延，切回门槛高于切走门槛并带驻留时间，自动摘除设比例上限。
 
@@ -289,14 +289,14 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素、死区与迟滞的一般定义，第 4 章的切回门槛是它的特例。
-- [CTL-03｜控制论底座｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：冷缓存回源超时为什么会锁住系统，恢复时的逐级放量。
-- [CTL-04｜控制论底座｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：阻尼与采样周期的一般讨论。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素、死区与迟滞的一般定义，第 4 章的切回门槛是它的特例。
+- [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：冷缓存回源超时为什么会锁住系统，恢复时的逐级放量。
+- [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：阻尼与采样周期的一般讨论。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：主机级的摘除上限、恐慌阈值与慢启动。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：目标区扩容的时延构成，Spotify 恢复期的登录惊群。
 - [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)：为切流预置多少容量。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化的速率限制与过快过广熔断。
-- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：逐站点撤回被 Anycast 冗余掩盖的完整案例。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：自动化的速率限制与过快过广熔断。
+- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：逐站点撤回被 Anycast 冗余掩盖的完整案例。
 - [SRE-13｜韧性｜流量调度与故障切换：DNS、Anycast、全局负载均衡与切流](https://zyaochen.github.io/sre-runbook/13-traffic-failover/)：切流的指挥流程、每层生效时间与疏散前的容量核对。
 - [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：切流与切回演练怎么设计。
 - [NET-11｜多数据中心｜互联网边界与全局调度：自治系统、Peering、BGP 劫持泄露、Anycast 与 GSLB](https://zyaochen.github.io/sre-network/11-internet-bgp-anycast/)：Anycast、GSLB 和 BGP 的机制。
@@ -367,4 +367,4 @@ Microsoft 的事后复盘（PIR，Tracking ID YKYN-BWZ）写明，10 月 29 日 
 
 ---
 
-上一篇：[CTL-19｜算力与流量护栏｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](./19-training-job-control.md) · [目录](./README.md) · 下一篇：[CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](./21-control-runbook-index.md)
+上一篇：[CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](./19-training-job-control.md) · [目录](./README.md) · 下一篇：[CTL-21｜索引｜控制面排障 Runbook 总表与控制器失效案例库](./21-control-runbook-index.md)

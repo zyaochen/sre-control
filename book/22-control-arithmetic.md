@@ -8,7 +8,7 @@
 - **时延定增益上限，平滑定信号年龄**：带 $`d`$ 拍时延的比例回路，增益上限是 $`2\sin\frac{\pi}{2(2d+1)}`$，2 拍时 0.618；RFC 6298 的 $`\alpha = 1/8`$ 平滑[[2]](https://www.rfc-editor.org/rfc/rfc6298)要 17.24 个样本才走完阶跃的 90%；HPA 的比值公式只在指标与副本数成反比时一步到位[[3]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)。
 - **故障态的放大按最坏值评审**：三层各重试 3 次，底层全败时 64 倍[[4]](https://sre.google/sre-book/addressing-cascading-failures/)，每层 10% 预算压到 1.331 倍；gRPC 示例参数 `tokenRatio = 0.1` 在失败率超过 9.09% 后停掉重试[[5]](https://github.com/grpc/proposal/blob/master/A6-client-retries.md)。期望值算出的 2.000 倍只说明健康期为什么察觉不到。
 - **二元动作的误动作率取决于每次判定看到的样本**：同样 20% 的真实错误率，100 个窗口为 10 的客户端每轮有 96.4% 的概率至少误跳闸一台；健康检查一半失败时，1/1 门槛每小时翻转 180 次，ALB 默认的 2/5 门槛加 30 s 间隔是 3.53 次[[6]](https://docs.aws.amazon.com/elasticloadbalancing/latest/application/target-group-health-checks.html)。
-- **发布判定先算样本**：错误率从 0.1% 翻倍到 0.2%，双侧 α = 0.05、功效 0.8 时每臂 23,511 个请求[[7]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)；毒丸只命中 1% 的实例时，299 台金丝雀才有 95% 的把握看到它。
+- **发布判定先算样本**：错误率从 0.1% 翻倍到 0.2%，双侧 α = 0.05、功效 0.8 时每臂 23,511 个请求[[7]](https://www.itl.nist.gov/div898/handbook/prc/section3/prc33.htm)；异常载荷只命中 1% 的实例时，299 台金丝雀才有 95% 的把握看到它。
 
 对应全书四个维度：信号与时延是利特尔定律、扇出、EWMA 和预测误差；增益与稳定是增益上限、HPA 比值和 CoDel；执行与爆炸半径是重试放大、摘除负载、同步训练慢卡放大与金丝雀覆盖；安全边界与回退是重试预算、限流、Daly 检查点周期、坏节点隔离重抽率、退避和选主余量。文中公开资料核对于 2026 年 12 月。
 
@@ -252,7 +252,7 @@ $$\text{drop\_next} = t + \frac{\text{INTERVAL}}{\sqrt{\text{count}}}$$
 
 出处：RFC 8289 的控制律与参考伪代码[[13]](https://www.rfc-editor.org/rfc/rfc8289)；正文见 CTL-06 第 1.3–1.4 节。
 
-适用条件：控制律面向闭环 TCP，丢一个包能让发送端一个 RTT 后减窗；开环 RPC 丢一个请求不会让其他客户端减速，服务侧实现保留「一个 INTERVAL 内最小逗留超过 TARGET」的判据，把控制律换成出队超时剥离（CTL-06 第 1.4 节）。RFC 伪代码进入丢包态时立即丢一个包，`count` 从 1 起；上一轮结束不到 16 个 INTERVAL 又进入时 `count` 从差值续上，脚本不模拟续接。表中 $`t`$ 从进入时那次丢弃算起。
+适用条件：控制律面向完整链路 TCP，丢一个包能让发送端一个 RTT 后减窗；开环 RPC 丢一个请求不会让其他客户端减速，服务侧实现保留「一个 INTERVAL 内最小逗留超过 TARGET」的判据，把控制律换成出队超时剥离（CTL-06 第 1.4 节）。RFC 伪代码进入丢包态时立即丢一个包，`count` 从 1 起；上一轮结束不到 16 个 INTERVAL 又进入时 `count` 从差值续上，脚本不模拟续接。表中 $`t`$ 从进入时那次丢弃算起。
 
 ```text
 $ python3 tools/arith.py codel 10 100
@@ -476,7 +476,7 @@ $$p_{\text{hit}} = \frac{N}{N+S}, \qquad \mathbb{E}[\text{脱困前白重排次�
 
 出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式。对照案例为 Meta OPT-175B，使用 992 张 80GB A100（折合 124 台八卡机[[31]](https://arxiv.org/abs/2205.01068)），早期仅配 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
 
-适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离门禁。
+适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离校验机制。
 
 ```text
 $ python3 tools/arith.py quarantine 124 4
@@ -564,7 +564,7 @@ $$P_{\text{catch}} = 1-(1-q)^n, \qquad n_{\min} = \left\lceil \frac{\ln(1-P)}{\l
 
 出处：[CTL-13](./13-config-push-poison-pill.md) 第 2.3 节的推导；Facebook 配置管理论文记录了自动金丝雀第一阶段只用 20 台服务器[[23]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
-适用条件：毒丸只在比例为 $`q`$ 的实例上触发，各实例独立。金丝雀集中在一个站点时同质实例一起触发或都不触发，有效 $`n`$ 小于实例数。覆盖概率回答看不看得见，回答不了压不压得出：同一篇论文记录过一次配置错误，金丝雀规模太小压不出负载问题，全站推开后时延才上升，此后加了整个集群几千台服务器的测试阶段。
+适用条件：异常载荷只在比例为 $`q`$ 的实例上触发，各实例独立。金丝雀集中在一个站点时同质实例一起触发或都不触发，有效 $`n`$ 小于实例数。覆盖概率回答看不看得见，回答不了压不压得出：同一篇论文记录过一次配置错误，金丝雀规模太小压不出负载问题，全站推开后时延才上升，此后加了整个集群几千台服务器的测试阶段。
 
 ```text
 $ python3 tools/arith.py catch 0.1 0.95
@@ -709,7 +709,7 @@ error: utilization must be in [0, 1)
 
 ## 延伸阅读
 
-- [CTL-02｜控制论底座｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
+- [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：偷看、mSPRT 与 Kayenta 计分
 - [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联与尾延迟算术
 - [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)：传播时延、BDP 与 ECMP 碰撞

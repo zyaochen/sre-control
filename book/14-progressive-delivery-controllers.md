@@ -121,7 +121,7 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 
 ### 2.3 绝对阈值、对照比较与稀释
 
-判据有两类写法。绝对阈值只看金丝雀自身，例如 Flagger 文档示例里内置成功率检查的下限 99%[[24]](https://docs.flagger.app/usage/metrics)；对照比较把金丝雀和同时运行的基线放在一起，检验两者是否存在统计差异。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异当成版本差异，因此建议金丝雀和同时运行的对照组比较；同时也提醒，对照组可能被金丝雀的坏行为连带影响，所以还要用 SLO 这类绝对量兜底[[4]](https://sre.google/workbook/canarying-releases/)。
+判据有两类写法。绝对阈值只看金丝雀自身，例如 Flagger 文档示例里内置成功率检查的下限 99%[[24]](https://docs.flagger.app/usage/metrics)；对照比较把金丝雀和同时运行的基线放在一起，检验两者是否存在统计差异。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异当成版本差异，因此建议金丝雀和同时运行的对照组比较；同时也提醒，对照组可能被金丝雀的坏行为连带影响，所以还要用 SLO 这类绝对量备用保障[[4]](https://sre.google/workbook/canarying-releases/)。
 
 Spinnaker 的 Kayenta 是对照比较的代表。它的建议是，始终把金丝雀和同时部署、规模相同的基线比较，而不是和当前的生产部署比较[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在容差带之外才判 High 或 Low，再按通过的指标占比算分。分数低于 marginal 阈值立即失败，最终分数达到 pass 阈值才算通过[[25]](https://spinnaker.io/docs/guides/user/canary/judge/)，建议起点是 75 和 95[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。它对样本也有明确要求：每个指标至少 50 个时间序列数据点，建议的起步配置是金丝雀运行 3 小时、每 1 小时判一次[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)，按 1 分钟分辨率，每次判定有 60 个点。Argo Rollouts 的 Experiment 资源也是为同一个目的设计的：同时启动基线和金丝雀，用同样的条件比较两者的指标[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。
 
@@ -321,10 +321,10 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 
 ## 延伸阅读
 
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素的拆法。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：回路要素的拆法。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：Spotify 2026-09-29 发布系统覆写副本数的完整案例。
-- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率护栏](./12-reconcile-automation-blast-radius.md)：自动化动作的速率限制。
-- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：配置推送与最后已知良好版本。
+- [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：自动化动作的速率限制。
+- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：配置推送与最后已知良好版本。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：第 2.4 节样本量问题的统计学展开。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：部署与启用分开、开关复用的风险。
 - [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：灰度与回滚的原则和两阶段部署示例。
@@ -405,4 +405,4 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 
 ---
 
-上一篇：[CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md) · [目录](./README.md) · 下一篇：[CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)
+上一篇：[CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md) · [目录](./README.md) · 下一篇：[CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)

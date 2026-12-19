@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" font-family="-apple-system, BlinkMacSystemFont, &quot;Segoe UI&quot;, &quot;PingFang SC&quot;, &quot;Hiragino Sans GB&quot;, &quot;Microsoft YaHei&quot;, &quot;Noto Sans CJK SC&quot;, &quot;Source Han Sans SC&quot;, Helvetica, Arial, sans-serif" viewBox="0 0 1200 568" width="1200" height="568">
 <rect x="0" y="0" width="1200" height="568" rx="16" fill="#FAFBFD" stroke="#DEE0E3" stroke-width="1" data-role="frame"/>
-<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">毒丸只命中 1% 的实例时，20 台金丝雀只有 18.2% 的把握</text>
-<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">金丝雀里至少一台触发毒丸的概率 1−(1−q)^n；q 是会触发的实例比例，横轴为对数间隔</text>
+<text x="40" y="58" font-size="28" fill="#1F2329" font-weight="bold" data-role="title">异常载荷只命中 1% 的实例时，20 台金丝雀只有 18.2% 的把握</text>
+<text x="40" y="92" font-size="14" fill="#646A73" data-role="subtitle">金丝雀里至少一台触发异常载荷的概率 1−(1−q)^n；q 是会触发的实例比例，横轴为对数间隔</text>
 <text x="40" y="140" font-size="12" fill="#646A73">至少一台触发的概率（%）</text>
 <line x1="79.6" y1="452" x2="1012.5" y2="452" stroke="#C9CDD4" stroke-width="1"/>
 <text x="69.6" y="456" font-size="12" fill="#646A73" text-anchor="end">0</text>

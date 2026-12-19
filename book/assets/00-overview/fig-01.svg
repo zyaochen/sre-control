@@ -31,7 +31,7 @@
 <text x="60" y="390.2" font-size="12" fill="#646A73">13–16 · 4 篇</text>
 <rect x="196" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="285.8" y="367" font-size="14" fill="#1F2329" text-anchor="middle">配置推送</text>
-<text x="285.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">分阶段 / 毒丸防护</text>
+<text x="285.8" y="387" font-size="12" fill="#646A73" text-anchor="middle">分阶段 / 异常载荷防护</text>
 <rect x="387.6" y="344" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#C9CDD4" stroke-width="1" data-role="layer-chip"/>
 <text x="477.4" y="367" font-size="14" fill="#1F2329" text-anchor="middle">渐进发布</text>
 <text x="477.4" y="387" font-size="12" fill="#646A73" text-anchor="middle">Argo / Flagger</text>
@@ -72,7 +72,7 @@
 <text x="860.6" y="567" font-size="14" fill="#1F2329" text-anchor="middle">熔断与摘除</text>
 <text x="860.6" y="587" font-size="12" fill="#646A73" text-anchor="middle">半开 / 摘除上限</text>
 <rect x="40" y="628" width="926.4" height="88" rx="12" fill="#F0F4FF" stroke="#82A7FC" stroke-width="1.5" data-role="layer"/>
-<text x="60" y="668.8" font-size="18" fill="#245BDB" font-weight="bold">控制论底座</text>
+<text x="60" y="668.8" font-size="18" fill="#245BDB" font-weight="bold">控制论基础</text>
 <text x="60" y="690.2" font-size="12" fill="#646A73">01–04 · 4 篇</text>
 <rect x="196" y="644" width="179.6" height="56" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1" data-role="layer-chip"/>
 <text x="285.8" y="667" font-size="14" fill="#1F2329" text-anchor="middle">反馈回路</text>
@@ -95,6 +95,6 @@
 <rect x="994.4" y="292" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
 <text x="1069.2" y="319" font-size="14" fill="#1F2329" text-anchor="middle">执行与爆炸半径</text>
 <rect x="994.4" y="346" width="149.6" height="44" rx="8" fill="#FFFFFF" stroke="#FFBA6B" stroke-width="1"/>
-<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">护栏与回退</text>
+<text x="1069.2" y="373" font-size="14" fill="#1F2329" text-anchor="middle">保护机制与回退</text>
 <text x="40" y="756" font-size="12" fill="#646A73" data-role="source">来源：SRE-Control 全书 22 篇结构整理</text>
 </svg>

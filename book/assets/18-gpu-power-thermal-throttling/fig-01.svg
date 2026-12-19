@@ -63,6 +63,6 @@
 <rect x="1020.1" y="362" width="123.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
 <text x="1082.1" y="389" font-size="14" fill="#1F2329" text-anchor="middle">执行与爆炸半径</text>
 <rect x="1020.1" y="416" width="123.9" height="44" rx="8" fill="#FFFFFF" stroke="#82A7FC" stroke-width="1"/>
-<text x="1082.1" y="443" font-size="14" fill="#1F2329" text-anchor="middle">护栏与回退</text>
+<text x="1082.1" y="443" font-size="14" fill="#1F2329" text-anchor="middle">保护机制与回退</text>
 <text x="40" y="790" font-size="12" fill="#646A73" data-role="source">来源：综合 NVIDIA NVML/DCGM 文档、POLCA（ASPLOS 2024）与 Perseus（SOSP 2024）整理</text>
 </svg>

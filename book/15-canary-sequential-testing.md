@@ -311,13 +311,13 @@ GitHub 2025 年 8 月的可用性报告记录了这次事故[[25]](https://githu
 ## 延伸阅读
 
 - [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：判定结果怎样驱动权重和回滚，以及控制器层面的误报与漏报。
-- [CTL-13｜变更控制｜配置秒级推送与毒丸防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：判定结论怎样回传推送器，GCE 2016 的完整经过。
+- [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：判定结论怎样回传推送器，GCE 2016 的完整经过。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：按开关放量时，对照组和样本单位换成了用户。
-- [CTL-01｜控制论底座｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：判定器作为传感器的时延与噪声。
+- [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：判定器作为传感器的时延与噪声。
 - [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：金丝雀的原则、泊松近似的样本量和对照组比较。
 - [SRE-06｜地基｜告警与值班：燃烧率告警、降噪与可持续 on-call](https://zyaochen.github.io/sre-runbook/06-alerting-oncall/)：低流量下燃烧率失真的四个办法，与金丝雀样本不足是同一个问题。
 - [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：多指标误报换算等公式。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：变更事件接入、同步基线与效应量门禁的工程实现。
+- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：变更事件接入、同步基线与效应量校验机制的工程实现。
 
 ## 参考文献
 

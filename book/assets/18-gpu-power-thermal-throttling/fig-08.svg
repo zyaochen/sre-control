@@ -8,7 +8,7 @@
 <text x="90" y="168.5" font-size="20" fill="#D83931" font-weight="bold" data-role="card-title">纯慢速带外响应</text>
 <rect x="90" y="181" width="85.6" height="24" rx="12" fill="#FEF1F1" stroke="#F98E8B" stroke-width="1" data-role="pill"/>
 <text x="132.8" y="197.2" font-size="12" fill="#D83931" text-anchor="middle" data-role="pill">触发硬刹车</text>
-<text x="90" y="223.6" font-size="13" fill="#646A73">依赖 40 s 带外封顶与硬件兜底</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">依赖 40 s 带外封顶与硬件备用保障</text>
 <line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="279" font-size="14" fill="#646A73">触发与解封</text>
 <text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">超 100 kW 被动触发</text>
@@ -55,8 +55,8 @@
 <circle cx="833.7" cy="157" r="11" fill="#FFFFFF" stroke="#34C724" stroke-width="2" data-role="card-id"/>
 <text x="833.7" y="162" font-size="13" fill="#2EA121" font-weight="bold" text-anchor="middle">③</text>
 <text x="852.7" y="168.5" font-size="20" fill="#2EA121" font-weight="bold" data-role="card-title">双阈值分级锁频 + 迟滞</text>
-<rect x="852.7" y="181" width="98.3" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
-<text x="901.8" y="197.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">推荐稳态护栏</text>
+<rect x="852.7" y="181" width="123.8" height="24" rx="12" fill="#E4FAE1" stroke="#8EE085" stroke-width="1" data-role="pill"/>
+<text x="914.5" y="197.2" font-size="12" fill="#2EA121" text-anchor="middle" data-role="pill">推荐稳态保护机制</text>
 <text x="852.7" y="223.6" font-size="13" fill="#646A73">80/89 kW 分级 + 5 kW 死区 + 20 s 保持</text>
 <line x1="822.7" y1="245" x2="1140" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="822.7" y="279" font-size="14" fill="#646A73">触发与解封</text>

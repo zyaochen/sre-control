@@ -8,7 +8,7 @@
 <text x="90" y="168.5" font-size="20" fill="#646A73" font-weight="bold" data-role="card-title">✗ RFC 8289 CoDel</text>
 <rect x="90" y="181" width="111" height="24" rx="12" fill="#F5F6F7" stroke="#DEE0E3" stroke-width="1" data-role="pill"/>
 <text x="145.5" y="197.2" font-size="12" fill="#646A73" text-anchor="middle" data-role="pill">开环突增收敛慢</text>
-<text x="90" y="223.6" font-size="13" fill="#646A73">闭环 TCP 链路缓冲</text>
+<text x="90" y="223.6" font-size="13" fill="#646A73">完整链路 TCP 链路缓冲</text>
 <line x1="60" y1="245" x2="377.3" y2="245" stroke="#EFF0F1" stroke-width="1"/>
 <text x="60" y="279" font-size="14" fill="#646A73">目标 / 窗口</text>
 <text x="377.3" y="279" font-size="14" fill="#1F2329" font-weight="bold" text-anchor="end">5 ms / 100 ms</text>
