@@ -8,7 +8,7 @@
 
 在线阅读：<https://zyaochen.github.io/sre-control/>，带侧边目录、全文搜索、深浅色切换和公式渲染。站点由 `mkdocs.yml` 从 `book/` 生成，推送到 `main` 后由 CI 发布；本地预览：`pip install -r docs-site/requirements.txt && mkdocs serve`。
 
-交互游乐场：<https://zyaochen.github.io/sre-control/playground/>，把亚稳态迟滞环、利特尔定律拐点、反馈环振荡、自适应并发、弃载、断路器、重试预算七个控制器做成可拖参数、可分享现场链接的手绘实验，纯浏览器运行、免装依赖。
+交互游乐场：<https://zyaochen.github.io/sre-control/playground/>，把亚稳态迟滞环、利特尔定律拐点、反馈环振荡、自适应并发、弃载、断路器、重试预算、概率型 Agent 可变延迟相位裕度崩塌与 Simplex 安全壳（CTL-23）等八个控制器做成可拖参数、可分享现场链接的手绘实验，纯浏览器运行、免装依赖。
 
 ## SRE 系列
 
