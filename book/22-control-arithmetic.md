@@ -432,9 +432,9 @@ cannot shed that much power by DVFS alone
 
 $$\frac{T_{\text{step}}}{T_0} = c\cdot\frac{f_{\text{nom}}}{f_{\text{slow}}} + (1-c), \qquad \text{吞吐保留率} = \frac{T_0}{T_{\text{step}}}, \qquad N_{\text{wasted}} = N\left(1 - \frac{T_0}{T_{\text{step}}}\right)$$
 
-出处：Perseus 给出了同步流水线/数据并行屏障下慢节点拖长全局迭代并制造外源能耗膨胀的模型[[27]](https://arxiv.org/abs/2312.06902)；正文见 [CTL-18](./18-gpu-power-thermal-throttling.md) 第 3.1 节。$`c`$ 是单步中受核心频率支配的计算占比，$`1-c`$ 是通信与显存占比。
+出处：Perseus 给出了同步流水线/数据并行屏障下慢节点拖长全局迭代并制造外源能耗膨胀的模型[[20]](https://arxiv.org/abs/2312.06902)；正文见 [CTL-18](./18-gpu-power-thermal-throttling.md) 第 3.1 节。$`c`$ 是单步中受核心频率支配的计算占比，$`1-c`$ 是通信与显存占比。
 
-适用条件：纯计算与集合通信串行分段（BSP 屏障）。实际分布式训练中的放大可能超过该线性估计：BigScience BLOOM-176B 在 384 张 A100 上遇到一张单机基准慢约 2.39%（原文记 2.5%）的慢卡，迭代吞吐由 149.10 TFLOPs 降至 141.09 TFLOPs（跌 5.37%，后停在约 140 TFLOPs），原文未解释具体放大机理[[28]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)（CTL-18 第 5.3 节）。
+适用条件：纯计算与集合通信串行分段（BSP 屏障）。实际分布式训练中的放大可能超过该线性估计：BigScience BLOOM-176B 在 384 张 A100 上遇到一张单机基准慢约 2.39%（原文记 2.5%）的慢卡，迭代吞吐由 149.10 TFLOPs 降至 141.09 TFLOPs（跌 5.37%，后停在约 140 TFLOPs），原文未解释具体放大机理[[21]](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)（CTL-18 第 5.3 节）。
 
 ```text
 $ python3 tools/arith.py straggler 1620 1980 0.8 512
@@ -453,7 +453,7 @@ step x5.480 (+448.0%), throughput 18.2%, wasted 418.6 of 512 GPUs
 
 $$\tau_{\text{Young}} = \sqrt{2\delta M}, \qquad \tau_{\text{Daly}}^* = M\left[1 + W_0\!\left(-e^{-\delta/M - 1}\right)\right], \qquad \text{ETTR} = \frac{\tau^*}{M\,e^{R/M}\!\left(e^{(\tau^*+\delta)/M}-1\right)}$$
 
-出处：Daly 用主支 Lambert $`W_0`$ 导出最小化期望总墙钟时间的精确闭式解，允许泊松故障落在计算段 $`\tau`$、写盘阻塞段 $`\delta`$ 与重启恢复段 $`R`$ 之内[[29]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [CTL-19](./19-training-job-control.md) 第 2.1–2.3 节。输入输出同时间单位。
+出处：Daly 用主支 Lambert $`W_0`$ 导出最小化期望总墙钟时间的精确闭式解，允许泊松故障落在计算段 $`\tau`$、写盘阻塞段 $`\delta`$ 与重启恢复段 $`R`$ 之内[[22]](https://doi.org/10.1016/j.future.2004.11.016)；正文见 [CTL-19](./19-training-job-control.md) 第 2.1–2.3 节。输入输出同时间单位。
 
 适用条件：故障间隔服从均值 $`M`$ 的指数分布，$`\delta`$ 是阻塞训练主循环的时间。异步两阶段快照下 $`\delta`$ 取显存拷贝到宿主机锁页内存的秒级停顿，但真实间隔还不能短于后台刷盘耗时（背压下限，见 CTL-19 第 2.3 节）。BLOOM-176B 早期设 250 步（7.29 h）保存一次，在 2022-03-21 距存盘差 2 步崩溃丢掉 7.3 h（CTL-19 第 5.2 节）。
 
@@ -474,7 +474,7 @@ Young = 43.82, Daly = 43.38 (same unit), ETTR = 97.0%
 
 $$p_{\text{hit}} = \frac{N}{N+S}, \qquad \mathbb{E}[\text{脱困前白重排次数}] = \frac{p_{\text{hit}}}{1-p_{\text{hit}}} = \frac{N}{S}$$
 
-出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式。对照案例为 Meta OPT-175B，使用 992 张 80GB A100（折合 124 台八卡机[[31]](https://arxiv.org/abs/2205.01068)），早期仅配 4 台缓冲主机[[30]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
+出处：[CTL-19](./19-training-job-control.md) 第 4.2 节对容量 $`N+S`$ 资源池（作业需 $`N`$ 台、热备 $`S`$ 台）留有 1 台未隔离坏机的超几何重抽算式。对照案例为 Meta OPT-175B，使用 992 张 80GB A100（折合 124 台八卡机[[23]](https://arxiv.org/abs/2205.01068)），早期仅配 4 台缓冲主机[[24]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。
 
 适用条件：调度器从空闲池无偏抽取节点；若按拓扑亲和优先复用原机柜节点，重抽中率比 $`N/(N+S)`$ 更高。式子说明备机池只能提供替补容量，不能替代先 `cordon`/`DRAIN` 再补位的单向隔离校验机制。
 
@@ -487,7 +487,7 @@ $ python3 tools/arith.py quarantine 124 32
 re-hit probability 79.49%, expected wasted restarts 3.9
 ```
 
-第一行复现 OPT-175B 早期“换机多半又拿回同一台坏机器”[[32]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)（CTL-19 第 5.1 节）；即使备机扩到 32 台（25.8% 冗余），不隔离坏机仍有 79.49% 概率重抽中它。
+第一行复现 OPT-175B 早期“换机多半又拿回同一台坏机器”[[25]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)（CTL-19 第 5.1 节）；即使备机扩到 32 台（25.8% 冗余），不隔离坏机仍有 79.49% 概率重抽中它。
 
 ## 第 6 章 · 控制面与自动化：恢复时间由最慢的一层限速决定
 
@@ -497,7 +497,7 @@ re-hit probability 79.49%, expected wasted restarts 3.9
 
 $$d_k = \min\left(\text{cap},\; \text{base}\times 2^{k}\right)$$
 
-出处：client-go 默认控制器限速器取每键指数退避（基数 5 ms、上限 1000 s）与全局令牌桶（10 QPS、桶深 100）的较大值[[20]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)；正文见 [CTL-11](./11-k8s-control-plane-overload.md) 第 4.3 节、[CTL-12](./12-reconcile-automation-blast-radius.md) 第 1.2 节。
+出处：client-go 默认控制器限速器取每键指数退避（基数 5 ms、上限 1000 s）与全局令牌桶（10 QPS、桶深 100）的较大值[[26]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)；正文见 [CTL-11](./11-k8s-control-plane-overload.md) 第 4.3 节、[CTL-12](./12-reconcile-automation-blast-radius.md) 第 1.2 节。
 
 适用条件：$`k`$ 是连续失败次数，从 0 起，协调成功后 `Forget` 清零。退避只在报错时生效，持续成功、持续写状态的控制器在工作队列这一层没有任何减速（CTL-12 第 1.2–1.3 节）。连续失败 18 次的键下次要等 1000 s，故障早已消失它还在等（CTL-11 第 4.3 节）。
 
@@ -516,7 +516,7 @@ CTL-11 与 CTL-12 写的 655.36 s 是第二行的未取整值；封顶之前累�
 
 $$T_{\text{last}} = \frac{\max(0,\, N-B)}{\text{QPS}}$$
 
-出处：同一个限速器里的全局令牌桶[[20]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)；kube-controller-manager 的 REST 客户端默认 20 QPS、Burst 30[[21]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。正文见 CTL-11 第 4.1–4.2 节。
+出处：同一个限速器里的全局令牌桶[[26]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)；kube-controller-manager 的 REST 客户端默认 20 QPS、Burst 30[[27]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。正文见 CTL-11 第 4.1–4.2 节。
 
 适用条件：只算令牌桶这一层，worker 处理时间 $`Nt/W`$ 是另一项，排空时间取较大值（CTL-11 第 4.2 节）。令牌桶按进程计，1,000 个各限 5 QPS 的 Pod 合计 5,000 QPS，约束总量的只有服务端 APF。OpenAI 2024-12-11 的新遥测服务让每个节点执行开销很大的 API 操作，数千个节点同时执行压垮了 API Server（CTL-11 第 5.1 节）；复盘没有提到客户端限速配置，这里只取总负载随客户端数增长这一结构。
 
@@ -537,7 +537,7 @@ last item waits 3998 s
 
 $$M = L - (D + R), \qquad \text{时钟速率容忍} \approx \frac{L}{D+R}$$
 
-出处：client-go 选主实现与源码注释[[22]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)；kube-controller-manager 的默认值租约 15 s、续约期限 10 s、重试间隔 2 s[[21]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。正文见 CTL-12 第 2.1–2.2 节。
+出处：client-go 选主实现与源码注释[[28]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)；kube-controller-manager 的默认值租约 15 s、续约期限 10 s、重试间隔 2 s[[27]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。正文见 CTL-12 第 2.1–2.2 节。
 
 适用条件：以最后一次成功续约为 0，旧主最晚在 $`D+R`$ 放弃，候选者最早在 $`L`$ 接管，并假设旧主放弃后不再有写入落地。GC 停顿、CPU 限流、虚拟机冻结会让已经决定的写入延迟落地，停顿超过 $`M`$ 的写入进入新任期。源码注释给的时钟容忍近似是 $`L/D`$，脚本把 $`R`$ 也算进分母，所以更紧。
 
@@ -562,7 +562,7 @@ old leader stops by 32 s; margin 28 s; skew tolerance x1.875
 
 $$P_{\text{catch}} = 1-(1-q)^n, \qquad n_{\min} = \left\lceil \frac{\ln(1-P)}{\ln(1-q)} \right\rceil$$
 
-出处：[CTL-13](./13-config-push-poison-pill.md) 第 2.3 节的推导；Facebook 配置管理论文记录了自动金丝雀第一阶段只用 20 台服务器[[23]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
+出处：[CTL-13](./13-config-push-poison-pill.md) 第 2.3 节的推导；Facebook 配置管理论文记录了自动金丝雀第一阶段只用 20 台服务器[[29]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
 适用条件：异常载荷只在比例为 $`q`$ 的实例上触发，各实例独立。金丝雀集中在一个站点时同质实例一起触发或都不触发，有效 $`n`$ 小于实例数。覆盖概率回答看不看得见，回答不了压不压得出：同一篇论文记录过一次配置错误，金丝雀规模太小压不出负载问题，全站推开后时延才上升，此后加了整个集群几千台服务器的测试阶段。
 
@@ -602,7 +602,7 @@ $ python3 tools/arith.py samplesize 0.001 0.0015
 
 $$a \approx \ln\frac{\beta}{1-\alpha}, \qquad b \approx \ln\frac{1-\beta}{\alpha}$$
 
-出处：Wald 1945[[24]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节）。当备择假设取错误率翻倍（$`r = 2`$，即 $`\theta = 2/3`$ 对照 $`H_0`$ 的 $`1/2`$）时，每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 $`0.4055`$。
+出处：Wald 1945[[30]](https://doi.org/10.1214/aoms/1177731118)；正文见 CTL-15 第 3.2 节。两臂流量相同时，下一个错误来自金丝雀的概率是 $`\theta = r/(1+r)`$（CTL-15 第 3.2 节）。当备择假设取错误率翻倍（$`r = 2`$，即 $`\theta = 2/3`$ 对照 $`H_0`$ 的 $`1/2`$）时，每个错误给对数似然比加 $`\ln(4/3) = 0.2877`$ 或减 $`0.4055`$。
 
 适用条件：误差保证只对设计时写下的两个点成立，CTL-15 的模拟里真实回归是 1.5 倍时判回滚的概率约 47%；停止时间没有上限，部署时要加截断；离散观测会越界一小段，边界是近似值。
 
@@ -617,7 +617,7 @@ accept H0 below -2.2925, accept H1 above 4.4998
 
 $$\text{FWER} = 1-(1-\alpha)^m, \qquad \alpha_{\text{Bonf}} = \frac{\alpha}{m}$$
 
-出处：NIST 手册的 Bonferroni 方法[[25]](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)；正文见 CTL-15 第 4.1 节。
+出处：NIST 手册的 Bonferroni 方法[[31]](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)；正文见 CTL-15 第 4.1 节。
 
 适用条件：指标相互独立时是精确值；正相关时（p50 与 p99）实际误报低于本式，Bonferroni 偏保守。放行规则要求每个指标都证明不劣时方向相反，要校正的是功效，按 $`\beta/m`$ 设计（CTL-15 第 4.1 节）。Kayenta 的计分规则让误判率随指标个数呈锯齿形（CTL-15 第 4.2 节），不能直接套本式。
 
@@ -642,7 +642,7 @@ P(any false alarm) = 87.1%; Bonferroni alpha = 0.00125
 
 $$T_{\text{promote}} \ge \text{interval}\times\frac{\text{maxWeight}}{\text{stepWeight}}, \qquad T_{\text{rollback}} = \text{interval}\times\text{threshold}$$
 
-出处：Flagger 文档[[26]](https://docs.flagger.app/usage/deployment-strategies)；正文见 [CTL-14](./14-progressive-delivery-controllers.md) 第 1.2 节与第 2.1–2.2 节。输出与 `interval` 同单位。
+出处：Flagger 文档[[32]](https://docs.flagger.app/usage/deployment-strategies)；正文见 [CTL-14](./14-progressive-delivery-controllers.md) 第 1.2 节与第 2.1–2.2 节。输出与 `interval` 同单位。
 
 适用条件：只算控制律这一段，检测时延还要加上指标可查询的延迟、查询窗口填满和中止生效三段（CTL-14 第 2.1 节）。查不到数据和查询出错都记一次失败，`threshold` 为 1 时监控后端抖一下就回滚；提升阶段是一次普通滚动更新，不在分析覆盖范围内（CTL-14 第 1.2 节）。
 
@@ -755,31 +755,31 @@ error: utilization must be in [0, 1)
 
 [19] Qiang Wu, Qingyuan Deng, Lakshmi Ganesh, et al. Dynamo: Facebook's Data Center-Wide Power Management System. ISCA (2016) [https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)
 
-[20] Kubernetes. client-go util/workqueue/default_rate_limiters.go, v0.37.0 (2026) [https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)
+[20] Jae-Won Chung, Yile Gu, Insu Jang, Luoxi Meng, Nikhil Bansal, Mosharaf Chowdhury. Reducing Energy Bloat in Large Model Training (Perseus, ACM SOSP / arXiv:2312.06902, 2024) [https://arxiv.org/abs/2312.06902](https://arxiv.org/abs/2312.06902)
 
-[21] Kubernetes Documentation. kube-controller-manager command-line reference (2026) [https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)
+[21] BigScience Workshop (Stas Bekman et al.). BLOOM-176B Training Chronicles (`tr11-176B-ml/chronicles.md`) (2022) [https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)
 
-[22] Kubernetes Authors. client-go tools/leaderelection/leaderelection.go, master (2026) [https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)
+[22] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3), 303–312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
 
-[23] Chunqiang Tang, Thawan Kooburat, Pradeep Venkatachalam, et al. Holistic Configuration Management at Facebook. SOSP (2015) [https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)
+[23] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models (arXiv:2205.01068, 2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
 
-[24] Abraham Wald. Sequential Tests of Statistical Hypotheses. The Annals of Mathematical Statistics 16(2):117-186 (1945) [https://doi.org/10.1214/aoms/1177731118](https://doi.org/10.1214/aoms/1177731118)
+[24] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
 
-[25] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.4.7.3 Bonferroni's method (2012) [https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)
+[25] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 27% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
 
-[26] Flux Project. Flagger: Deployment Strategies (docs, 2026) [https://docs.flagger.app/usage/deployment-strategies](https://docs.flagger.app/usage/deployment-strategies)
+[26] Kubernetes. client-go util/workqueue/default_rate_limiters.go, v0.37.0 (2026) [https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)
 
-[27] Jae-Won Chung, Yile Gu, Insu Jang, Luoxi Meng, Nikhil Bansal, Mosharaf Chowdhury. Reducing Energy Bloat in Large Model Training (Perseus, ACM SOSP / arXiv:2312.06902, 2024) [https://arxiv.org/abs/2312.06902](https://arxiv.org/abs/2312.06902)
+[27] Kubernetes Documentation. kube-controller-manager command-line reference (2026) [https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)
 
-[28] BigScience Workshop (Stas Bekman et al.). BLOOM-176B Training Chronicles (`tr11-176B-ml/chronicles.md`) (2022) [https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md](https://raw.githubusercontent.com/bigscience-workshop/bigscience/master/train/tr11-176B-ml/chronicles.md)
+[28] Kubernetes Authors. client-go tools/leaderelection/leaderelection.go, master (2026) [https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)
 
-[29] John T. Daly. A Higher Order Estimate of the Optimum Checkpoint Interval for Restart Dumps. Future Generation Computer Systems 22(3), 303–312 (2006) [https://doi.org/10.1016/j.future.2004.11.016](https://doi.org/10.1016/j.future.2004.11.016)
+[29] Chunqiang Tang, Thawan Kooburat, Pradeep Venkatachalam, et al. Holistic Configuration Management at Facebook. SOSP (2015) [https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)
 
-[30] Susan Zhang, Stephen Roller, Anjali Sridhar, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 56% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)
+[30] Abraham Wald. Sequential Tests of Statistical Hypotheses. The Annals of Mathematical Statistics 16(2):117-186 (1945) [https://doi.org/10.1214/aoms/1177731118](https://doi.org/10.1214/aoms/1177731118)
 
-[31] Susan Zhang, Stephen Roller, Naman Goyal, et al. OPT: Open Pre-trained Transformer Language Models (arXiv:2205.01068, 2022) [https://arxiv.org/abs/2205.01068](https://arxiv.org/abs/2205.01068)
+[31] NIST/SEMATECH. e-Handbook of Statistical Methods, 7.4.7.3 Bonferroni's method (2012) [https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)
 
-[32] Susan Zhang, Stephen Roller, Naman Goyal, Sam Shleifer, Myle Ott. Update on 175B Training Run: 27% through (`metaseq`) (2021) [https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)
+[32] Flux Project. Flagger: Deployment Strategies (docs, 2026) [https://docs.flagger.app/usage/deployment-strategies](https://docs.flagger.app/usage/deployment-strategies)
 
 ---
 

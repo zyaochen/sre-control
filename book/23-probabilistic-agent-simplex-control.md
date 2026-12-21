@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **长且抖动的推理时延会直接击穿经典闭环稳定性**：在一阶加纯滞后对象（$`T_p = 10\text{ s}`$、标称增益 $`K_0 = 2.0`$）上，传统 100 ms 确定性回路拥有 $`119.0^\circ`$ 相位裕度与 $`K_{\max} = 157.72`$；换成工具调用与多步推理 Agent 后，端到端时延到 12.09 s 时相位裕度归零，15 s 跌至 $`-28.9^\circ`$，30 s 跌至 $`-177.7^\circ`$ 且 $`K_{\max}`$ 暴跌 122 倍至 1.29（`calc/23.py` 模型 1）。即便调低增益，非平稳幻觉脉冲仍会破坏李雅普诺夫单调收敛[[10]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[11]](https://doi.org/10.1002/047166880X)。
-- **Simplex 安全壳配离散 CBF 投影，把安全证明剥离到确定性代码**：借鉴航空飞控 Simplex 架构[[1]](https://doi.org/10.1109/ms.2001.936213)[[2]](https://doi.org/10.1109/acc.1998.703255)，概率型 Agent 只产出候选动作，执行权归属零 LLM 基线控制器与安全监督器。监督器施加离散控制障碍函数约束 $`\Delta h(x_k, u_k) + \alpha h(x_k) \ge 0`$[[7]](https://arxiv.org/abs/1903.11199)[[8]](https://www.roboticsproceedings.org/rss13/p73.pdf)。三 AZ 集群算例中，面对第 5 步 -40%（-12,000 req/s）幻觉排空与随后流量突增，无约束 Agent 造成 15 步越界、11 步过载丢流，因果鲁棒 DCBF（$`\alpha = 0.35`$）把脉冲裁回 -870 req/s，全程 0 越界、0 过载（模型 2）。
-- **无迟滞切换会在噪声边界自激振荡，必须叠加不对称回差与平均驻留时间**：按切换系统平均驻留时间（ADT）理论，当基线衰减率 $`\lambda_s = 0.02\text{ s}^{-1}`$、切换跃迁 $`\mu = 2.5`$ 时，平均驻留时间必须高于 $`\tau_a^* = \ln\mu/\lambda_s = 45.81\text{ s}`$[[12]](https://doi.org/10.1109/37.793443)[[13]](https://doi.org/10.1109/CDC.1999.831330)。24 小时噪声仿真里，零迟滞切换每小时翻转 152.29 次、累积损失 4.255% 容量；不对称回差（0.10/0.16）叠 300 s 驻留与连续 6 拍确认，把翻转压到 7.46 次/时、损失降至 0.326%（模型 3）。
+- **长且抖动的推理时延会直接击穿经典闭环稳定性**：在一阶加纯滞后对象（$`T_p = 10\text{ s}`$、标称增益 $`K_0 = 2.0`$）上，传统 100 ms 确定性回路拥有 $`119.0^\circ`$ 相位裕度与 $`K_{\max} = 157.72`$；换成工具调用与多步推理 Agent 后，端到端时延到 12.09 s 时相位裕度归零，15 s 跌至 $`-28.9^\circ`$，30 s 跌至 $`-177.7^\circ`$ 且 $`K_{\max}`$ 暴跌 122 倍至 1.29（`calc/23.py` 模型 1）。即便调低增益，非平稳幻觉脉冲仍会破坏李雅普诺夫单调收敛[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[2]](https://doi.org/10.1002/047166880X)。
+- **Simplex 安全壳配离散 CBF 投影，把安全证明剥离到确定性代码**：借鉴航空飞控 Simplex 架构[[3]](https://doi.org/10.1109/ms.2001.936213)[[4]](https://doi.org/10.1109/acc.1998.703255)，概率型 Agent 只产出候选动作，执行权归属零 LLM 基线控制器与安全监督器。监督器施加离散控制障碍函数约束 $`\Delta h(x_k, u_k) + \alpha h(x_k) \ge 0`$[[5]](https://arxiv.org/abs/1903.11199)[[6]](https://www.roboticsproceedings.org/rss13/p73.pdf)。三 AZ 集群算例中，面对第 5 步 -40%（-12,000 req/s）幻觉排空与随后流量突增，无约束 Agent 造成 15 步越界、11 步过载丢流，因果鲁棒 DCBF（$`\alpha = 0.35`$）把脉冲裁回 -870 req/s，全程 0 越界、0 过载（模型 2）。
+- **无迟滞切换会在噪声边界自激振荡，必须叠加不对称回差与平均驻留时间**：按切换系统平均驻留时间（ADT）理论，当基线衰减率 $`\lambda_s = 0.02\text{ s}^{-1}`$、切换跃迁 $`\mu = 2.5`$ 时，平均驻留时间必须高于 $`\tau_a^* = \ln\mu/\lambda_s = 45.81\text{ s}`$[[7]](https://doi.org/10.1109/37.793443)[[8]](https://doi.org/10.1109/CDC.1999.831330)。24 小时噪声仿真里，零迟滞切换每小时翻转 152.29 次、累积损失 4.255% 容量；不对称回差（0.10/0.16）叠 300 s 驻留与连续 6 拍确认，把翻转压到 7.46 次/时、损失降至 0.326%（模型 3）。
 - **单步限幅防不住慢漂移，必须叠加滑动窗口积分预算与单调底线**：模型 4 算例里，漂移 Agent 每 5 分钟发出 -4.5% 微步缩容，12 步全部通过 5% 单步检查，乘法累积却吃掉 42.5% 容量（第 4 步破 85% 底线，第 8 步破 70% 负载线）。叠加 60 分钟 15% 积分预算与 85% 单调底线后，第 4 步被精准截停在 85.0%，后续 8 步全拦。
-- **恢复回路一旦与 LLM 栈共享命运，高可用会被循环依赖拖垮**：按静态稳定与故障隔离原则[[14]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)[[16]](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)，在年均 24 次故障、自动止血 2 min、死锁后人工接管 60 min 的算例中，零 LLM 基线年停机 48.1 min（99.9908%，4.04 个 9）；当恢复回路与 LLM 栈存在 60% 共模耦合（$`\beta = 0.60`$）时，年停机暴涨 18.5 倍至 888.8 min（2.77 个 9）；缺带外切断开关时更扩大至 1,323.6 min（27.5 倍，模型 5）。
+- **恢复回路一旦与 LLM 栈共享命运，高可用会被循环依赖拖垮**：按静态稳定与故障隔离原则[[9]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)[[10]](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)，在年均 24 次故障、自动止血 2 min、死锁后人工接管 60 min 的算例中，零 LLM 基线年停机 48.1 min（99.9908%，4.04 个 9）；当恢复回路与 LLM 栈存在 60% 共模耦合（$`\beta = 0.60`$）时，年停机暴涨 18.5 倍至 888.8 min（2.77 个 9）；缺带外切断开关时更扩大至 1,323.6 min（27.5 倍，模型 5）。
 
 本篇在全书四个维度里的位置：[CTL-01](./01-feedback-loop-anatomy.md) 到 [CTL-20](./20-global-traffic-shift-control.md) 讨论的都是确定性控制器，本篇把同一套四维框架推进到概率型 Agent 回路——信号与时延维度量化 5–45 s 推理长尾对相位裕度的摧毁；增益与稳定维度用 Simplex、离散 CBF 与 ADT 驻留替代线性稳定假设；执行与爆炸半径维度解决多步慢漂移与执行器侧 OPA/CEL 校验；保护机制与回退维度论证零 LLM 基线与带外切断的不可妥协性。姊妹书分工：多 Agent 仲裁与值班指挥见 [SRE-RunBook](https://zyaochen.github.io/sre-runbook/)；提示词注入与零信任防欺骗见 [SRE-Security](https://zyaochen.github.io/sre-security/)；TLA+/TLC 形式化验证与仿真见 [可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)；一线现场取证见 [生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/)。文中公开资料核对于 2026 年 12 月。
 
@@ -25,7 +25,7 @@
 
 ## 第 1 章 · 概率型 Agent 为什么会击穿经典控制环假设
 
-经典反馈控制之所以能在高并发分布式系统里可靠工作，依赖三个很少被明文写进架构文档的默认前提：控制器从读入观测到产出动作的时延短且上界确定；给定相同误差输入，控制器输出确定、连续且满足某种单调性（误差变大时纠偏动作不会突然反向或跃升十倍）；控制律本身可以用闭式方程、状态机或单调代数不等式分析其最坏行为[[10]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[11]](https://doi.org/10.1002/047166880X)。大语言模型驱动的概率型 Agent 同时打破了这三条前提。
+经典反馈控制之所以能在高并发分布式系统里可靠工作，依赖三个很少被明文写进架构文档的默认前提：控制器从读入观测到产出动作的时延短且上界确定；给定相同误差输入，控制器输出确定、连续且满足某种单调性（误差变大时纠偏动作不会突然反向或跃升十倍）；控制律本身可以用闭式方程、状态机或单调代数不等式分析其最坏行为[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[2]](https://doi.org/10.1002/047166880X)。大语言模型驱动的概率型 Agent 同时打破了这三条前提。
 
 ### 1.1 把概率型 Agent 放进反馈回路的五个环节
 
@@ -39,7 +39,7 @@
 | 被控对象 | 多 AZ 服务集群、缓存、连接池与数据库 | 同一套生产集群 | 在 Agent 思考的数十秒内对象状态已发生显著漂移 |
 | 故障域 | 本地进程或同区控制面，资源开销极小 | 外部或共享 GPU 推理池、模型网关、向量库、工具代理 | 推理集群拥塞、限流、超时，甚至与被控集群形成循环依赖 |
 
-NIST 人工智能风险管理框架（AI RMF 1.0）与生成式 AI 专项档案（NIST AI 600-1）均指出，大语言模型输出具有概率性、上下文敏感与非单调泛化特征，离线高均值准确率不能等价为运行时安全保证[[19]](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)[[20]](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)。OWASP LLM Top 10 也将过度代理权与间接提示词注入列为核心风险：异常请求把诱导文本打进日志，Agent 排障拉取日志后就会被污染[[24]](https://genai.owasp.org/llm-top-10/)。安全纵深防御见 [SRE-Security](https://zyaochen.github.io/sre-security/)；从控制论视角看，无论偏差源于随机采样、权重静默升级还是日志投毒，后果完全一致——控制器映射不再满足有界增益与李雅普诺夫单调性。
+NIST 人工智能风险管理框架（AI RMF 1.0）与生成式 AI 专项档案（NIST AI 600-1）均指出，大语言模型输出具有概率性、上下文敏感与非单调泛化特征，离线高均值准确率不能等价为运行时安全保证[[11]](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)[[12]](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)。OWASP LLM Top 10 也将过度代理权与间接提示词注入列为核心风险：异常请求把诱导文本打进日志，Agent 排障拉取日志后就会被污染[[13]](https://genai.owasp.org/llm-top-10/)。安全纵深防御见 [SRE-Security](https://zyaochen.github.io/sre-security/)；从控制论视角看，无论偏差源于随机采样、权重静默升级还是日志投毒，后果完全一致——控制器映射不再满足有界增益与李雅普诺夫单调性。
 
 ### 1.2 非平稳增益与幻觉脉冲：李雅普诺夫单调性为什么不再成立
 
@@ -47,7 +47,7 @@ NIST 人工智能风险管理框架（AI RMF 1.0）与生成式 AI 专项档案�
 
 $$\Delta V(x_k) = V(x_{k+1}) - V(x_k) \le -\gamma \|x_k\|^2 < 0$$
 
-线性 PI 或 AIMD 控制器满足扇区有界条件：动作符号与误差一致，且幅度被固定 Lipschitz 常数 $`L_c`$ 锁住，即 $`|u(e_1) - u(e_2)| \le L_c |e_1 - e_2|`$[[10]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)。概率型 Agent 从三处打破这一前提：
+线性 PI 或 AIMD 控制器满足扇区有界条件：动作符号与误差一致，且幅度被固定 Lipschitz 常数 $`L_c`$ 锁住，即 $`|u(e_1) - u(e_2)| \le L_c |e_1 - e_2|`$[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)。概率型 Agent 从三处打破这一前提：
 
 - **非平稳有效增益**：同样一份延迟升高 20% 的快照，随采样温度、上下文长度或模型版本变化，上一拍可能输出「维持观察」（$`K_{\text{eff}} = 0`$），下一拍却输出「立刻缩减某区 40% 权重」（$`K_{\text{eff}} \gg K_{\max}`$），全局 Lipschitz 上界不存在。
 - **符号翻转**：面对 [CTL-01](./01-feedback-loop-anatomy.md) 与 [CTL-03](./03-metastable-failures.md) 的反直觉信号（下游卡死导致上游 CPU 下降），Agent 容易按字面语义误判为资源闲置而触发缩容，把负反馈变成正反馈。
@@ -57,7 +57,7 @@ $$\Delta V(x_k) = V(x_{k+1}) - V(x_k) \le -\gamma \|x_k\|^2 < 0$$
 
 即便假设概率型 Agent 永远不产生幻觉、符号永远正确、增益完全恒定，仅靠它自身难以消除的推理与工具调用时延，也足以把一个原本设计良好的闭环推向发散。
 
-把生产服务的容量或流量调节抽象为经典的一阶加纯滞后（FOPDT）被控对象[[10]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[11]](https://doi.org/10.1002/047166880X)：
+把生产服务的容量或流量调节抽象为经典的一阶加纯滞后（FOPDT）被控对象[[1]](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)[[2]](https://doi.org/10.1002/047166880X)：
 
 $$G(s) = \frac{K_p e^{-\tau s}}{T_p s + 1}$$
 
@@ -118,29 +118,29 @@ LLM 推理时延随上下文长度、输出 Token 数与并发排队剧烈波动
 
 ### 2.1 从航空飞控到生产控制面：Simplex 三元结构的隔离原则
 
-Seto、Krogh、Sha 与 Chutinan（1998）提出 Simplex 架构[[2]](https://doi.org/10.1109/acc.1998.703255)，Lui Sha（2001）将其提炼为「用简单性驾驭复杂性」原则[[1]](https://doi.org/10.1109/ms.2001.936213)：既然复杂高性能控制器无法彻底证明无缺陷，就必须把「安全性」和「高性能」拆成独立子系统（见图 1）：
+Seto、Krogh、Sha 与 Chutinan（1998）提出 Simplex 架构[[4]](https://doi.org/10.1109/acc.1998.703255)，Lui Sha（2001）将其提炼为「用简单性驾驭复杂性」原则[[3]](https://doi.org/10.1109/ms.2001.936213)：既然复杂高性能控制器无法彻底证明无缺陷，就必须把「安全性」和「高性能」拆成独立子系统（见图 1）：
 
 - **高性能不可信控制器（HPC）**：即概率型 LLM Agent 或多 Agent 编排体，擅长结合日志、变更与拓扑做多维归因优化，但仅能输出候选动作 $`u_{\text{agent}, k}`$，无权直连执行器。
 - **确定性基线控制器（HAC）**：体量小、逻辑可审计或形式化验证的零 LLM 控制律（本地自适应并发、静态比例弃载、多 AZ 固定容量保护），不求成本极致，但拥有明确的可恢复稳定域。
-- **确定性安全监督器（Safety Supervisor）**：运行在独立故障域，亚毫秒级读取可信遥测 $`x_k`$，校验 $`u_{\text{agent}, k}`$ 是否越界、超时或超预算；不安全时经滤波器投影回安全集，或无条件切给 HAC[[3]](https://doi.org/10.1109/RTAS.2009.20)[[4]](https://doi.org/10.1145/2723871)。
+- **确定性安全监督器（Safety Supervisor）**：运行在独立故障域，亚毫秒级读取可信遥测 $`x_k`$，校验 $`u_{\text{agent}, k}`$ 是否越界、超时或超预算；不安全时经滤波器投影回安全集，或无条件切给 HAC[[14]](https://doi.org/10.1109/RTAS.2009.20)[[15]](https://doi.org/10.1145/2723871)。
 
-后续研究将边界一路推向 AI 控制：Bak 等人（2009）把隔离扩至操作系统与硬件看门狗[[3]](https://doi.org/10.1109/RTAS.2009.20)；Johnson、Bak、Caccamo 与 Sha（2016）引入实时可达集缩小静态包络保守性[[4]](https://doi.org/10.1145/2723871)；Phan 等人提出 Neural Simplex（arXiv:1908.00528，2019；NFM 2020），面向神经网络控制器设计滞回接管框架[[5]](https://arxiv.org/abs/1908.00528)。落地到 SRE，核心是压缩可信计算基（TCB）：监督器加 HAC 仅保留纯确定性代码，零模型调用、零向量库查询，使安全证明责任完全落在可审计代码上。
+后续研究将边界一路推向 AI 控制：Bak 等人（2009）把隔离扩至操作系统与硬件看门狗[[14]](https://doi.org/10.1109/RTAS.2009.20)；Johnson、Bak、Caccamo 与 Sha（2016）引入实时可达集缩小静态包络保守性[[15]](https://doi.org/10.1145/2723871)；Phan 等人提出 Neural Simplex（arXiv:1908.00528，2019；NFM 2020），面向神经网络控制器设计滞回接管框架[[16]](https://arxiv.org/abs/1908.00528)。落地到 SRE，核心是压缩可信计算基（TCB）：监督器加 HAC 仅保留纯确定性代码，零模型调用、零向量库查询，使安全证明责任完全落在可审计代码上。
 
 ### 2.2 离散控制障碍函数（DCBF）的前向不变安全集与因果鲁棒投影
 
-经典 Simplex 偏二值切换：候选动作一旦踩线立刻整拍切回基线。而在容量与流量控制中，Agent 方向常正确、只是步子迈大，若在监督器内嵌入离散控制障碍函数（DCBF）安全过滤器，可先做最小侵入式投影，仅在约束不可行或逼近失稳红线时硬切 HAC[[6]](https://arxiv.org/abs/1609.06408)[[7]](https://arxiv.org/abs/1903.11199)。
+经典 Simplex 偏二值切换：候选动作一旦踩线立刻整拍切回基线。而在容量与流量控制中，Agent 方向常正确、只是步子迈大，若在监督器内嵌入离散控制障碍函数（DCBF）安全过滤器，可先做最小侵入式投影，仅在约束不可行或逼近失稳红线时硬切 HAC[[17]](https://arxiv.org/abs/1609.06408)[[5]](https://arxiv.org/abs/1903.11199)。
 
 定义安全状态集合 $`\mathcal{S} = \{ x \in \mathbb{R}^n : h(x) \ge 0 \}`$。以三 AZ 服务为例，令 $`x_k = C_{\text{avail}, k}`$ 为第 $`k`$ 拍健康承载容量（req/s），实时负载 $`L_k`$，要求同时保留 $`\delta = 0.20`$ 安全余量与最低副本容量底线 $`C_{\min}`$（额定 30,000 req/s 的 65%，即 19,500 req/s），则障碍函数定义为：
 
 $$h(x_k) = x_k - R_k, \qquad R_k = \max\left((1 + \delta) L_k,\; C_{\min}\right)$$
 
-$`h(x_k)`$ 即当前距过载或底线的安全余量。只要 $`h(x_0) \ge 0`$ 且每步满足 Agrawal 与 Sreenath 给出的离散 CBF 条件[[8]](https://www.roboticsproceedings.org/rss13/p73.pdf)[[9]](https://arxiv.org/abs/2007.11718)：
+$`h(x_k)`$ 即当前距过载或底线的安全余量。只要 $`h(x_0) \ge 0`$ 且每步满足 Agrawal 与 Sreenath 给出的离散 CBF 条件[[6]](https://www.roboticsproceedings.org/rss13/p73.pdf)[[18]](https://arxiv.org/abs/2007.11718)：
 
 $$\Delta h(x_k, u_k) + \alpha h(x_k) \ge 0 \iff h(x_{k+1}) \ge (1 - \alpha) h(x_k), \qquad \alpha \in (0, 1]$$
 
 由归纳法得 $`h(x_k) \ge (1 - \alpha)^k h(x_0) \ge 0`$ 对所有 $`k \ge 0`$ 恒成立，保证安全集前向不变。$`\alpha`$ 限定单步最多消耗剩余安全余量的比例（如 $`\alpha = 0.35`$ 最多吃掉 35%），越近边界允许缩减幅度越趋近于 0。
 
-考虑线上因果约束：第 $`k`$ 拍决策时只能读到当前负载 $`L_k`$，看不见 $`L_{k+1}`$。工程上须采用因果鲁棒离散 CBF（Robust DCBF）：按历史流量爬坡标定单拍最大负载跃升上界 $`\bar{d}_L`$（如每 30 s 最多跳升 1,200 req/s，对应安全需求增幅上界 $`\bar{d}_R = (1 + \delta)\bar{d}_L = 1{,}440\text{ req/s}`$），求解以最小偏离 Agent 建议为目标的凸二次规划（CBF-QP）[[6]](https://arxiv.org/abs/1609.06408)：
+考虑线上因果约束：第 $`k`$ 拍决策时只能读到当前负载 $`L_k`$，看不见 $`L_{k+1}`$。工程上须采用因果鲁棒离散 CBF（Robust DCBF）：按历史流量爬坡标定单拍最大负载跃升上界 $`\bar{d}_L`$（如每 30 s 最多跳升 1,200 req/s，对应安全需求增幅上界 $`\bar{d}_R = (1 + \delta)\bar{d}_L = 1{,}440\text{ req/s}`$），求解以最小偏离 Agent 建议为目标的凸二次规划（CBF-QP）[[17]](https://arxiv.org/abs/1609.06408)：
 
 $$u_{\text{safe}, k} = \arg\min_{u \in [u_{\min}, u_{\max}]} \frac{1}{2}\left(u - u_{\text{agent}, k}\right)^2 \quad \text{s.t.} \quad u \ge R_k + \bar{d}_R - x_k + (1 - \alpha)\max(h(x_k), 0)$$
 
@@ -188,7 +188,7 @@ DCBF 安全过滤器的失效边界同样必须讲清楚：第一，CBF 只能�
 
 ### 3.2 切换系统稳定性与平均驻留时间（ADT）下界
 
-切换系统理论证明：即使所有子控制器各自渐近稳定，只要切换过快，闭环仍可能发散[[12]](https://doi.org/10.1109/37.793443)，因为每次交接会使类能量函数 $`V(x)`$ 上跳倍率 $`\mu > 1`$。Hespanha 与 Morse（1999）给出全局指数稳定的平均驻留时间（ADT）充分条件[[13]](https://doi.org/10.1109/CDC.1999.831330)：在任意区间 $`(t_1, t_2)`$ 内切换次数满足 $`N_\sigma(t_1, t_2) \le N_0 + (t_2 - t_1)/\tau_a`$；当零 LLM 基线与经 DCBF 投影约束后的 HPC 两个工作模态均满足一致衰减率不低于 $`\lambda_s > 0`$ 时，保证全局指数稳定的充分条件为：
+切换系统理论证明：即使所有子控制器各自渐近稳定，只要切换过快，闭环仍可能发散[[7]](https://doi.org/10.1109/37.793443)，因为每次交接会使类能量函数 $`V(x)`$ 上跳倍率 $`\mu > 1`$。Hespanha 与 Morse（1999）给出全局指数稳定的平均驻留时间（ADT）充分条件[[8]](https://doi.org/10.1109/CDC.1999.831330)：在任意区间 $`(t_1, t_2)`$ 内切换次数满足 $`N_\sigma(t_1, t_2) \le N_0 + (t_2 - t_1)/\tau_a`$；当零 LLM 基线与经 DCBF 投影约束后的 HPC 两个工作模态均满足一致衰减率不低于 $`\lambda_s > 0`$ 时，保证全局指数稳定的充分条件为：
 
 $$\tau_a > \tau_a^* = \frac{\ln \mu}{\lambda_s}$$
 
@@ -263,8 +263,8 @@ $$W \ge 2 \times \left(\text{MTTD}_{\text{human}} + \text{MTTR}_{\text{freeze}}\
 
 在云原生生产环境里，这套四道校验链可以直接映射到成熟的确定性组件上：
 
-1. **第一道：结构、身份与静态策略校验（OPA / Kubernetes ValidatingAdmissionPolicy）**。Open Policy Agent（OPA）用声明式 Rego 规则对结构化 JSON 请求做亚毫秒级确定性求值[[21]](https://www.openpolicyagent.org/docs/latest/policy-language/)；Kubernetes 1.30+ 稳定支持的 `ValidatingAdmissionPolicy` 则直接在 API Server 进程内用 CEL（Common Expression Language）表达式校验资源变更，甚至消除了外部 Webhook 失联导致的准入阻塞[[22]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)。这一层校验动作白名单（禁止 Agent 删除 Namespace、修改 PDB 或改写网络策略）、目标标签范围与参数合法值域。
-2. **第二道：单步步长、滑动窗口积分预算与底层 PDB 防线**。有状态执行代理在持久化计数器（如独立的轻量 Raft/etcd 键值或强一致本地状态存储）里核销每笔动作的滑动窗口预算；同时在 Kubernetes 集群侧为关键工作负载配置不可被 Agent 修改的 `PodDisruptionBudget`（`minAvailable: 85%`），即便上层代理存在实现缺陷，API Server 驱逐控制器也会从内核侧拒绝任何跌破最低可用副本数的驱逐请求[[23]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)。
+1. **第一道：结构、身份与静态策略校验（OPA / Kubernetes ValidatingAdmissionPolicy）**。Open Policy Agent（OPA）用声明式 Rego 规则对结构化 JSON 请求做亚毫秒级确定性求值[[19]](https://www.openpolicyagent.org/docs/latest/policy-language/)；Kubernetes 1.30+ 稳定支持的 `ValidatingAdmissionPolicy` 则直接在 API Server 进程内用 CEL（Common Expression Language）表达式校验资源变更，甚至消除了外部 Webhook 失联导致的准入阻塞[[20]](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)。这一层校验动作白名单（禁止 Agent 删除 Namespace、修改 PDB 或改写网络策略）、目标标签范围与参数合法值域。
+2. **第二道：单步步长、滑动窗口积分预算与底层 PDB 防线**。有状态执行代理在持久化计数器（如独立的轻量 Raft/etcd 键值或强一致本地状态存储）里核销每笔动作的滑动窗口预算；同时在 Kubernetes 集群侧为关键工作负载配置不可被 Agent 修改的 `PodDisruptionBudget`（`minAvailable: 85%`），即便上层代理存在实现缺陷，API Server 驱逐控制器也会从内核侧拒绝任何跌破最低可用副本数的驱逐请求[[21]](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)。
 3. **第三道：实时因果鲁棒 DCBF 投影**。读取带时间戳新鲜度签名的实时负载 $`L_k`$ 与健康容量 $`x_k`$，按第 2.2 节的闭式公式裁剪动作；若遥测过期超过 2 个采样周期，自动退化为只允许扩容/维持、禁止任何缩容与排空。
 4. **第四道：看门狗与零 LLM 确定性接管**。维护一个固定周期的硬件或独立进程看门狗（例如 3 s 决策接口超时或连续 2 次动作被 DCBF 大幅裁剪），触发即刻把执行权切换给零 LLM 基线控制器并锁定至少 $`T_{\text{dwell}} = 300\text{ s}`$，同时支持带外物理开关一键切断 Agent 写通道。
 
@@ -331,9 +331,9 @@ decision := {"allow": true, "action": "apply_agent", "delta_cap": input.proposed
 
 ### 5.1 控制环里的循环依赖：当推理网关、RAG 或集群自身在故障中一并退化
 
-AWS Builders' Library 与故障隔离边界白皮书反复强调两条原则[[14]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)[[15]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)[[16]](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)：数据面与应急恢复路径必须满足静态稳定（故障时不依赖外部重算即可安全运行）；严禁让应急恢复回路反向依赖正在出故障的设施。Google SRE 也指出，控制链一旦与业务故障共享资源池或放大路径，就会把局部退化锁死为全局雪崩[[17]](https://sre.google/sre-book/handling-overload/)[[18]](https://sre.google/sre-book/addressing-cascading-failures/)。
+AWS Builders' Library 与故障隔离边界白皮书反复强调两条原则[[9]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)[[22]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)[[10]](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)：数据面与应急恢复路径必须满足静态稳定（故障时不依赖外部重算即可安全运行）；严禁让应急恢复回路反向依赖正在出故障的设施。Google SRE 也指出，控制链一旦与业务故障共享资源池或放大路径，就会把局部退化锁死为全局雪崩[[23]](https://sre.google/sre-book/handling-overload/)[[24]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
-对照常见 AIOps 自愈 Agent，循环依赖几乎无处不在：区域 DNS、服务网格或统一鉴权抖动时，Agent 连首轮推理请求都发不出去；大规模告警风暴率先打爆日志与向量库，RAG 查证第一步即超时；多业务并发唤醒 Agent 涌向共享 GPU 推理网关，KV Cache 满载触发 429 与 30–60 s 排队；自托管推理与业务共底座时，底座调度过载直接锁死修复它自己的 Agent。同时，按 AWS《Avoiding Fallback in Distributed Systems》的教训，长期不跑的冷备分支在真实灾难里极易因漂移失效[[15]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)，零 LLM 基线必须常驻热态并定期演练切管。
+对照常见 AIOps 自愈 Agent，循环依赖几乎无处不在：区域 DNS、服务网格或统一鉴权抖动时，Agent 连首轮推理请求都发不出去；大规模告警风暴率先打爆日志与向量库，RAG 查证第一步即超时；多业务并发唤醒 Agent 涌向共享 GPU 推理网关，KV Cache 满载触发 429 与 30–60 s 排队；自托管推理与业务共底座时，底座调度过载直接锁死修复它自己的 Agent。同时，按 AWS《Avoiding Fallback in Distributed Systems》的教训，长期不跑的冷备分支在真实灾难里极易因漂移失效[[22]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)，零 LLM 基线必须常驻热态并定期演练切管。
 
 ### 5.2 模型 5 算例：耦合系数 $`\beta`$ 如何把 4 个 9 架构拖垮到 2 个 9
 
@@ -423,53 +423,53 @@ $$\text{MTTR}_{\text{eff}} = (1 - P_{\text{fail}})\,\text{MTTR}_{\text{auto}} + 
 
 ## 参考文献
 
-[1] Lui Sha. Using Simplicity to Control Complexity. IEEE Software, 18(4):20–28 (2001) [https://doi.org/10.1109/ms.2001.936213](https://doi.org/10.1109/ms.2001.936213)
+[1] Karl Johan Åström, Richard M. Murray. Feedback Systems: An Introduction for Scientists and Engineers (2nd Edition, public PDF) (2020) [https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)
 
-[2] Danbing Seto, Bruce H. Krogh, Lui Sha, Alongkrit Chutinan. The Simplex Architecture for Safe Online Control System Upgrades. Proceedings of the 1998 American Control Conference (ACC) (1998) [https://doi.org/10.1109/acc.1998.703255](https://doi.org/10.1109/acc.1998.703255)
+[2] Joseph L. Hellerstein, Yixin Diao, Sujay Parekh, Dawn M. Tilbury. Feedback Control of Computing Systems. Wiley-IEEE Press (2004) [https://doi.org/10.1002/047166880X](https://doi.org/10.1002/047166880X)
 
-[3] Stanley Bak, Deepti K. Chivukula, Olugbemiga Adekunle, Mu Sun, Marco Caccamo, Lui Sha. The System-Level Simplex Architecture for Improved Real-Time Embedded System Safety. 15th IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS) (2009) [https://doi.org/10.1109/RTAS.2009.20](https://doi.org/10.1109/RTAS.2009.20)
+[3] Lui Sha. Using Simplicity to Control Complexity. IEEE Software, 18(4):20–28 (2001) [https://doi.org/10.1109/ms.2001.936213](https://doi.org/10.1109/ms.2001.936213)
 
-[4] Taylor T. Johnson, Stanley Bak, Marco Caccamo, Lui Sha. Real-Time Reachability for Verified Simplex Design. ACM Transactions on Embedded Computing Systems (TECS), 15(2) (2016) [https://doi.org/10.1145/2723871](https://doi.org/10.1145/2723871)
+[4] Danbing Seto, Bruce H. Krogh, Lui Sha, Alongkrit Chutinan. The Simplex Architecture for Safe Online Control System Upgrades. Proceedings of the 1998 American Control Conference (ACC) (1998) [https://doi.org/10.1109/acc.1998.703255](https://doi.org/10.1109/acc.1998.703255)
 
-[5] Dung T. Phan, Radu Grosu, Nils Jansen, Nicola Paoletti, Scott A. Smolka, Scott D. Stoller. Neural Simplex Architecture. arXiv:1908.00528 (2019) / NASA Formal Methods (NFM 2020) [https://arxiv.org/abs/1908.00528](https://arxiv.org/abs/1908.00528)
+[5] Aaron D. Ames, Samuel Coogan, Magnus Egerstedt, Gennaro Notomista, Koushil Sreenath, Paulo Tabuada. Control Barrier Functions: Theory and Applications. European Control Conference (ECC) / arXiv:1903.11199 (2019) [https://arxiv.org/abs/1903.11199](https://arxiv.org/abs/1903.11199)
 
-[6] Aaron D. Ames, Xiangru Xu, Jessy W. Grizzle, Paulo Tabuada. Control Barrier Function Based Quadratic Programs for Safety Critical Systems. IEEE Transactions on Automatic Control / arXiv:1609.06408 (2017) [https://arxiv.org/abs/1609.06408](https://arxiv.org/abs/1609.06408)
+[6] Ayush Agrawal, Koushil Sreenath. Discrete Control Barrier Functions for Safety-Critical Control of Discrete Systems with Application to Bipedal Robot Navigation. Robotics: Science and Systems (RSS) (2017) [https://www.roboticsproceedings.org/rss13/p73.pdf](https://www.roboticsproceedings.org/rss13/p73.pdf)
 
-[7] Aaron D. Ames, Samuel Coogan, Magnus Egerstedt, Gennaro Notomista, Koushil Sreenath, Paulo Tabuada. Control Barrier Functions: Theory and Applications. European Control Conference (ECC) / arXiv:1903.11199 (2019) [https://arxiv.org/abs/1903.11199](https://arxiv.org/abs/1903.11199)
+[7] Daniel Liberzon, A. Stephen Morse. Basic Problems in Stability and Design of Switched Systems. IEEE Control Systems Magazine, 19(5):59–70 (1999) [https://doi.org/10.1109/37.793443](https://doi.org/10.1109/37.793443)
 
-[8] Ayush Agrawal, Koushil Sreenath. Discrete Control Barrier Functions for Safety-Critical Control of Discrete Systems with Application to Bipedal Robot Navigation. Robotics: Science and Systems (RSS) (2017) [https://www.roboticsproceedings.org/rss13/p73.pdf](https://www.roboticsproceedings.org/rss13/p73.pdf)
+[8] João P. Hespanha, A. Stephen Morse. Stability of Switched Systems with Average Dwell-Time. Proceedings of the 38th IEEE Conference on Decision and Control (CDC) (1999) [https://doi.org/10.1109/CDC.1999.831330](https://doi.org/10.1109/CDC.1999.831330)
 
-[9] Jun Zeng, Bike Zhang, Koushil Sreenath. Safety-Critical Model Predictive Control with Discrete-Time Control Barrier Function. American Control Conference (ACC) / arXiv:2007.11718 (2021) [https://arxiv.org/abs/2007.11718](https://arxiv.org/abs/2007.11718)
+[9] Mike Furr. Static Stability Using Availability Zones. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
 
-[10] Karl Johan Åström, Richard M. Murray. Feedback Systems: An Introduction for Scientists and Engineers (2nd Edition, public PDF) (2020) [https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf](https://www.cds.caltech.edu/~murray/books/AM08/pdf/fbs-public_24Jul2020.pdf)
+[10] AWS. Fault Isolation Boundaries: Control Planes and Data Planes (2026) [https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)
 
-[11] Joseph L. Hellerstein, Yixin Diao, Sujay Parekh, Dawn M. Tilbury. Feedback Control of Computing Systems. Wiley-IEEE Press (2004) [https://doi.org/10.1002/047166880X](https://doi.org/10.1002/047166880X)
+[11] National Institute of Standards and Technology (NIST). Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1 (2023) [https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)
 
-[12] Daniel Liberzon, A. Stephen Morse. Basic Problems in Stability and Design of Switched Systems. IEEE Control Systems Magazine, 19(5):59–70 (1999) [https://doi.org/10.1109/37.793443](https://doi.org/10.1109/37.793443)
+[12] National Institute of Standards and Technology (NIST). Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile, NIST AI 600-1 (2024) [https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)
 
-[13] João P. Hespanha, A. Stephen Morse. Stability of Switched Systems with Average Dwell-Time. Proceedings of the 38th IEEE Conference on Decision and Control (CDC) (1999) [https://doi.org/10.1109/CDC.1999.831330](https://doi.org/10.1109/CDC.1999.831330)
+[13] OWASP Foundation. OWASP Top 10 for Large Language Model Applications (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
 
-[14] Mike Furr. Static Stability Using Availability Zones. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/static-stability-using-availability-zones/](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)
+[14] Stanley Bak, Deepti K. Chivukula, Olugbemiga Adekunle, Mu Sun, Marco Caccamo, Lui Sha. The System-Level Simplex Architecture for Improved Real-Time Embedded System Safety. 15th IEEE Real-Time and Embedded Technology and Applications Symposium (RTAS) (2009) [https://doi.org/10.1109/RTAS.2009.20](https://doi.org/10.1109/RTAS.2009.20)
 
-[15] Jacob Gabrielson. Avoiding Fallback in Distributed Systems. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)
+[15] Taylor T. Johnson, Stanley Bak, Marco Caccamo, Lui Sha. Real-Time Reachability for Verified Simplex Design. ACM Transactions on Embedded Computing Systems (TECS), 15(2) (2016) [https://doi.org/10.1145/2723871](https://doi.org/10.1145/2723871)
 
-[16] AWS. Fault Isolation Boundaries: Control Planes and Data Planes (2026) [https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)
+[16] Dung T. Phan, Radu Grosu, Nils Jansen, Nicola Paoletti, Scott A. Smolka, Scott D. Stoller. Neural Simplex Architecture. arXiv:1908.00528 (2019) / NASA Formal Methods (NFM 2020) [https://arxiv.org/abs/1908.00528](https://arxiv.org/abs/1908.00528)
 
-[17] Alejandro Forero Cuervo (edited by Sarah Chavis). Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
+[17] Aaron D. Ames, Xiangru Xu, Jessy W. Grizzle, Paulo Tabuada. Control Barrier Function Based Quadratic Programs for Safety Critical Systems. IEEE Transactions on Automatic Control / arXiv:1609.06408 (2017) [https://arxiv.org/abs/1609.06408](https://arxiv.org/abs/1609.06408)
 
-[18] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[18] Jun Zeng, Bike Zhang, Koushil Sreenath. Safety-Critical Model Predictive Control with Discrete-Time Control Barrier Function. American Control Conference (ACC) / arXiv:2007.11718 (2021) [https://arxiv.org/abs/2007.11718](https://arxiv.org/abs/2007.11718)
 
-[19] National Institute of Standards and Technology (NIST). Artificial Intelligence Risk Management Framework (AI RMF 1.0), NIST AI 100-1 (2023) [https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)
+[19] Open Policy Agent. Policy Language (Rego) Documentation (2026) [https://www.openpolicyagent.org/docs/latest/policy-language/](https://www.openpolicyagent.org/docs/latest/policy-language/)
 
-[20] National Institute of Standards and Technology (NIST). Artificial Intelligence Risk Management Framework: Generative Artificial Intelligence Profile, NIST AI 600-1 (2024) [https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)
+[20] Kubernetes Documentation. Validating Admission Policy (2026) [https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
 
-[21] Open Policy Agent. Policy Language (Rego) Documentation (2026) [https://www.openpolicyagent.org/docs/latest/policy-language/](https://www.openpolicyagent.org/docs/latest/policy-language/)
+[21] Kubernetes Documentation. Disruptions and PodDisruptionBudget (2026) [https://kubernetes.io/docs/concepts/workloads/pods/disruptions/](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
 
-[22] Kubernetes Documentation. Validating Admission Policy (2026) [https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/](https://kubernetes.io/docs/reference/access-authn-authz/validating-admission-policy/)
+[22] Jacob Gabrielson. Avoiding Fallback in Distributed Systems. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)
 
-[23] Kubernetes Documentation. Disruptions and PodDisruptionBudget (2026) [https://kubernetes.io/docs/concepts/workloads/pods/disruptions/](https://kubernetes.io/docs/concepts/workloads/pods/disruptions/)
+[23] Alejandro Forero Cuervo (edited by Sarah Chavis). Site Reliability Engineering, Chapter 21: Handling Overload (online edition, 2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[24] OWASP Foundation. OWASP Top 10 for Large Language Model Applications (2025) [https://genai.owasp.org/llm-top-10/](https://genai.owasp.org/llm-top-10/)
+[24] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures (online edition, 2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
 ---
 

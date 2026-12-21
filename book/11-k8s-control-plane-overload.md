@@ -200,9 +200,9 @@ APF 是全局的，客户端限速是每个进程各自的。控制器恢复要�
 
 ### 4.1 REST 客户端的令牌桶
 
-client-go 的 `rest.Config` 未设置时用 5 QPS、Burst 10 [[8]](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/config.go)。kube-controller-manager 的默认值是 20 QPS、Burst 30 [[9]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。controller-runtime 在 v0.21.0 停止默认启用客户端限速，需要原行为时把 QPS 设为 20、Burst 设为 30 [[10]](https://github.com/kubernetes-sigs/controller-runtime/releases/tag/v0.21.0)；对应 PR 给的理由是 SIG API Machinery 建议在 1.22 及以上版本关掉客户端限速、依赖 APF [[33]](https://github.com/kubernetes-sigs/controller-runtime/pull/3119)。
+client-go 的 `rest.Config` 未设置时用 5 QPS、Burst 10 [[8]](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/config.go)。kube-controller-manager 的默认值是 20 QPS、Burst 30 [[9]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)。controller-runtime 在 v0.21.0 停止默认启用客户端限速，需要原行为时把 QPS 设为 20、Burst 设为 30 [[10]](https://github.com/kubernetes-sigs/controller-runtime/releases/tag/v0.21.0)；对应 PR 给的理由是 SIG API Machinery 建议在 1.22 及以上版本关掉客户端限速、依赖 APF [[28]](https://github.com/kubernetes-sigs/controller-runtime/pull/3119)。
 
-令牌桶只管单个进程：1,000 个各 5 QPS 的 DaemonSet Pod 合计 5,000 QPS，能约束总数的只有 APF。对单副本控制器，令牌桶反而常是恢复瓶颈，卡住的时间见 `rest_client_rate_limiter_duration_seconds` [[28]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。
+令牌桶只管单个进程：1,000 个各 5 QPS 的 DaemonSet Pod 合计 5,000 QPS，能约束总数的只有 APF。对单副本控制器，令牌桶反而常是恢复瓶颈，卡住的时间见 `rest_client_rate_limiter_duration_seconds` [[29]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。
 
 ### 4.2 排空积压需要多久
 
@@ -223,7 +223,7 @@ $$
 - **每个键的指数退避**：第 $`k+1`$ 次失败（$`k`$ 从 0 计）等待 $`\min(1000\ \text{s},\ 5\ \text{ms} \times 2^k)`$。$`k = 10`$ 时 5.12 s，$`k = 17`$ 时 655.36 s，$`k = 18`$ 起封顶 1000 s；封顶之前累计等待 1310.715 s，约 21.8 分钟。
 - **全局令牌桶**：10 QPS、桶深 100，源码注释写明它只管重试速度，而且是整体的，不按键区分。
 
-全局桶相当于每个工作队列（通常一个控制器一个）一份重试预算：1,000 个键同时失败，重试摊到 90.0 s 里；5,000 个摊到 490.0 s。这对 API Server 是保护，对恢复是延迟。每键退避的副作用是另一面：连续失败 18 次的键下次要等 1000 s，故障早已消失它还在等。控制器在协调成功后调用 `Forget` 清零该键的失败计数，状态回写借此绕过退避形成的热循环见 [CTL-12](./12-reconcile-automation-blast-radius.md)。可以用 `workqueue_depth` 和 `workqueue_retries_total` 区分「积压在等 worker」和「积压在等重试」[[28]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。
+全局桶相当于每个工作队列（通常一个控制器一个）一份重试预算：1,000 个键同时失败，重试摊到 90.0 s 里；5,000 个摊到 490.0 s。这对 API Server 是保护，对恢复是延迟。每键退避的副作用是另一面：连续失败 18 次的键下次要等 1000 s，故障早已消失它还在等。控制器在协调成功后调用 `Forget` 清零该键的失败计数，状态回写借此绕过退避形成的热循环见 [CTL-12](./12-reconcile-automation-blast-radius.md)。可以用 `workqueue_depth` 和 `workqueue_retries_total` 区分「积压在等 worker」和「积压在等重试」[[29]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。
 
 ### 4.4 三层限速怎样配合
 
@@ -239,13 +239,13 @@ $$
 
 ### 5.1 【公开事故】OpenAI 2024-12-11：控制面被压垮，删除肇事服务也要经过它
 
-OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务，复盘正文记录部署时间为太平洋时间 15:12，时间线则显示变更于 14:51 到 15:20 推送至所有集群。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
+OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务，复盘正文记录部署时间为太平洋时间 15:12，时间线则显示变更于 14:51 到 15:20 推送至所有集群。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
 
-从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 [SRE-23](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 的复盘 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。
+从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 [SRE-23](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 的复盘 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
-和本篇最相关的是止血。修复要删除这个服务，删除要访问 Kubernetes API，而 API 正被它压垮，复盘称之为被锁在外面 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。工程师并行推进三条线：缩小集群规模，降低总 API 负载；封锁到 Kubernetes 管理 API 的网络访问，挡住新的高开销请求；扩容 API Server 处理积压，好把修复推下去。用本篇的语言说，分别是减少客户端数 $`M`$、在 APF 之外的网络层弃载、增加服务容量。
+和本篇最相关的是止血。修复要删除这个服务，删除要访问 Kubernetes API，而 API 正被它压垮，复盘称之为被锁在外面 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。工程师并行推进三条线：缩小集群规模，降低总 API 负载；封锁到 Kubernetes 管理 API 的网络访问，挡住新的高开销请求；扩容 API Server 处理积压，好把修复推下去。用本篇的语言说，分别是减少客户端数 $`M`$、在 APF 之外的网络层弃载、增加服务容量。
 
-改进项里有两条在流控层面：break-glass 机制，保证工程师任何情况下都能访问 API Server；为集群启动必需的资源改进缓存并加入动态限速 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。APF 豁免级只保证管理员请求不排队，保护不了内存，实例在 OOM 边缘反复重启时，被豁免的请求也可能无处可去；这是推断，复盘没有说明其 APF 配置。
+改进项里有两条在流控层面：break-glass 机制，保证工程师任何情况下都能访问 API Server；为集群启动必需的资源改进缓存并加入动态限速 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。APF 豁免级只保证管理员请求不排队，保护不了内存，实例在 OOM 边缘反复重启时，被豁免的请求也可能无处可去；这是推断，复盘没有说明其 APF 配置。
 
 ### 5.2 【公开事故】Pinterest 2020：kubelet 的无界重试把 API Server 负载推高 7 倍
 
@@ -255,9 +255,9 @@ Pinterest 在 2021 年的工程博客里回顾了 2020 年的两次控制面故�
 
 ### 5.3 【公开事故】Palark 2023：Cilium 代理批量 LIST，内存到 50 GB
 
-Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（超过 200 个节点）的故障 [[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)：Cilium 的 Pod 大量发 LIST 请求，API Server 内存最高到 50 GB，一台耗尽崩溃后请求转到另一台，再崩一次，生产环境实际不可用。临时止血是把控制面节点从 8 核 16 GB 扩到 16 核 64 GB，第一次扩容不够，又扩了一次才稳定。
+Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（超过 200 个节点）的故障 [[31]](https://palark.com/blog/kubernetes-api-flow-control-management/)：Cilium 的 Pod 大量发 LIST 请求，API Server 内存最高到 50 GB，一台耗尽崩溃后请求转到另一台，再崩一次，生产环境实际不可用。临时止血是把控制面节点从 8 核 16 GB 扩到 16 核 64 GB，第一次扩容不够，又扩了一次才稳定。
 
-根治手段是 APF。他们为 Cilium 的 ServiceAccount 组建了一个 FlowSchema，只匹配 `cilium.io` API 组的 `list` 动词、按用户区分，指向一个新的 PriorityLevelConfiguration：份额 5，16 个队列，手牌 4，队列长度 50，超限排队 [[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)。之后重启 Cilium 代理不再引起明显的内存变化，控制面节点恢复了原来的规格。用 3.1 节的算法复算：默认 245 份加上 5 份是 250 份，新优先级的名义席位是 $`\lceil 600 \times 5 / 250 \rceil = 12`$；单个流最多排 4 × 50 = 200 个请求。其他优先级都忙时，Cilium 的 LIST 只能在这 12 席里排队，同时跑的大 LIST 有了上限，内存峰值随之受限，排不上队的变成 429 交给客户端退避。按 1.26 起的借用机制，其他级空闲时它还能借到席位；Palark 的清单用的是 `flowcontrol.apiserver.k8s.io/v1beta1`（1.26 起不再提供），当时的集群还没有借用。代价是 Cilium 同步变慢，网络策略随之滞后，这一点要另行监控。
+根治手段是 APF。他们为 Cilium 的 ServiceAccount 组建了一个 FlowSchema，只匹配 `cilium.io` API 组的 `list` 动词、按用户区分，指向一个新的 PriorityLevelConfiguration：份额 5，16 个队列，手牌 4，队列长度 50，超限排队 [[31]](https://palark.com/blog/kubernetes-api-flow-control-management/)。之后重启 Cilium 代理不再引起明显的内存变化，控制面节点恢复了原来的规格。用 3.1 节的算法复算：默认 245 份加上 5 份是 250 份，新优先级的名义席位是 $`\lceil 600 \times 5 / 250 \rceil = 12`$；单个流最多排 4 × 50 = 200 个请求。其他优先级都忙时，Cilium 的 LIST 只能在这 12 席里排队，同时跑的大 LIST 有了上限，内存峰值随之受限，排不上队的变成 429 交给客户端退避。按 1.26 起的借用机制，其他级空闲时它还能借到席位；Palark 的清单用的是 `flowcontrol.apiserver.k8s.io/v1beta1`（1.26 起不再提供），当时的集群还没有借用。代价是 Cilium 同步变慢，网络策略随之滞后，这一点要另行监控。
 
 ### 5.4 【示意】API Server 滚动升级后的重新 LIST 风暴
 
@@ -271,18 +271,18 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 ## 第 6 章 · Runbook：控制面过载时逐项检查
 
-- [ ] **确认是不是 APF 在拒绝**：`kubectl get --raw /metrics | grep apiserver_flowcontrol_rejected_requests_total`，按 `priority_level` 和 `reason` 看增量 [[28]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。只有一个优先级在拒绝，查该级的客户端；多个优先级同时拒绝而请求量没有明显变化，按 3.2 节转查 API Server 和 etcd 的耗时 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。
-- [ ] **看排队和等待**：`apiserver_flowcontrol_current_inqueue_requests` 与 `apiserver_flowcontrol_request_wait_duration_seconds` 的 p99 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。等待超过 1 s 且持续上升，该级席位已长期满载；`apiserver_request_duration_seconds` 对照官方 SLO：单对象调用 p99 ≤ 1 s，命名空间或集群范围的只读调用 p99 ≤ 30 s（按集群·天）[[31]](https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md)。
-- [ ] **定位占席的流**：`kubectl get --raw /debug/api_priority_and_fairness/dump_priority_levels`，再用 `dump_queues` 和 `dump_requests?includeRequestDetails=1` 找到排队最多的流和用户 [[32]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
-- [ ] **确认某个请求落在哪一级**：用 `kubectl get pods -v=8` 看响应头 `X-Kubernetes-PF-FlowSchema-UID` 和 `X-Kubernetes-PF-PriorityLevel-UID`。再用 `kubectl get flowschemas -o custom-columns=uid:{metadata.uid},name:{metadata.name}` 对照名称 [[32]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
+- [ ] **确认是不是 APF 在拒绝**：`kubectl get --raw /metrics | grep apiserver_flowcontrol_rejected_requests_total`，按 `priority_level` 和 `reason` 看增量 [[29]](https://kubernetes.io/docs/reference/instrumentation/metrics/)。只有一个优先级在拒绝，查该级的客户端；多个优先级同时拒绝而请求量没有明显变化，按 3.2 节转查 API Server 和 etcd 的耗时 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。
+- [ ] **看排队和等待**：`apiserver_flowcontrol_current_inqueue_requests` 与 `apiserver_flowcontrol_request_wait_duration_seconds` 的 p99 [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)。等待超过 1 s 且持续上升，该级席位已长期满载；`apiserver_request_duration_seconds` 对照官方 SLO：单对象调用 p99 ≤ 1 s，命名空间或集群范围的只读调用 p99 ≤ 30 s（按集群·天）[[32]](https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md)。
+- [ ] **定位占席的流**：`kubectl get --raw /debug/api_priority_and_fairness/dump_priority_levels`，再用 `dump_queues` 和 `dump_requests?includeRequestDetails=1` 找到排队最多的流和用户 [[33]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
+- [ ] **确认某个请求落在哪一级**：用 `kubectl get pods -v=8` 看响应头 `X-Kubernetes-PF-FlowSchema-UID` 和 `X-Kubernetes-PF-PriorityLevel-UID`。再用 `kubectl get flowschemas -o custom-columns=uid:{metadata.uid},name:{metadata.name}` 对照名称 [[33]](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)。
 - [ ] **识别重新 LIST 风暴**：`rate(apiserver_request_total{verb="LIST"}[1m])` 相对平时超过 10 倍，同时 `apiserver_longrunning_requests{verb="WATCH"}` 下跌，即有大批 watch 断开后在重新 LIST。`apiserver_storage_list_total{storage="etcd"}` 上升说明 LIST 穿透到了 etcd；1.37 起这个指标同时统计 watch cache 提供的 LIST，需用 `storage` 标签区分。
 - [ ] **看内存而不只看 CPU**：API Server 内存几十秒内涨幅超过上限的 30% 而 CPU 不高，按内存问题处理，扩容优先加内存，APF 对内存的保护有限 [[4]](https://kubernetes.io/blog/2024/12/17/kube-apiserver-api-streaming/)。
 - [ ] **核对特性开关**：按 2.4 节表格确认 API Server 版本与各开关状态 [[12]](https://kubernetes.io/docs/reference/command-line-tools-reference/feature-gates/)；etcd 低于 v3.4.31 / v3.5.13 时一致读会退回 etcd [[13]](https://kubernetes.io/blog/2024/08/15/consistent-read-from-cache-beta/)。
 - [ ] **检查 watch cache 初始化**：`apiserver_watch_cache_initializations_total` 在故障窗口内增加，说明有实例重建了缓存，这段时间内的 WATCH 与不分页 LIST 会收到 429 [[1]](https://kubernetes.io/docs/reference/using-api/api-concepts/)。
-- [ ] **找出大 LIST 的来源**：对 `apiserver_request_total{verb="LIST"}` 按 `resource` 排序，审计日志按 `user.username` 聚合；单个 ServiceAccount 占 LIST 总量一半以上，为它单独建 FlowSchema 和优先级（参考 5.3 节）[[30]](https://palark.com/blog/kubernetes-api-flow-control-management/)。
+- [ ] **找出大 LIST 的来源**：对 `apiserver_request_total{verb="LIST"}` 按 `resource` 排序，审计日志按 `user.username` 聚合；单个 ServiceAccount 占 LIST 总量一半以上，为它单独建 FlowSchema 和优先级（参考 5.3 节）[[31]](https://palark.com/blog/kubernetes-api-flow-control-management/)。
 - [ ] **检查客户端限速**：`rest_client_rate_limiter_duration_seconds` 的 p99 超过 1 s，说明客户端令牌桶是瓶颈；按 4.2 节公式核对 QPS、Burst 与积压键数，并确认组件是否用 controller-runtime v0.21.0 以上的默认值。
 - [ ] **检查工作队列**：`workqueue_depth` 高而 `workqueue_retries_total` 增速低，是 worker 或 QPS 不够；重试增速接近每控制器 10 次/秒，是全局重试桶在限速 [[11]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)。
-- [ ] **准备进入控制面的后路**：确认管理员凭据属于 `system:masters` 或有专门的高优先级 FlowSchema [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)；API Server 已在反复 OOM 时，参考 5.1 节先在网络层封住高开销客户端、减少客户端数，再删除或回滚 [[29]](https://status.openai.com/incidents/ctrsv3lwd797)。
+- [ ] **准备进入控制面的后路**：确认管理员凭据属于 `system:masters` 或有专门的高优先级 FlowSchema [[22]](https://kubernetes.io/docs/concepts/cluster-administration/flow-control/)；API Server 已在反复 OOM 时，参考 5.1 节先在网络层封住高开销客户端、减少客户端数，再删除或回滚 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
 ## 延伸阅读
 
@@ -350,17 +350,17 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 
 [27] Kubernetes. client-go rest/request.go, v0.37.0 (2026) [https://github.com/kubernetes/client-go/blob/v0.37.0/rest/request.go](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/request.go)
 
-[28] Kubernetes. Kubernetes Metrics Reference (2026) [https://kubernetes.io/docs/reference/instrumentation/metrics/](https://kubernetes.io/docs/reference/instrumentation/metrics/)
+[28] Kubernetes SIGs. controller-runtime PR #3119: Config: Disable client-side ratelimiter by default (2025) [https://github.com/kubernetes-sigs/controller-runtime/pull/3119](https://github.com/kubernetes-sigs/controller-runtime/pull/3119)
 
-[29] OpenAI. API, ChatGPT & Sora Facing Issues, OpenAI Status incident report (2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
+[29] Kubernetes. Kubernetes Metrics Reference (2026) [https://kubernetes.io/docs/reference/instrumentation/metrics/](https://kubernetes.io/docs/reference/instrumentation/metrics/)
 
-[30] D. Romanenko. Kubernetes API and flow control: Managing request quantity and queuing procedure, Palark Blog (2023) [https://palark.com/blog/kubernetes-api-flow-control-management/](https://palark.com/blog/kubernetes-api-flow-control-management/)
+[30] OpenAI. API, ChatGPT & Sora Facing Issues, OpenAI Status incident report (2024) [https://status.openai.com/incidents/ctrsv3lwd797](https://status.openai.com/incidents/ctrsv3lwd797)
 
-[31] Kubernetes SIG Scalability. API call latency SLIs/SLOs details (2026) [https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md](https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md)
+[31] D. Romanenko. Kubernetes API and flow control: Managing request quantity and queuing procedure, Palark Blog (2023) [https://palark.com/blog/kubernetes-api-flow-control-management/](https://palark.com/blog/kubernetes-api-flow-control-management/)
 
-[32] Kubernetes. Flow control, Debug cluster reference (2026) [https://kubernetes.io/docs/reference/debug-cluster/flow-control/](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)
+[32] Kubernetes SIG Scalability. API call latency SLIs/SLOs details (2026) [https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md](https://github.com/kubernetes/community/blob/master/sig-scalability/slos/api_call_latency.md)
 
-[33] Kubernetes SIGs. controller-runtime PR #3119: Config: Disable client-side ratelimiter by default (2025) [https://github.com/kubernetes-sigs/controller-runtime/pull/3119](https://github.com/kubernetes-sigs/controller-runtime/pull/3119)
+[33] Kubernetes. Flow control, Debug cluster reference (2026) [https://kubernetes.io/docs/reference/debug-cluster/flow-control/](https://kubernetes.io/docs/reference/debug-cluster/flow-control/)
 
 ---
 

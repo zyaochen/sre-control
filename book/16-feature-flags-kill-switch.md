@@ -181,7 +181,7 @@ $`D`$ 取 LaunchDarkly 2026-07-10 状态页给出的受影响窗口 151 分钟�
 
 SDK 断线后会重连，重连策略本身是一个控制器，它决定副本在开关服务恢复后多久跟上。Google SRE Book 讲客户端行为时给出的一般原则是：网络错误通常值得重试，4xx 这类表示客户端出错的 HTTP 错误通常不值得[[13]](https://sre.google/sre-book/reliable-product-launches/)。这条原则在开关 SDK 上有一个坑：开关服务自己出故障时，也可能对合法的客户端返回 401 或 403。
 
-LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的函数：4xx 里只有 400、408、429 视为可恢复，其他 4xx 都不可恢复，此时日志写「giving up permanently」[[26]](https://github.com/launchdarkly/java-core/blob/79766a1ea917a018ab4a0bb8baf19fb11b77d80a/lib/shared/internal/src/main/java/com/launchdarkly/sdk/internal/http/HttpErrors.java)。2026-08-25 合入的改动新增了失败分类器，把 401、403 这类错误归为「非预期」，让调用方选择更长的退避而不是停止；旧的布尔函数被标记为弃用，理由是「永久放弃」的约定不适合那些无论如何都要继续重试的调用方[[27]](https://github.com/launchdarkly/java-core/pull/204)。状态页记录显示，受影响的 SDK 会打出「giving up permanently」「Invalid SDK key」「401」这类日志，打出这些日志的服务在重启之前可能收不到旗标更新[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。受影响的是 07-10 09:11 到 11:42（太平洋时间）之间尝试建立连接的实例[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。这个改动和该次事件之间有没有关系，改动说明里没有写，本文不作推断。
+LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的函数：4xx 里只有 400、408、429 视为可恢复，其他 4xx 都不可恢复，此时日志写「giving up permanently」[[26]](https://github.com/launchdarkly/java-core/blob/79766a1ea917a018ab4a0bb8baf19fb11b77d80a/lib/shared/internal/src/main/java/com/launchdarkly/sdk/internal/http/HttpErrors.java)。2026-08-25 合入的改动新增了失败分类器，把 401、403 这类错误归为「非预期」，让调用方选择更长的退避而不是停止；旧的布尔函数被标记为弃用，理由是「永久放弃」的约定不适合那些无论如何都要继续重试的调用方[[27]](https://github.com/launchdarkly/java-core/pull/204)。状态页记录显示，受影响的 SDK 会打出「giving up permanently」「Invalid SDK key」「401」这类日志，打出这些日志的服务在重启之前可能收不到旗标更新[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。受影响的是 07-10 09:11 到 11:42（太平洋时间）之间尝试建立连接的实例[[28]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。这个改动和该次事件之间有没有关系，改动说明里没有写，本文不作推断。
 
 对控制回路来说，「永久放弃」等于把这个副本从回路里摘掉：开关服务恢复了，熔断开关也可以照常翻转，这些副本却停在最后已知值上，没有任何信号告诉操作者它们没跟上。可操作的改法有三条：不可恢复的错误改成长退避而不是停止；SDK 状态暴露出来，OpenFeature 的 `STALE`、`ERROR` 正好用来表达这种状态；把「最后一次成功同步距今多久」做成指标，超过几个刷新周期就告警。重连本身要加抖动，否则开关服务恢复的那一刻，全部副本同时回来就是一次惊群，原理见 [CTL-07](./07-retry-budget-deadline.md)，恢复期的重启抖动见 [CTL-13](./13-config-push-poison-pill.md) 第 4.4 节。
 
@@ -239,7 +239,7 @@ $$L = \lambda W$$
 
 Uber 的 Piranha 论文给了一个规模参照。论文把造成技术债的开关分成三类：过期开关，所有客户端上的执行路径都已相同；孤儿开关，负责人已离职、最终状态不明；被遗忘的开关，各客户端行为仍不同，但已没人关心这种差异。认定过期并不简单：开关要先在实验组或对照组上推到 100%，推满了也不一定能删，有些开关被当作可以在紧急时修改的熔断开关在用[[9]](https://doi.org/10.1145/3377813.3381350)。Piranha 自动生成删除过期开关代码的改动并分派给开关作者，2017-12 到 2019-05 间为 1,381 个开关生成了清理改动，占全部开关的 17%。论文表格列出已删除 1,381 个、剩余 6,601 个，合计约 7,982 个，实际删除比例 17.3%；65% 的改动未经修改直接合入，超过 85% 的改动能编译并通过测试，75% 在一周内被处理[[9]](https://doi.org/10.1145/3377813.3381350)。
 
-开关平台也在把清理做成默认流程。Unleash 在开关超过类型的预期寿命后把它标成「可能过期」，人工标记过期会产生 `feature-stale-on` 事件，可以接自动化去通知、让包含过期开关的构建失败，或者自动开删除开关的合并请求[[28]](https://docs.getunleash.io/reference/technical-debt)。清理阶段的开关如果 7 天没有被使用，会自动出现在建议归档的列表里；项目还可以设开关命名规则，文档给出的理由是防止复用旧名字，以免意外重新启用过时的功能[[12]](https://docs.getunleash.io/reference/feature-toggles)。
+开关平台也在把清理做成默认流程。Unleash 在开关超过类型的预期寿命后把它标成「可能过期」，人工标记过期会产生 `feature-stale-on` 事件，可以接自动化去通知、让包含过期开关的构建失败，或者自动开删除开关的合并请求[[29]](https://docs.getunleash.io/reference/technical-debt)。清理阶段的开关如果 7 天没有被使用，会自动出现在建议归档的列表里；项目还可以设开关命名规则，文档给出的理由是防止复用旧名字，以免意外重新启用过时的功能[[12]](https://docs.getunleash.io/reference/feature-toggles)。
 
 复用正是过期开关最坏的结局。美国证券交易委员会（SEC）的处罚令写道，Knight 在 2003 年停用了 Power Peg 功能，代码却一直留在服务器上且可被调用；2012 年的新代码复用了以前用来激活 Power Peg 的标志位，一台服务器漏部署了新代码，带新标志位的订单在那台服务器上触发了停用 9 年的旧代码[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。完整经过和回滚的部分见 [CTL-14](./14-progressive-delivery-controllers.md) 第 5.2 节与 SRE-RunBook 的 [SRE-01](https://zyaochen.github.io/sre-runbook/01-history/)。Piranha 论文在讲过期开关的危害时引的也是这一起，并补了一点：没用的控制流路径本身就是可靠性风险，后端下发给应用的配置载荷里坏一个比特，就可能改变应用的整体行为[[9]](https://doi.org/10.1145/3377813.3381350)。
 
@@ -280,9 +280,9 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 这一起的资料来自 LaunchDarkly 状态页上的三条事件记录，没有公开的根因分析，下面只写状态页明确写了的内容。
 
-太平洋时间 2026-07-10 09:16，状态页发布「LaunchDarkly UI 不可用、旗标评估出错」的事件，09:26 称已定位问题并实施修复，10:48 称界面已恢复[[29]](https://status.launchdarkly.com/incidents/bl2l2fx69w0x)。10:10 发布第二条事件：Web 应用不可用并在恢复中，旗标分发网络也受影响，获取旗标值的失败率升高；同时告诉客户，客户端和服务端 SDK 有本地缓存的会继续看到最后已知值，否则退回代码里的值，Relay Proxy 有本地缓存时继续提供最后已知值，Edge SDK 继续提供最后已知值。10:40 Web 应用恢复，旗标分发和事件接收仍在恢复；10:54 生产服务恢复，但客户可能要重启应用才能完全重连；11:19 宣布全部恢复[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。
+太平洋时间 2026-07-10 09:16，状态页发布「LaunchDarkly UI 不可用、旗标评估出错」的事件，09:26 称已定位问题并实施修复，10:48 称界面已恢复[[30]](https://status.launchdarkly.com/incidents/bl2l2fx69w0x)。10:10 发布第二条事件：Web 应用不可用并在恢复中，旗标分发网络也受影响，获取旗标值的失败率升高；同时告诉客户，客户端和服务端 SDK 有本地缓存的会继续看到最后已知值，否则退回代码里的值，Relay Proxy 有本地缓存时继续提供最后已知值，Edge SDK 继续提供最后已知值。10:40 Web 应用恢复，旗标分发和事件接收仍在恢复；10:54 生产服务恢复，但客户可能要重启应用才能完全重连；11:19 宣布全部恢复[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。
 
-恢复声明里附了一段处置说明：使用服务端 SDK 的客户可能要重启应用才能重新连上，使用 Relay Proxy 的客户也要先重启 Relay Proxy 再重启连到它的应用。判断方法是查应用日志，受影响的 SDK 会打出包含「giving up permanently」「Invalid SDK key」「unauthorized」「not authorized」或「401」的日志，打过这些日志的服务在重启之前可能收不到旗标更新，也发不出事件[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。第三条事件专门跟踪这部分残留影响，07-13 的更新给出了范围：在 07-10 09:11 到 11:42 之间尝试与 LaunchDarkly 建立连接的 SDK 和 Relay Proxy 实例间歇性受影响，包括这段时间里重启或重新部署的应用，没有在这段时间建立连接的实例不受影响，这条事件在 07-29 关闭[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。
+恢复声明里附了一段处置说明：使用服务端 SDK 的客户可能要重启应用才能重新连上，使用 Relay Proxy 的客户也要先重启 Relay Proxy 再重启连到它的应用。判断方法是查应用日志，受影响的 SDK 会打出包含「giving up permanently」「Invalid SDK key」「unauthorized」「not authorized」或「401」的日志，打过这些日志的服务在重启之前可能收不到旗标更新，也发不出事件[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)。第三条事件专门跟踪这部分残留影响，07-13 的更新给出了范围：在 07-10 09:11 到 11:42 之间尝试与 LaunchDarkly 建立连接的 SDK 和 Relay Proxy 实例间歇性受影响，包括这段时间里重启或重新部署的应用，没有在这段时间建立连接的实例不受影响，这条事件在 07-29 关闭[[28]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)。
 
 受影响窗口是 151 分钟；残留影响的事件从 07-10 开到 07-29，持续 19 天。状态页没有给出受影响客户或实例的数量，本文不作估计。按第 3.3 节的示意模型，平均寿命 24 h 的机群在这 151 分钟里约有 10.0% 的进程会重启并重新建连，还要加上同一时段里自然断开重连的长连接，这只是一个量级参考。
 
@@ -312,7 +312,7 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 - [ ] **1. 对齐开关变更时间线**：导出开关平台的审计日志，取告警起点前 60 分钟内的所有变更，包括开关、灰度百分比、定向规则、用户分群和前置开关的修改。告警起点落在某次变更后 2 个刷新周期加检测时延之内，先按开关引起处理，回退这次变更再查根因。
 - [ ] **2. 看评估原因分布**：按服务统计评估结果的原因字段（OpenFeature 的 `reason`），例如 PromQL `sum by (service, reason) (rate(feature_flag_evaluations_total[5m]))`（指标为自建埋点示例）。`ERROR` 加 `DEFAULT` 超过评估总量的 1%，或者出现 `STALE`，说明有进程没用上开关服务的规则，转第 3、7 条。
-- [ ] **3. 找掉出回路的 SDK**：运行 `grep -lE 'giving up permanently|Invalid SDK key|not authorized|unauthorized|401' /var/log/app/*.log`；这些关键字取自 LaunchDarkly 2026-07-10 状态页[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)，其他平台换成对应的「停止重连」日志。有命中的实例时，经中继连接的先重启中继，再看应用日志判断是否需要重启应用（LaunchDarkly 07-13 更新称通常不必重启中继后的应用[[30]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)），直连的则直接重启实例；重启后确认最后一次同步时间在一个刷新周期以内。
+- [ ] **3. 找掉出回路的 SDK**：运行 `grep -lE 'giving up permanently|Invalid SDK key|not authorized|unauthorized|401' /var/log/app/*.log`；这些关键字取自 LaunchDarkly 2026-07-10 状态页[[23]](https://status.launchdarkly.com/incidents/chywwz01ptb0)，其他平台换成对应的「停止重连」日志。有命中的实例时，经中继连接的先重启中继，再看应用日志判断是否需要重启应用（LaunchDarkly 07-13 更新称通常不必重启中继后的应用[[28]](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)），直连的则直接重启实例；重启后确认最后一次同步时间在一个刷新周期以内。
 - [ ] **4. 量同步年龄**：每个实例暴露当前开关配置的版本号和最后一次成功同步的时间，Hodgson 建议用类似 Spring Boot Actuator 的元数据端点暴露当前开关配置[[11]](https://martinfowler.com/articles/feature-toggles.html)，例如 `curl -s localhost:8080/actuator/flags | jq '.version, .lastSync'`。同步年龄超过 2 个刷新周期（后端 15 s 间隔即 30 s）的实例视为过期，列入第 3 条处理。
 - [ ] **5. 抽查评估一致性**：取 1,000 个用户标识，在调用链上每个服务（或用各服务实际的 SDK 与版本离线）评估同一个旗标，统计两两不一致的比例。同一分桶函数下预期为 0，或者等于两边灰度比例之差；超过这个值，说明哈希、盐、groupId、分桶键或 SDK 版本不同，按第 2.4 节改成边缘评估一次。
 - [ ] **6. 按熔断开关之前查演练记录**：确认要作用的对象类型最近 90 天内被按下过（建议值）。没有记录时，优先用作用范围更窄、走过的方式（停一条规则而不是一类规则，回退变更而不是按开关），并在按下后 1 分钟内盯住 5xx 和进程崩溃。
@@ -392,11 +392,11 @@ Cloudflare 的复盘[[7]](https://blog.cloudflare.com/5-december-2025-outage/)�
 
 [27] LaunchDarkly. java-core PR #204: add FailureClass enum and classifier helpers to HttpErrors (2026) [https://github.com/launchdarkly/java-core/pull/204](https://github.com/launchdarkly/java-core/pull/204)
 
-[28] Unleash. Technical debt: stale and potentially stale flags. Unleash Docs (2026) [https://docs.getunleash.io/reference/technical-debt](https://docs.getunleash.io/reference/technical-debt)
+[28] LaunchDarkly Status. LaunchDarkly is operational but customer action may be required (2026-07-10 to 2026-07-29) [https://status.launchdarkly.com/incidents/44vx9yyr4vgw](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)
 
-[29] LaunchDarkly Status. Launchdarkly UI is down and flag evaluation errors are occuring (2026-07-10) [https://status.launchdarkly.com/incidents/bl2l2fx69w0x](https://status.launchdarkly.com/incidents/bl2l2fx69w0x)
+[29] Unleash. Technical debt: stale and potentially stale flags. Unleash Docs (2026) [https://docs.getunleash.io/reference/technical-debt](https://docs.getunleash.io/reference/technical-debt)
 
-[30] LaunchDarkly Status. LaunchDarkly is operational but customer action may be required (2026-07-10 to 2026-07-29) [https://status.launchdarkly.com/incidents/44vx9yyr4vgw](https://status.launchdarkly.com/incidents/44vx9yyr4vgw)
+[30] LaunchDarkly Status. Launchdarkly UI is down and flag evaluation errors are occuring (2026-07-10) [https://status.launchdarkly.com/incidents/bl2l2fx69w0x](https://status.launchdarkly.com/incidents/bl2l2fx69w0x)
 
 ---
 
