@@ -4,11 +4,11 @@
 
 ## 核心结论
 
-- **过载下有界 FIFO 会把好吞吐压向 0，自适应 LIFO 配服务侧 CoDel 能把有效等待 `p99` 压到 4.5 ms**：按本文仿真（10 线程容量 1,000 req/s、超时 100 ms、队列上限 500），2 倍突增（2,000 req/s 持续 10 s）下普通 FIFO 好吞吐仅 14.9 req/s。此时每秒白做 1,048.0 个超时请求；换用自适应 LIFO 加队列受控时延（`N` = 100 ms、`M` = 5 ms）后，好吞吐保持 1,014.7 req/s，无效工作降为 0.0 req/s，等待 `p99` 从 88.0 ms 降到 4.5 ms[[1]](https://queue.acm.org/detail.cfm?id=2839461)[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
-- **网络 CoDel 的 $`1/\sqrt{\text{count}}`$ 丢包律面向完整链路 TCP，服务侧开环 RPC 要改成出队超时剥离**：RFC 8289 默认 `TARGET` = 5 ms、`INTERVAL` = 100 ms，进入丢包态首秒仅丢 33 个包。若要把间隔压到 1.0 ms，需累计 10,000 次丢弃、耗时 19.9 s[[2]](https://queue.acm.org/detail.cfm?id=2209336)[[3]](https://www.rfc-editor.org/rfc/rfc8289)。开环客户端不会因单次丢包把发送窗口减半，Meta `folly/executors/Codel.cpp` 因此改为过载态直接剥离排队超过 `2 * target_delay`（10 ms）的请求[[4]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
-- **随机盲丢既误伤核心轻请求，又会在多跳调用链上引发指数级半途作废**：10 核服务（准入预算 8,500 CPU-ms/s）混跑 900 req/s 核心点查（2 ms）与 400 req/s 慢扫描（40 ms）时，随机盲丢 52.2% 只剩 621 req/s 好吞吐。按成本与优先级先丢 233 req/s 慢扫描，核心点查 900 req/s 保住 100%，总好吞吐达 1,067 req/s[[6]](https://sre.google/sre-book/handling-overload/)[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。5 跳各自随机丢 50% 时端到端存活仅 3.1%，按 128 用户分群一致性弃载则维持 50.0%[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
-- **单次拒绝的相对 CPU 成本 $`\alpha`$ 决定了该层弃载的崩溃上限 $`M_{\max} = 1/\alpha`$**：成功处理耗时 2.0 ms 时，若走完鉴权与解析在应用中间件回 503 仍需 400 μs（$`\alpha = 0.20`$），5 倍入站就会把 CPU 全部耗尽在拒单上。前移到代理编解码层（50 μs，$`\alpha = 0.025`$）上限升至 40 倍，前移到内核或监听层（5 μs，$`\alpha = 0.0025`$）升至 400 倍。对 $`\alpha = 0.50`$ 的微秒级 RPC，叠加客户端自适应限流（$`K = 1.1`$）可把稳态好吞吐保底在 95.2%[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[6]](https://sre.google/sre-book/handling-overload/)[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)[[17]](https://www.usenix.org/conference/osdi20/presentation/cho)。
-- **防拍振与拆指标和算法本身同样关键**：Stripe 用 0.7–0.8 死区、28 s 观察延迟与 120 s 满量程斜率抑制抖动[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。Uber 用 PID 加 Vegas 双环的 Cinnamon 替换此前的令牌桶限流器，把数据库过载吞吐提升 80%（3,000→5,400 req/s）、`p99` 降低约 70%（3.1 s→1.0 s）[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。同时要把快速失败的 429/503 从成功时延直方图中拆开，并拉开弃载与自动扩缩容的触发水线[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
+- **过载下有界 FIFO 会把好吞吐压向 0，自适应 LIFO 配服务侧 CoDel 能把有效等待 `p99` 压到 4.5 ms**：按本文仿真（10 线程容量 1,000 req/s、超时 100 ms、队列上限 500），2 倍突增（2,000 req/s 持续 10 s）下普通 FIFO 好吞吐仅 14.9 req/s。此时每秒白做 1,048.0 个超时请求；换用自适应 LIFO 加队列受控时延（`N` = 100 ms、`M` = 5 ms）后，好吞吐保持 1,014.7 req/s，无效工作降为 0.0 req/s，等待 `p99` 从 88.0 ms 降到 4.5 ms[[1]](https://queue.acm.org/detail.cfm?id=2839461)[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
+- **网络 CoDel 的 $`1/\sqrt{\text{count}}`$ 丢包律面向完整链路 TCP，服务侧开环 RPC 要改成出队超时剥离**：RFC 8289 默认 `TARGET` = 5 ms、`INTERVAL` = 100 ms，进入丢包态首秒仅丢 33 个包。若要把间隔压到 1.0 ms，需累计 10,000 次丢弃、耗时 19.9 s[[3]](https://queue.acm.org/detail.cfm?id=2209336)[[4]](https://www.rfc-editor.org/rfc/rfc8289)。开环客户端不会因单次丢包把发送窗口减半，Meta `folly/executors/Codel.cpp` 因此改为过载态直接剥离排队超过 `2 * target_delay`（10 ms）的请求[[5]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
+- **随机盲丢既误伤核心轻请求，又会在多跳调用链上引发指数级半途作废**：10 核服务（准入预算 8,500 CPU-ms/s）混跑 900 req/s 核心点查（2 ms）与 400 req/s 慢扫描（40 ms）时，随机盲丢 52.2% 只剩 621 req/s 好吞吐。按成本与优先级先丢 233 req/s 慢扫描，核心点查 900 req/s 保住 100%，总好吞吐达 1,067 req/s[[6]](https://sre.google/sre-book/handling-overload/)[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。5 跳各自随机丢 50% 时端到端存活仅 3.1%，按 128 用户分群一致性弃载则维持 50.0%[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[9]](https://arxiv.org/abs/1806.04075)。
+- **单次拒绝的相对 CPU 成本 $`\alpha`$ 决定了该层弃载的崩溃上限 $`M_{\max} = 1/\alpha`$**：成功处理耗时 2.0 ms 时，若走完鉴权与解析在应用中间件回 503 仍需 400 μs（$`\alpha = 0.20`$），5 倍入站就会把 CPU 全部耗尽在拒单上。前移到代理编解码层（50 μs，$`\alpha = 0.025`$）上限升至 40 倍，前移到内核或监听层（5 μs，$`\alpha = 0.0025`$）升至 400 倍。对 $`\alpha = 0.50`$ 的微秒级 RPC，叠加客户端自适应限流（$`K = 1.1`$）可把稳态好吞吐保底在 95.2%[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[6]](https://sre.google/sre-book/handling-overload/)[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)[[11]](https://www.usenix.org/conference/osdi20/presentation/cho)。
+- **防拍振与拆指标和算法本身同样关键**：Stripe 用 0.7–0.8 死区、28 s 观察延迟与 120 s 满量程斜率抑制抖动[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。Uber 用 PID 加 Vegas 双环的 Cinnamon 替换此前的令牌桶限流器，把数据库过载吞吐提升 80%（3,000→5,400 req/s）、`p99` 降低约 70%（3.1 s→1.0 s）[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。同时要把快速失败的 429/503 从成功时延直方图中拆开，并拉开弃载与自动扩缩容的触发水线[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
 
 在全书四维框架中，执行与爆炸半径是主线：丢在哪一层、按全局比例还是按业务等级、128 分群或高内存单流拦截，决定了受损面宽度。信号与时延依赖 100 ms 窗口内的最小排队逗留时间区分健康突发与驻留坏队列；增益与稳定靠死区、积分限幅与 `scaled` 渐进区间消除全丢与全放之间的锯齿振荡；安全边界与回退对应健康检查探针最高优先级豁免、客户端本地自适应限流以及旁路开关。排队信号滞后见 [CTL-02](./02-queueing-for-controllers.md)，亚稳态降载深度见 [CTL-03](./03-metastable-failures.md)，动态并发上限见 [CTL-05](./05-adaptive-concurrency.md)，重试预算与截止时间见 [CTL-07](./07-retry-budget-deadline.md)。
 
@@ -29,15 +29,15 @@
 
 ### 1.1 吞吐与好吞吐的分岔：排队超时把算力变成废品
 
-AWS 的 David Yanacek 区分了吞吐（发往服务端的总请求速率）与好吞吐（goodput，未出错且在客户端截止时间前返回的响应速率）[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。并发越过拐点后，锁竞争、上下文切换与 GC 会压平吞吐，而排队时延急剧膨胀。当服务端响应时延中位数涨到等于客户端超时，客户端感知的可用性只剩 50%；继续积压下去，服务端每算完一个请求，等待它的客户端早已超时断开或发起重试，吞吐看着饱满，好吞吐却归零[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。Google SRE Book 第 22 章给过同构算例：单请求处理 100 ms，若线程池前挂一个 10 倍线程数的有界 FIFO 队列，排满时新请求要等 1.0 s 才能上核、总耗时 1.1 s；若排队耗时已超过上游 RPC 截止时间，后续投入的全部 CPU 与下游查询都是纯废品[[7]](https://sre.google/sre-book/addressing-cascading-failures/)。
+AWS 的 David Yanacek 区分了吞吐（发往服务端的总请求速率）与好吞吐（goodput，未出错且在客户端截止时间前返回的响应速率）[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。并发越过拐点后，锁竞争、上下文切换与 GC 会压平吞吐，而排队时延急剧膨胀。当服务端响应时延中位数涨到等于客户端超时，客户端感知的可用性只剩 50%；继续积压下去，服务端每算完一个请求，等待它的客户端早已超时断开或发起重试，吞吐看着饱满，好吞吐却归零[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。Google SRE Book 第 22 章给过同构算例：单请求处理 100 ms，若线程池前挂一个 10 倍线程数的有界 FIFO 队列，排满时新请求要等 1.0 s 才能上核、总耗时 1.1 s；若排队耗时已超过上游 RPC 截止时间，后续投入的全部 CPU 与下游查询都是纯废品[[13]](https://sre.google/sre-book/addressing-cascading-failures/)。
 
-弃载的第一层目标是在饱和前拒绝多余请求，把已接受请求的排队压在截止时间之内[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。容量 1,000 req/s 的服务面对 2,000 req/s 入站，入口直接回绝 1,000 req/s 能让放行的 1,000 req/s 全部按时返回（可用性 50%）；放任排队则会把可用性从 50% 拖向 0%。
+弃载的第一层目标是在饱和前拒绝多余请求，把已接受请求的排队压在截止时间之内[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。容量 1,000 req/s 的服务面对 2,000 req/s 入站，入口直接回绝 1,000 req/s 能让放行的 1,000 req/s 全部按时返回（可用性 50%）；放任排队则会把可用性从 50% 拖向 0%。
 
 ### 1.2 自适应 LIFO：平时保序，积压时先救最新到达的请求
 
 即便队列有长度上限，只要按 FIFO 出队，过载时队头就永远是等得最久、最可能已超时的老请求。Ben Maurer 总结 Facebook 实践时指出，高积压下按 FIFO 先做队头，等于把紧缺算力花在用户多半已放弃的操作上，而刚进门、最有希望按时完成的新请求却堵在队尾[[1]](https://queue.acm.org/detail.cfm?id=2839461)。
 
-Facebook 在 HHVM 与 RPC 框架中采用自适应后进先出（Adaptive LIFO）：空载或短队时走 FIFO 保序，一旦积压立即切为 LIFO 从队尾取最新请求[[1]](https://queue.acm.org/detail.cfm?id=2839461)。AWS 与 Google SRE 同样推荐过载切 LIFO，但需注意协议约束：单连接 HTTP/1.1 管线化要求按序回包而无法乱序，HTTP/2 与现代多路复用 RPC 则天然支持按流 LIFO[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[7]](https://sre.google/sre-book/addressing-cascading-failures/)。不过纯 LIFO 仍会把突增初期的老请求压在栈底占住内存，等流量回落后线程往下掏栈底时还会白做一轮过期请求，因此需要配合 CoDel 按逗留时间剪除栈底陈旧项。
+Facebook 在 HHVM 与 RPC 框架中采用自适应后进先出（Adaptive LIFO）：空载或短队时走 FIFO 保序，一旦积压立即切为 LIFO 从队尾取最新请求[[1]](https://queue.acm.org/detail.cfm?id=2839461)。AWS 与 Google SRE 同样推荐过载切 LIFO，但需注意协议约束：单连接 HTTP/1.1 管线化要求按序回包而无法乱序，HTTP/2 与现代多路复用 RPC 则天然支持按流 LIFO[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[13]](https://sre.google/sre-book/addressing-cascading-failures/)。不过纯 LIFO 仍会把突增初期的老请求压在栈底占住内存，等流量回落后线程往下掏栈底时还会白做一轮过期请求，因此需要配合 CoDel 按逗留时间剪除栈底陈旧项。
 
 用 `calc/06.py` 做离散事件仿真对比四种策略。仿真参数为 10 线程、单次服务时间均值 10 ms 指数分布（容量 1,000 req/s）、客户端超时 100 ms、队列上限 500、出队丢弃开销 50 μs。负载前 5 s 为 800 req/s，第 5–15 s 突增至 2,000 req/s，末 5 s 回落 800 req/s；CoDel 取 Maurer 参数 `N` = 100 ms、`M` = 5 ms[[1]](https://queue.acm.org/detail.cfm?id=2839461)。统计时将 10 s 突增窗口内到达的请求按最终结局分类并除以 10 s 折算成 req/s；因窗口末尾积压在 15 s 后才执行完，个别数值会略高于 1,000 req/s 的名义容量：
 
@@ -50,28 +50,28 @@ Facebook 在 HHVM 与 RPC 框架中采用自适应后进先出（Adaptive LIFO�
 
 ### 1.3 CoDel 的三个支点：逗留时间、局部最小值与出队无锁判据
 
-Nichols 与 Jacobson 提出 CoDel（RFC 8289）的出发点是区分两类队列：好队列是吸收突发、在一个 RTT（或突发周期）内排空的缓冲；坏队列是长期排不空的驻留队列（standing queue），只平白增加固定延迟而不贡献吞吐[[2]](https://queue.acm.org/detail.cfm?id=2209336)[[3]](https://www.rfc-editor.org/rfc/rfc8289)。按均值设阈值会把周期排空的健康突发误判为拥塞；按队列长度设阈值又受处理速率绑架，GC 或锁争用让线程慢一半时，同样 50 个排队项的等待时间就会翻倍[[3]](https://www.rfc-editor.org/rfc/rfc8289)。CoDel 用三个支点解决：
+Nichols 与 Jacobson 提出 CoDel（RFC 8289）的出发点是区分两类队列：好队列是吸收突发、在一个 RTT（或突发周期）内排空的缓冲；坏队列是长期排不空的驻留队列（standing queue），只平白增加固定延迟而不贡献吞吐[[3]](https://queue.acm.org/detail.cfm?id=2209336)[[4]](https://www.rfc-editor.org/rfc/rfc8289)。按均值设阈值会把周期排空的健康突发误判为拥塞；按队列长度设阈值又受处理速率绑架，GC 或锁争用让线程慢一半时，同样 50 个排队项的等待时间就会翻倍[[4]](https://www.rfc-editor.org/rfc/rfc8289)。CoDel 用三个支点解决：
 
-1. **量逗留时间（sojourn time）而非长度**：入队打单调时钟戳 `tstamp`，出队算 `now - tstamp`，与线程数、单请求快慢及高优队列抢占速率自动解耦[[3]](https://www.rfc-editor.org/rfc/rfc8289)。
-2. **追踪滑窗局部最小值而非均值**：只要过去 `INTERVAL` 内有任意一次逗留时间低于 `TARGET`，说明队列曾排空或接近排空，属于好队列；仅当整个 `INTERVAL` 内最小逗留时间始终高于 `TARGET`（实现上只需一个 `first_above_time_` 变量），才判定驻留坏队列成立[[3]](https://www.rfc-editor.org/rfc/rfc8289)。
-3. **出队侧无锁执行**：入队只写时间戳，最小值刷新与丢弃判定全在消费者出队时完成，不增加跨线程同步锁[[2]](https://queue.acm.org/detail.cfm?id=2209336)。
+1. **量逗留时间（sojourn time）而非长度**：入队打单调时钟戳 `tstamp`，出队算 `now - tstamp`，与线程数、单请求快慢及高优队列抢占速率自动解耦[[4]](https://www.rfc-editor.org/rfc/rfc8289)。
+2. **追踪滑窗局部最小值而非均值**：只要过去 `INTERVAL` 内有任意一次逗留时间低于 `TARGET`，说明队列曾排空或接近排空，属于好队列；仅当整个 `INTERVAL` 内最小逗留时间始终高于 `TARGET`（实现上只需一个 `first_above_time_` 变量），才判定驻留坏队列成立[[4]](https://www.rfc-editor.org/rfc/rfc8289)。
+3. **出队侧无锁执行**：入队只写时间戳，最小值刷新与丢弃判定全在消费者出队时完成，不增加跨线程同步锁[[3]](https://queue.acm.org/detail.cfm?id=2209336)。
 
-RFC 8289 的分析给出的理想驻留排队目标是连接 RTT 的 5%–10%（设置上取 `INTERVAL` 的 5%–10%），默认 `INTERVAL` = 100 ms、`TARGET` = 5 ms；Facebook 的 Wangle 与 Folly 线程池直接复用了这组常数[[1]](https://queue.acm.org/detail.cfm?id=2839461)[[4]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
+RFC 8289 的分析给出的理想驻留排队目标是连接 RTT 的 5%–10%（设置上取 `INTERVAL` 的 5%–10%），默认 `INTERVAL` = 100 ms、`TARGET` = 5 ms；Facebook 的 Wangle 与 Folly 线程池直接复用了这组常数[[1]](https://queue.acm.org/detail.cfm?id=2839461)[[5]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
 
 ### 1.4 从完整链路 TCP 到开环 RPC：为什么服务侧要改掉 $`1/\sqrt{\text{count}}`$ 控制律
 
-CoDel 的「最小逗留估算器」可直接搬进微服务，但 RFC 8289 第 5.6 节的「丢包间隔控制律」不能照搬[[3]](https://www.rfc-editor.org/rfc/rfc8289)：
+CoDel 的「最小逗留估算器」可直接搬进微服务，但 RFC 8289 第 5.6 节的「丢包间隔控制律」不能照搬[[4]](https://www.rfc-editor.org/rfc/rfc8289)：
 
 $$\text{drop\_next} = t + \frac{\text{INTERVAL}}{\sqrt{\text{count}}}$$
 
-网络路由器面对的是完整链路 TCP 流（稳态吞吐 $`\propto 1/\sqrt{p}`$），丢 1 个包就能让发送端在一个 RTT 后把拥塞窗口减半，按 $`1/\sqrt{\text{count}}`$ 缩短间隔可让吞吐线性变化、平稳收敛[[2]](https://queue.acm.org/detail.cfm?id=2209336)。但微服务面对的多是开环 RPC 流量，丢掉 1 个请求不会让其他上万个客户端自动减速。按 `calc/06.py` 计算 `INTERVAL` = 100 ms 下的真实节奏：`count` = 1、2、4、9、16、25 时丢弃间隔分别为 100.0、70.7、50.0、33.3、25.0、20.0 ms，进入丢包态的首个 1,000 ms 总共只丢 33 个请求。要把间隔压到 1.0 ms（对应每秒淘汰 1,000 个超额请求），`count` 需累加到 10,000 次，耗时 19.9 s，期间队列早已溢出上万次。
+网络路由器面对的是完整链路 TCP 流（稳态吞吐 $`\propto 1/\sqrt{p}`$），丢 1 个包就能让发送端在一个 RTT 后把拥塞窗口减半，按 $`1/\sqrt{\text{count}}`$ 缩短间隔可让吞吐线性变化、平稳收敛[[3]](https://queue.acm.org/detail.cfm?id=2209336)。但微服务面对的多是开环 RPC 流量，丢掉 1 个请求不会让其他上万个客户端自动减速。按 `calc/06.py` 计算 `INTERVAL` = 100 ms 下的真实节奏：`count` = 1、2、4、9、16、25 时丢弃间隔分别为 100.0、70.7、50.0、33.3、25.0、20.0 ms，进入丢包态的首个 1,000 ms 总共只丢 33 个请求。要把间隔压到 1.0 ms（对应每秒淘汰 1,000 个超额请求），`count` 需累加到 10,000 次，耗时 19.9 s，期间队列早已溢出上万次。
 
 因此服务侧实现都保留了「100 ms 最小逗留超 5 ms」判据，而把控制律改成了面向开环流量的硬超时剥离：
 
 ![服务侧开环流量要把递减丢包改成出队超时淘汰](assets/06-load-shedding/fig-03.svg)
 
 - **Maurer 入队超时变体**：若 `queue.lastEmptyTime()` 在过去 `N` = 100 ms 内排空过，排队超时给宽限值 100 ms；连续 100 ms 未排空则立即收紧为 `M` = 5 ms，只留约 5 ms 缓冲余量[[1]](https://queue.acm.org/detail.cfm?id=2839461)。
-- **Meta Folly 出队剥离变体**（`folly/executors/Codel.cpp`）：100 ms 窗口内观测到 `minDelay > codel_target_delay`（5 ms）时置 `overloaded_ = true`。进入过载期后，出队凡排队超 `sloughTimeout = 2 * target_delay`（10 ms）一律淘汰，无需漫长爬坡就能切掉全部超额积压[[4]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
+- **Meta Folly 出队剥离变体**（`folly/executors/Codel.cpp`）：100 ms 窗口内观测到 `minDelay > codel_target_delay`（5 ms）时置 `overloaded_ = true`。进入过载期后，出队凡排队超 `sloughTimeout = 2 * target_delay`（10 ms）一律淘汰，无需漫长爬坡就能切掉全部超额积压[[5]](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)。
 
 ## 第 2 章 · 丢谁不丢谁：优先级分类、用户分群与按请求成本弃载
 
@@ -79,9 +79,9 @@ LIFO 与 CoDel 解决了「不做超时废品」，但它们对业务价值和�
 
 ### 2.1 关键性分级与真实资源成本
 
-Uber 早期在数据库层按读、写、慢查询分建独立 CoDel 队列，但 CoDel 对所有请求一视同仁，过载时低优请求与面向用户的请求一起被丢，用户体验变差、值班负担加重[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。Google SRE Book 第 21 章的做法是在全公司 RPC 层固定四档关键性（拒绝拆更多档以免运维失控）：`CRITICAL_PLUS`（失败即严重事故）、`CRITICAL`（生产默认，容量规划须全额保障前两档）、`SHEDDABLE_PLUS`（批处理默认，允许分钟至小时级退避重试）、`SHEDDABLE`（可随时丢弃）[[6]](https://sre.google/sre-book/handling-overload/)。关键性与时延敏感度正交，例如搜索框实时打字联想要求极低延迟，过载时却完全属于可丢弃流量[[6]](https://sre.google/sre-book/handling-overload/)。AWS 还补充了三条 API 语义优先序：负载均衡健康检查（ping）排最高优先以防缩减机群规模；结清在途工作的 `end()` 优先于开启新工作的 `start()`；分页查询的后续页优先于第 1 页以免前序翻页白费[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
+Uber 早期在数据库层按读、写、慢查询分建独立 CoDel 队列，但 CoDel 对所有请求一视同仁，过载时低优请求与面向用户的请求一起被丢，用户体验变差、值班负担加重[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。Google SRE Book 第 21 章的做法是在全公司 RPC 层固定四档关键性（拒绝拆更多档以免运维失控）：`CRITICAL_PLUS`（失败即严重事故）、`CRITICAL`（生产默认，容量规划须全额保障前两档）、`SHEDDABLE_PLUS`（批处理默认，允许分钟至小时级退避重试）、`SHEDDABLE`（可随时丢弃）[[6]](https://sre.google/sre-book/handling-overload/)。关键性与时延敏感度正交，例如搜索框实时打字联想要求极低延迟，过载时却完全属于可丢弃流量[[6]](https://sre.google/sre-book/handling-overload/)。AWS 还补充了三条 API 语义优先序：负载均衡健康检查（ping）排最高优先以防缩减机群规模；结清在途工作的 `end()` 优先于开启新工作的 `start()`；分页查询的后续页优先于第 1 页以免前序翻页白费[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
 
-另一条轴是单请求真实成本。Google 不用脆弱的 QPS 设配额，而是直接按归一化 CPU 秒与内存分配，例如 10,000 核后端分给 Gmail 4,000、Calendar 4,000、Android 3,000、Google+ 2,000、其他 500 CPU-s/s[[6]](https://sre.google/sre-book/handling-overload/)。Uber 在 Docstore 无状态层曾按处理字节数估算查询成本，结果全表扫描后只返回 1 行的重查询被算成与单行读取同价，轻重操作被一视同仁，配额执行因此不可靠[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
+另一条轴是单请求真实成本。Google 不用脆弱的 QPS 设配额，而是直接按归一化 CPU 秒与内存分配，例如 10,000 核后端分给 Gmail 4,000、Calendar 4,000、Android 3,000、Google+ 2,000、其他 500 CPU-s/s[[6]](https://sre.google/sre-book/handling-overload/)。Uber 在 Docstore 无状态层曾按处理字节数估算查询成本，结果全表扫描后只返回 1 行的重查询被算成与单行读取同价，轻重操作被一视同仁，配额执行因此不可靠[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
 
 用 `calc/06.py` 算清两者的差距。设 10 核服务留 15% 余量后准入预算为 8,500 CPU-ms/s，混跑 900 req/s 核心点查（2 ms，共 1,800 CPU-ms/s）与翻倍后的 400 req/s 后台慢扫描（40 ms，共 16,000 CPU-ms/s），总入站 1,300 req/s 需求达 17,800 CPU-ms/s：
 
@@ -94,21 +94,21 @@ Uber 早期在数据库层按读、写、慢查询分建独立 CoDel 队列，�
 
 有了优先级，控制器如何平滑推进准入水线？业界有三套代表性做法：
 
-1. **Netflix Zuul 三次曲线与线上回归验证**：网关先将请求归入 `NON_CRITICAL`、`DEGRADED_EXPERIENCE`、`CRITICAL` 三桶并打出 1（最高）至 100（最低）分。过载进度 $`x \in [0,1]`$ 按三次函数下压分数线（Netflix 未公开具体系数）：35% 过载时仍停在 90 多分，80% 时降到 50，95% 时降到 10[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。为防客户端把低优接口写成强依赖，Netflix 通过 ChAP 定期抽小流量做 45 分钟定向丢弃实验对比起播成功率，首次实验就抓出了 Android 与 iOS 上一个低优请求引发偶发播放错误的竞态缺陷[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。
-2. **Uber Cinnamon 与 WeChat DAGOR 在线直方图反查**：流量分布随时间变化时，固定分数线切掉的比例不稳定。Cinnamon 的离线部分通常每 500 ms 由 PID 算出目标丢弃比例，再按最近约 1,000 个请求的优先级累计分布反查阈值并写入原子整数；在线部分只需比较请求优先级与该阈值，整套库每请求开销约 1 μs[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[23]](https://www.uber.com/blog/pid-controller-for-cinnamon/)。DAGOR 每 1 s（或满 2,000 请求）维护二维优先级直方图，平均排队超 20 ms 时收紧 5%、未超标时放宽 1%，一步反查准入游标[[16]](https://arxiv.org/abs/1806.04075)。
-3. **Envoy 优先级分桶与高内存流精准重置**：`priority_load_shed` 过滤器按请求头整数区间 `[start, end)` 将不同优先级绑到不同压力水线的弃载点；边界代理须剥离外部不可信头，且遇重复同名头一律回 `400 Bad Request` 失败关闭[[9]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter)。对已放行的大内存 HTTP/2 流，可通过 `reset_high_memory_stream` 设 `minimum_account_to_track_power_of_two: 20` 追踪 `>= 1` MiB 的流。在 `[0.85, 0.95]` 堆区间按 8 桶、每 1.25% 一档从 `>= 128` MiB 逐级往下重置，每线程单次最多 50 条[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
+1. **Netflix Zuul 三次曲线与线上回归验证**：网关先将请求归入 `NON_CRITICAL`、`DEGRADED_EXPERIENCE`、`CRITICAL` 三桶并打出 1（最高）至 100（最低）分。过载进度 $`x \in [0,1]`$ 按三次函数下压分数线（Netflix 未公开具体系数）：35% 过载时仍停在 90 多分，80% 时降到 50，95% 时降到 10[[14]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。为防客户端把低优接口写成强依赖，Netflix 通过 ChAP 定期抽小流量做 45 分钟定向丢弃实验对比起播成功率，首次实验就抓出了 Android 与 iOS 上一个低优请求引发偶发播放错误的竞态缺陷[[14]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。
+2. **Uber Cinnamon 与 WeChat DAGOR 在线直方图反查**：流量分布随时间变化时，固定分数线切掉的比例不稳定。Cinnamon 的离线部分通常每 500 ms 由 PID 算出目标丢弃比例，再按最近约 1,000 个请求的优先级累计分布反查阈值并写入原子整数；在线部分只需比较请求优先级与该阈值，整套库每请求开销约 1 μs[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[15]](https://www.uber.com/blog/pid-controller-for-cinnamon/)。DAGOR 每 1 s（或满 2,000 请求）维护二维优先级直方图，平均排队超 20 ms 时收紧 5%、未超标时放宽 1%，一步反查准入游标[[9]](https://arxiv.org/abs/1806.04075)。
+3. **Envoy 优先级分桶与高内存流精准重置**：`priority_load_shed` 过滤器按请求头整数区间 `[start, end)` 将不同优先级绑到不同压力水线的弃载点；边界代理须剥离外部不可信头，且遇重复同名头一律回 `400 Bad Request` 失败关闭[[16]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter)。对已放行的大内存 HTTP/2 流，可通过 `reset_high_memory_stream` 设 `minimum_account_to_track_power_of_two: 20` 追踪 `>= 1` MiB 的流。在 `[0.85, 0.95]` 堆区间按 8 桶、每 1.25% 一档从 `>= 128` MiB 逐级往下重置，每线程单次最多 50 条[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
 
 ### 2.3 多跳调用链的一致性：128 用户分群消除指数级作废
 
-微服务 DAG 中还有两个「后续过载」陷阱[[16]](https://arxiv.org/abs/1806.04075)。第一是多跳乘积坍塌：一个外部请求串行依赖 $`K`$ 个各自随机丢弃 $`s = 50\%`$ 的下游，任意一跳被拒即前功尽弃，端到端存活率按 $`(1-s)^K`$ 跌落。1、2、3、5 跳的存活率分别为 50.0%、25.0%、12.5%、3.1%，5 跳时有 96.9% 的请求在半途作废。第二是同档部分弃载：当过载恰好落在 `t3` 档内部需砍掉一部分流量时，单靠粗粒度业务档位又会退化成跨跳不一致的随机丢弃[[16]](https://arxiv.org/abs/1806.04075)。
+微服务 DAG 中还有两个「后续过载」陷阱[[9]](https://arxiv.org/abs/1806.04075)。第一是多跳乘积坍塌：一个外部请求串行依赖 $`K`$ 个各自随机丢弃 $`s = 50\%`$ 的下游，任意一跳被拒即前功尽弃，端到端存活率按 $`(1-s)^K`$ 跌落。1、2、3、5 跳的存活率分别为 50.0%、25.0%、12.5%、3.1%，5 跳时有 96.9% 的请求在半途作废。第二是同档部分弃载：当过载恰好落在 `t3` 档内部需砍掉一部分流量时，单靠粗粒度业务档位又会退化成跨跳不一致的随机丢弃[[9]](https://arxiv.org/abs/1806.04075)。
 
-DAGOR 与 Uber Cinnamon 的共同解法是在业务等级之下按用户 ID 哈希切分 0–127 共 128 个用户分群（cohort），从入口沿调用链只读透传[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)：
+DAGOR 与 Uber Cinnamon 的共同解法是在业务等级之下按用户 ID 哈希切分 0–127 共 128 个用户分群（cohort），从入口沿调用链只读透传[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[9]](https://arxiv.org/abs/1806.04075)：
 
 ![五跳各自随机丢一半只剩 3.1%，分群一致保持 50%](assets/06-load-shedding/fig-05.svg)
 
-- **定长分桶与跨跳对齐**：Cinnamon 用 6 档业务级 × 128 分群组成 768 桶定长数组优先队列；当各跳都切掉后 64 个分群时，淘汰的是完全同一批请求，5 跳端到端成功率保持在单跳的 50.0%[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)。
-- **按小时轮换哈希盐**：每 1 小时更换一次分群哈希函数（DAGOR 的做法；Cinnamon 也按哈希加时间信息定期挪动用户，但未公开周期），小时内跨跳一致、体验连续，跨小时避免固定尾号用户长期饥饿[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
-- **哈希绑定用户 ID 而非会话 ID，且仅在入口打标**：DAGOR 论文比较过按 `session ID` 分群，发现用户退出重登就能刷出新会话优先级，重登本身又制造额外请求、加重过载并拉低整体体验，因此选用登录前后不变的用户 ID。业务优先级只在入口服务按动作查表打标，随调用链原样复制给下游请求[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[16]](https://arxiv.org/abs/1806.04075)。
+- **定长分桶与跨跳对齐**：Cinnamon 用 6 档业务级 × 128 分群组成 768 桶定长数组优先队列；当各跳都切掉后 64 个分群时，淘汰的是完全同一批请求，5 跳端到端成功率保持在单跳的 50.0%[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)。
+- **按小时轮换哈希盐**：每 1 小时更换一次分群哈希函数（DAGOR 的做法；Cinnamon 也按哈希加时间信息定期挪动用户，但未公开周期），小时内跨跳一致、体验连续，跨小时避免固定尾号用户长期饥饿[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[9]](https://arxiv.org/abs/1806.04075)。
+- **哈希绑定用户 ID 而非会话 ID，且仅在入口打标**：DAGOR 论文比较过按 `session ID` 分群，发现用户退出重登就能刷出新会话优先级，重登本身又制造额外请求、加重过载并拉低整体体验，因此选用登录前后不变的用户 ID。业务优先级只在入口服务按动作查表打标，随调用链原样复制给下游请求[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[9]](https://arxiv.org/abs/1806.04075)。
 
 ## 第 3 章 · 弃载点选在哪一层：单次拒绝的 CPU 开销与跨层协同
 
@@ -120,15 +120,15 @@ DAGOR 与 Uber Cinnamon 的共同解法是在业务等级之下按用户 ID 哈�
 
 ![越往上层信息越全，越往下层单次拒绝越便宜](assets/06-load-shedding/fig-06.svg)
 
-1. **调用方本地与上游进程内（0 网络开销）**：发包前按近期拒单率或下游捎带水位本地短路，零下游 CPU 消耗，但依赖略滞后的反馈信号[[6]](https://sre.google/sre-book/handling-overload/)[[16]](https://arxiv.org/abs/1806.04075)。
-2. **内核网络栈与套接字监听点（约 5 μs，图中标 5 us）**：`iptables` / eBPF 限连，或 Envoy `tcp_listener_accept` 在建过滤器链前直接关新连接[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。极省 CPU，但尚未解密头部，须为健康检查探针单独开豁免。
-3. **反向代理编解码层（约 50 μs，图中标 50 us）**：Envoy Load Shed Points 在流生命周期关键节点同步拦截。涵盖 `hcm_ondata_creating_codec`、`http2_server_reset_stream_on_begin_headers`（收初始帧头即发 `RST_STREAM`，省去流对象分配）与 `http_connection_manager_decode_headers`（解完头未建 HTTP 过滤器链前直接回 503）。相比异步轮询动作，这种同步拦截在突发下响应更快[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
-4. **API 网关与鉴权中间件（约 400 μs，图中标 400 us）**：已拿到租户身份与 API 路径。Netflix Zuul 在此区分针对单个异常后端的「服务级限流」与保护网关自身的「全局限流」[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。Stripe 用机群用量弃载器始终为关键请求预留一部分机群配额；按原文举例，预留 20% 时，非关键请求超过 80% 配额即返回 503[[11]](https://stripe.com/blog/rate-limiters)。
-5. **业务工作队列与存储引擎本地（正常处理基准 2.0 ms）**：AWS 多次尝试给前置代理定统一 `max_conns` 后放弃，改为放宽代理连接上限、把精细弃载沉入业务进程[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。Uber Docstore 同样将主拦截层沉到有状态存储节点，综合写字节、热分区键、内存、goroutine 数四路本地信号，以及跟随者 Raft 提交滞后这一外部信号决策[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
+1. **调用方本地与上游进程内（0 网络开销）**：发包前按近期拒单率或下游捎带水位本地短路，零下游 CPU 消耗，但依赖略滞后的反馈信号[[6]](https://sre.google/sre-book/handling-overload/)[[9]](https://arxiv.org/abs/1806.04075)。
+2. **内核网络栈与套接字监听点（约 5 μs，图中标 5 us）**：`iptables` / eBPF 限连，或 Envoy `tcp_listener_accept` 在建过滤器链前直接关新连接[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。极省 CPU，但尚未解密头部，须为健康检查探针单独开豁免。
+3. **反向代理编解码层（约 50 μs，图中标 50 us）**：Envoy Load Shed Points 在流生命周期关键节点同步拦截。涵盖 `hcm_ondata_creating_codec`、`http2_server_reset_stream_on_begin_headers`（收初始帧头即发 `RST_STREAM`，省去流对象分配）与 `http_connection_manager_decode_headers`（解完头未建 HTTP 过滤器链前直接回 503）。相比异步轮询动作，这种同步拦截在突发下响应更快[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
+4. **API 网关与鉴权中间件（约 400 μs，图中标 400 us）**：已拿到租户身份与 API 路径。Netflix Zuul 在此区分针对单个异常后端的「服务级限流」与保护网关自身的「全局限流」[[14]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。Stripe 用机群用量弃载器始终为关键请求预留一部分机群配额；按原文举例，预留 20% 时，非关键请求超过 80% 配额即返回 503[[17]](https://stripe.com/blog/rate-limiters)。
+5. **业务工作队列与存储引擎本地（正常处理基准 2.0 ms）**：AWS 多次尝试给前置代理定统一 `max_conns` 后放弃，改为放宽代理连接上限、把精细弃载沉入业务进程[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。Uber Docstore 同样将主拦截层沉到有状态存储节点，综合写字节、热分区键、内存、goroutine 数四路本地信号，以及跟随者 Raft 提交滞后这一外部信号决策[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
 
 ### 3.2 拒绝本身的 CPU 算术：什么时候光说「不」就会死机
 
-拒绝请求绝非免费：内核收包、TLS 解密、头部解析、拼回 429/503 乃至一行同步拒单日志都在烧 CPU[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[18]](https://www.rfc-editor.org/rfc/rfc6585)。设零过载额定容量为 $`\mu_0`$ req/s，正常处理单请求耗 CPU $`c_{\text{proc}}`$，在某层拒绝单请求耗 $`c_{\text{shed}} = \alpha c_{\text{proc}}`$。入站达 $`M`$ 倍容量（$`\lambda = M\mu_0`$）时，设归一化好吞吐为 $`g`$，CPU 预算守恒 $`g + (M - g)\alpha = 1`$ 给出：
+拒绝请求绝非免费：内核收包、TLS 解密、头部解析、拼回 429/503 乃至一行同步拒单日志都在烧 CPU[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)[[18]](https://www.rfc-editor.org/rfc/rfc6585)。设零过载额定容量为 $`\mu_0`$ req/s，正常处理单请求耗 CPU $`c_{\text{proc}}`$，在某层拒绝单请求耗 $`c_{\text{shed}} = \alpha c_{\text{proc}}`$。入站达 $`M`$ 倍容量（$`\lambda = M\mu_0`$）时，设归一化好吞吐为 $`g`$，CPU 预算守恒 $`g + (M - g)\alpha = 1`$ 给出：
 
 $$g(M) = \max\!\left(0,\; \frac{1 - M\alpha}{1 - \alpha}\right), \qquad M_{\max} = \frac{1}{\alpha} = \frac{c_{\text{proc}}}{c_{\text{shed}}}$$
 
@@ -136,7 +136,7 @@ $$g(M) = \max\!\left(0,\; \frac{1 - M\alpha}{1 - \alpha}\right), \qquad M_{\max}
 
 ![应用层拒单占两成成本时，5 倍入站就把好吞吐归零](assets/06-load-shedding/fig-07.svg)
 
-- **微秒级内存 RPC（$`\alpha = 0.50`$）**：收发序列化占大头，$`M_{\max} = 2.0\text{x}`$，2 倍流量即归零[[6]](https://sre.google/sre-book/handling-overload/)[[17]](https://www.usenix.org/conference/osdi20/presentation/cho)。
+- **微秒级内存 RPC（$`\alpha = 0.50`$）**：收发序列化占大头，$`M_{\max} = 2.0\text{x}`$，2 倍流量即归零[[6]](https://sre.google/sre-book/handling-overload/)[[11]](https://www.usenix.org/conference/osdi20/presentation/cho)。
 - **应用鉴权中间件（$`\alpha = 0.20`$，400 μs）**：1x、2x、3x、5x 下好吞吐依次为 1,000、750、500、0 req/s（`M_max = 5.0x`），达不到 Google SRE 所说“2 倍甚至 10 倍”过载下仍稳定服务的目标[[6]](https://sre.google/sre-book/handling-overload/)。
 - **反向代理编解码层（$`\alpha = 0.025`$，50 μs）**：2x、3x、5x、10x、20x、40x 下依次保住 974、949、897、769、513、0 req/s（`M_max = 40.0x`）。
 - **内核/TCP 监听层（$`\alpha = 0.0025`$，5 μs）**：2x、3x、5x、10x、20x、40x 下依次保住 997、995、990、977、952、902 req/s，崩溃点推远至 400.0x[[18]](https://www.rfc-editor.org/rfc/rfc6585)。
@@ -149,9 +149,9 @@ $$g(M) = \max\!\left(0,\; \frac{1 - M\alpha}{1 - \alpha}\right), \qquad M_{\max}
 
 $$P_{\text{reject}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{accepts}}{\text{requests} + 1}\right), \qquad g_{\text{floor}}(K) = \frac{1}{1 + (K - 1)\alpha}$$
 
-倍乘系数 $`K`$ 把发往网络的总流量锁死在接受量的 $`K`$ 倍以内：对 $`\alpha = 0.50`$ 的内存 RPC，Google 通常取的 $`K = 2.0`$ 可将稳态好吞吐保底在 66.7%，收紧至 $`K = 1.1`$ 则升至 95.2%[[6]](https://sre.google/sre-book/handling-overload/)。Envoy `admission_control` 过滤器实现了同一思路的公式：默认滑窗 30 s、成功率门槛 95%、最大拒绝概率 80% 以保留探测流量，且健康检查不计入成功率统计[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)。
-2. **WeChat DAGOR 响应捎带水位**：下游在每次响应包头捎带当前复合准入水线，紧邻上游缓存该水线并在发包前本地淘汰低优请求，实现下游拍板、上游零成本拦截[[16]](https://arxiv.org/abs/1806.04075)。
-3. **Breakwater 服务端信用授权**：面向几十微秒的极短 RPC，被动滑窗太慢（1.4x 突发下 SEDA 恢复需 1.58 s、DAGOR 需 500 ms）；Breakwater 由服务端按排队时延主动签发并超发信用（credit）捎带在 RPC 包头中，辅以服务端 AQM 备用保障，20 ms 内无崩溃收敛[[17]](https://www.usenix.org/conference/osdi20/presentation/cho)。
+倍乘系数 $`K`$ 把发往网络的总流量锁死在接受量的 $`K`$ 倍以内：对 $`\alpha = 0.50`$ 的内存 RPC，Google 通常取的 $`K = 2.0`$ 可将稳态好吞吐保底在 66.7%，收紧至 $`K = 1.1`$ 则升至 95.2%[[6]](https://sre.google/sre-book/handling-overload/)。Envoy `admission_control` 过滤器实现了同一思路的公式：默认滑窗 30 s、成功率门槛 95%、最大拒绝概率 80% 以保留探测流量，且健康检查不计入成功率统计[[19]](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)。
+2. **WeChat DAGOR 响应捎带水位**：下游在每次响应包头捎带当前复合准入水线，紧邻上游缓存该水线并在发包前本地淘汰低优请求，实现下游拍板、上游零成本拦截[[9]](https://arxiv.org/abs/1806.04075)。
+3. **Breakwater 服务端信用授权**：面向几十微秒的极短 RPC，被动滑窗太慢（1.4x 突发下 SEDA 恢复需 1.58 s、DAGOR 需 500 ms）；Breakwater 由服务端按排队时延主动签发并超发信用（credit）捎带在 RPC 包头中，辅以服务端 AQM 备用保障，20 ms 内无崩溃收敛[[11]](https://www.usenix.org/conference/osdi20/presentation/cho)。
 
 ## 第 4 章 · 控制器动态、过载语义与连带副作用：防振荡、错误码与监控失真
 
@@ -159,12 +159,12 @@ $$P_{\text{reject}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{acc
 
 ### 4.1 抑制弃载振荡：死区、斜率限幅、渐进缩放与 PID 双环
 
-刚丢掉低优流量时机器迅速空闲，控制器随即全放回来又被打满，是单阈值弃载器的典型拍振[[11]](https://stripe.com/blog/rate-limiters)。Uber 压测对比过两代方案：两台实例总容量约 1,300 req/s、空载时延 120 ms、超时 1 s，`t1` 与 `t5` 各占一半。基于 CoDel 的前代 QALM 在 3,000 req/s 入站下连高优 `t1` 请求也大量超时，好吞吐跌至 552 req/s（容量的 40%），4,000 req/s 下每秒成功数在 0 与 500 间跳变。新一代 Cinnamon 拆成类 TCP Vegas 动态调并发上限与 PID 平稳调优先队列拒绝率两条闭环控制回路（配 33% 超时备用保障），在 2,000 req/s 下稳拿 1,302 req/s 好吞吐。推广到 Docstore 并替换此前的令牌桶限流器后，过载吞吐从 3,000 升至 5,400 req/s（+80%），写 `p99` 从 3.1 s 降至 1.0 s（-70%），峰值 goroutine 从 150,000 降至 10,000（-93%），堆峰值从 5–6 GB 降至 1 GB[[14]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[15]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
+刚丢掉低优流量时机器迅速空闲，控制器随即全放回来又被打满，是单阈值弃载器的典型拍振[[17]](https://stripe.com/blog/rate-limiters)。Uber 压测对比过两代方案：两台实例总容量约 1,300 req/s、空载时延 120 ms、超时 1 s，`t1` 与 `t5` 各占一半。基于 CoDel 的前代 QALM 在 3,000 req/s 入站下连高优 `t1` 请求也大量超时，好吞吐跌至 552 req/s（容量的 40%），4,000 req/s 下每秒成功数在 0 与 500 间跳变。新一代 Cinnamon 拆成类 TCP Vegas 动态调并发上限与 PID 平稳调优先队列拒绝率两条闭环控制回路（配 33% 超时备用保障），在 2,000 req/s 下稳拿 1,302 req/s 好吞吐。推广到 Docstore 并替换此前的令牌桶限流器后，过载吞吐从 3,000 升至 5,400 req/s（+80%），写 `p99` 从 3.1 s 降至 1.0 s（-70%），峰值 goroutine 从 150,000 降至 10,000（-93%），堆峰值从 5–6 GB 降至 1 GB[[8]](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)[[7]](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)。
 
 除完整 PID 外（振荡理论见 [CTL-04](./04-oscillation-stability.md)），还有两套轻量防抖模式：
 
-- **Stripe 死区加负向缓冲积分器**：`WorkerUtilizationLoadShedder` 设好利用率上限 0.7 与坏起点 0.8 构成死区，健康静息值停在 `-28 / 120 = -0.233`，满量程斜率 120 s[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。利用率打满 1.0 时，前 28 s 从负值爬向 0 不丢包（滤除毛刺），第 28 s 起丢，第 88 s 达 50%，第 148 s 达 100%，按测试流量、GET、POST、关键方法逐级剥离。Redis 异常（约 0.01%）时一律失败放行（fail open）并配特性开关[[11]](https://stripe.com/blog/rate-limiters)[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。Google SRE 同样强调要定期拿小流量演练冷降级分支，并保留一键旁路开关[[7]](https://sre.google/sre-book/addressing-cascading-failures/)。
-- **Envoy `scaled` 线性区间触发器**：在 `scaling_threshold` 与 `saturation_threshold` 间输出连续比例。例如 `reduce_timeouts` 绑在堆 `[0.85, 0.95]` 将空闲超时从 600 s 缩向 2 s，92% 堆压时平滑落在 $`2 + 598 \times 0.3 = 181.4`$ s 而非猛砍断连；容器环境配 `cpu_utilization` 时须显式设 `mode: CONTAINER`[[8]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
+- **Stripe 死区加负向缓冲积分器**：`WorkerUtilizationLoadShedder` 设好利用率上限 0.7 与坏起点 0.8 构成死区，健康静息值停在 `-28 / 120 = -0.233`，满量程斜率 120 s[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。利用率打满 1.0 时，前 28 s 从负值爬向 0 不丢包（滤除毛刺），第 28 s 起丢，第 88 s 达 50%，第 148 s 达 100%，按测试流量、GET、POST、关键方法逐级剥离。Redis 异常（约 0.01%）时一律失败放行（fail open）并配特性开关[[17]](https://stripe.com/blog/rate-limiters)[[12]](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)。Google SRE 同样强调要定期拿小流量演练冷降级分支，并保留一键旁路开关[[13]](https://sre.google/sre-book/addressing-cascading-failures/)。
+- **Envoy `scaled` 线性区间触发器**：在 `scaling_threshold` 与 `saturation_threshold` 间输出连续比例。例如 `reduce_timeouts` 绑在堆 `[0.85, 0.95]` 将空闲超时从 600 s 缩向 2 s，92% 堆压时平滑落在 $`2 + 598 \times 0.3 = 181.4`$ s 而非猛砍断连；容器环境配 `cpu_utilization` 时须显式设 `mode: CONTAINER`[[10]](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)。
 
 ### 4.2 过载错误语义与重试交互：429、503、`Retry-After` 与「过载勿重试」
 
@@ -172,21 +172,21 @@ $$P_{\text{reject}} = \max\!\left(0,\; \frac{\text{requests} - K \cdot \text{acc
 
 ![明确返回过载信号与准入水位，才能把拒绝推回上游](assets/06-load-shedding/fig-08.svg)
 
-HTTP 语义上，单调用方超配额回 `429 Too Many Requests`（禁缓存）[[18]](https://www.rfc-editor.org/rfc/rfc6585)，服务端自身过载回 `503 Service Unavailable`，两者均可附 `Retry-After` 头指定退避秒数[[18]](https://www.rfc-editor.org/rfc/rfc6585)[[19]](https://www.rfc-editor.org/rfc/rfc9110)。Netflix Zuul 还在响应体按优先级下发动态的 `maxRetries` 与 `retryAfterSeconds`[[13]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。
+HTTP 语义上，单调用方超配额回 `429 Too Many Requests`（禁缓存）[[18]](https://www.rfc-editor.org/rfc/rfc6585)，服务端自身过载回 `503 Service Unavailable`，两者均可附 `Retry-After` 头指定退避秒数[[18]](https://www.rfc-editor.org/rfc/rfc6585)[[20]](https://www.rfc-editor.org/rfc/rfc9110)。Netflix Zuul 还在响应体按优先级下发动态的 `maxRetries` 与 `retryAfterSeconds`[[14]](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)。
 
-在内部 RPC 中，Google SRE 第 21 章严格切分两个阶段。阶段 1 仅个别后端偶发繁忙，快失败加立即换节点重试是有效的有机负载均衡。阶段 2 大批后端同时过载，后端通过统计请求元数据中的「已尝试次数」直方图识别出重试洪峰，改回明确的「过载，不要重试」（`overloaded; don't retry`）错误，再配合每客户端 10% 重试预算、最多尝试 3 次以及「仅紧邻下游的单层重试」纪律切断级联放大[[6]](https://sre.google/sre-book/handling-overload/)。在少数“快速拒绝反而比持有请求更贵”的场景里，AWS 会把被拒请求放慢到至少与成功响应相当的耗时再返回，前提是持有请求的代价足够低（例如不占用应用线程）[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
+在内部 RPC 中，Google SRE 第 21 章严格切分两个阶段。阶段 1 仅个别后端偶发繁忙，快失败加立即换节点重试是有效的有机负载均衡。阶段 2 大批后端同时过载，后端通过统计请求元数据中的「已尝试次数」直方图识别出重试洪峰，改回明确的「过载，不要重试」（`overloaded; don't retry`）错误，再配合每客户端 10% 重试预算、最多尝试 3 次以及「仅紧邻下游的单层重试」纪律切断级联放大[[6]](https://sre.google/sre-book/handling-overload/)。在少数“快速拒绝反而比持有请求更贵”的场景里，AWS 会把被拒请求放慢到至少与成功响应相当的耗时再返回，前提是持有请求的代价足够低（例如不占用应用线程）[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。
 
 ### 4.3 两个隐蔽副作用：锁死自动扩缩容，以及快失败污染时延指标
 
-AWS 的 Yanacek 指出两处运维盲区[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。第一是锁死扩缩容与掩盖可用区余量：若反应式扩容与弃载按相近的 CPU 目标触发，弃载会把 CPU 压在阈值附近，扩容收不到或很晚才收到信号（详见 [CTL-09](./09-autoscaling-loops.md)）。有了弃载，机群离开始拒单的点可能比 CPU 指标显示的近得多，未必留够承接单可用区故障的余量，AWS 因此要求把服务压测到崩溃点、弄清任意时刻的容量与余量。示意场景下，HPA 按 CPU 70% 扩容而弃载也在 70% 附近时，HPA 不会触发；平时 CPU 55%，而队列时延弃载线等效于 60% CPU，一切流即大面积丢包。实践中应将扩容水线设在弃载线以下，并对非零弃载计数单独告警。
+AWS 的 Yanacek 指出两处运维盲区[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。第一是锁死扩缩容与掩盖可用区余量：若反应式扩容与弃载按相近的 CPU 目标触发，弃载会把 CPU 压在阈值附近，扩容收不到或很晚才收到信号（详见 [CTL-09](./09-autoscaling-loops.md)）。有了弃载，机群离开始拒单的点可能比 CPU 指标显示的近得多，未必留够承接单可用区故障的余量，AWS 因此要求把服务压测到崩溃点、弄清任意时刻的容量与余量。示意场景下，HPA 按 CPU 70% 扩容而弃载也在 70% 附近时，HPA 不会触发；平时 CPU 55%，而队列时延弃载线等效于 60% CPU，一切流即大面积丢包。实践中应将扩容水线设在弃载线以下，并对非零弃载计数单独告警。
 
-第二是快失败涂抹时延分位数[[5]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。在 `calc/06.py` 构造的示意分布里：40% 成功请求真实耗时恶化至 120–942 ms（真实 `p50` = 220 ms），而 60% 请求在入口 1 ms 回了 503；若混进同一服务端直方图，整体 `p50` 直接变成 1 ms。成功响应时延与拒单时延一定要分表采集展示。
+第二是快失败涂抹时延分位数[[2]](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)。在 `calc/06.py` 构造的示意分布里：40% 成功请求真实耗时恶化至 120–942 ms（真实 `p50` = 220 ms），而 60% 请求在入口 1 ms 回了 503；若混进同一服务端直方图，整体 `p50` 直接变成 1 ms。成功响应时延与拒单时延一定要分表采集展示。
 
 ## 第 5 章 · 典型故障与公开事故：上层缺精细开关、缺自动节流与无界邮箱
 
 ### 5.1 【公开事故】GitHub 2026-02-09：核心数据库过载后，上层缺少定向弃载开关
 
-GitHub 在 2026 年 3 月发布的可用性总结披露了 2026-02-09 核心认证与用户管理数据库过载事故[[20]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。2 月初两款高调用客户端发版引入非预期改动，使读请求增长 10 倍以上并随用户升级缓慢铺开。2 月 7 日周六团队为加速向受限容量客户推新模型，将膨胀至数千字节的用户设置缓存 TTL 从 12 小时改短为 2 小时，因周末低负载未触发告警。2 月 9 日周一，常规峰值负载、大量用户在周初升级到新版客户端（读量增长 10 倍以上）与又一次新模型发布三者叠加，TTL 缩短带来的写量与客户端读量一起压垮了这套数据库集群，依赖认证与用户管理数据的服务均受影响[[20]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。复盘指出，数据库饱和后亟需在调用栈更上层拦截超额负载，但当时缺乏足够细粒度的开关去识别并封堵特定异常客户端流量。事后近期改进包括把承载模型策略等数据的用户缓存系统迁至独立分段的数据库集群、进一步隔离关键依赖，以及在突发期保护下游组件并优先保障关键流量[[20]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。
+GitHub 在 2026 年 3 月发布的可用性总结披露了 2026-02-09 核心认证与用户管理数据库过载事故[[21]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。2 月初两款高调用客户端发版引入非预期改动，使读请求增长 10 倍以上并随用户升级缓慢铺开。2 月 7 日周六团队为加速向受限容量客户推新模型，将膨胀至数千字节的用户设置缓存 TTL 从 12 小时改短为 2 小时，因周末低负载未触发告警。2 月 9 日周一，常规峰值负载、大量用户在周初升级到新版客户端（读量增长 10 倍以上）与又一次新模型发布三者叠加，TTL 缩短带来的写量与客户端读量一起压垮了这套数据库集群，依赖认证与用户管理数据的服务均受影响[[21]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。复盘指出，数据库饱和后亟需在调用栈更上层拦截超额负载，但当时缺乏足够细粒度的开关去识别并封堵特定异常客户端流量。事后近期改进包括把承载模型策略等数据的用户缓存系统迁至独立分段的数据库集群、进一步隔离关键依赖，以及在突发期保护下游组件并优先保障关键流量[[21]](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)。
 
 ### 5.2 【公开事故】GitHub 2026-08-26：数据库出现早期压力信号时没有自动节流
 
@@ -194,14 +194,14 @@ GitHub 在 2026 年 3 月发布的可用性总结披露了 2026-02-09 核心认�
 
 ### 5.3 【公开事故】Discord 2026-03-25：连接池监管进程无界邮箱堵死 `etcd` 续约
 
-Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语音故障，集中暴露了无界 FIFO 邮箱、高开销扫描与控制面心跳未隔离的连锁反应[[21]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)：
+Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语音故障，集中暴露了无界 FIFO 邮箱、高开销扫描与控制面心跳未隔离的连锁反应[[23]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)：
 
 ![Discord 2026：连接池无界邮箱堵死 etcd 续约，限流后才恢复](assets/06-load-shedding/fig-09.svg)
 
-- **12:13 PDT 断连冲击**：会话服务在 Kubernetes 做垂直扩缩容时终止了首可用区 50% 的 Pod，因安全检查卡住优雅交接，全网 17% 会话非优雅断开。网关的会话启动限流按单台宿主机配置，迁到 Kubernetes 后 Pod 数多于原来的虚拟机，限额尚未重调，放进了过多并发会话启动，us-east1-b 的网关节点内存打满后重启。与此同时，大批会话重连并重新加入语音通话，使 15 台语音同步器（`voice syncers`）向超 25,000 台媒体服务器（SFU）发起海量外呼连接[[21]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
-- **12:13 PDT 起无界邮箱拖死 `etcd` 心跳**：底层连接池 `Holster` 与 `gun` 的两个单线程 `GenServer` 监管进程采用线性扫描邮箱的「选择性接收」，积压 100,000 条时单次派生慢约 1 ms，涨到 1,000,000 条配 100/s 新请求便无法追平。连往 `etcd` 上报健康租约的 HTTP 请求共用了同一监管进程，阻塞超 60 s TTL 后同步器成批退环，15 台实例全部掉出哈希环。只有 2-8 这 1 台自行追平邮箱、重新在 `etcd` 注册，按哈希环配置它最多只能承接 3/15 的全网同步器流量[[21]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
-- **12:43–13:09 PDT 纯重启连败**：12:43 重启 2-13 上的语音同步器应用、12:47 单独重启 2-1 上的 `Holster.Pool` 监管进程，以及 13:05 全集群重启，均在 13:09 前被故障转移流量与冷启动惊群重新打满（上游 `guilds` 限流器只限父协调进程而未限子频道同步器）[[21]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
-- **13:43–15:30 PDT 上游限流配扩容恢复**：13:43 先在上游收紧创建限流并重启，邮箱仍在增长，但堵住的换成了 `gun` 监管进程，实例得以继续借用已建好的 `Holster.Pool` 池化连接并保持在 `etcd` 注册，先恢复了部分同步器。14:03 起逐台定向重启开始奏效，14:15 新增 15 台机器将集群扩至 30 台使单机负载减半；14:26 末台积压实例重启恢复，15:30 影响结束。事后改为 `PartitionSupervisor` 分片并补齐上游强制弃载与邮箱监控[[21]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
+- **12:13 PDT 断连冲击**：会话服务在 Kubernetes 做垂直扩缩容时终止了首可用区 50% 的 Pod，因安全检查卡住优雅交接，全网 17% 会话非优雅断开。网关的会话启动限流按单台宿主机配置，迁到 Kubernetes 后 Pod 数多于原来的虚拟机，限额尚未重调，放进了过多并发会话启动，us-east1-b 的网关节点内存打满后重启。与此同时，大批会话重连并重新加入语音通话，使 15 台语音同步器（`voice syncers`）向超 25,000 台媒体服务器（SFU）发起海量外呼连接[[23]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
+- **12:13 PDT 起无界邮箱拖死 `etcd` 心跳**：底层连接池 `Holster` 与 `gun` 的两个单线程 `GenServer` 监管进程采用线性扫描邮箱的「选择性接收」，积压 100,000 条时单次派生慢约 1 ms，涨到 1,000,000 条配 100/s 新请求便无法追平。连往 `etcd` 上报健康租约的 HTTP 请求共用了同一监管进程，阻塞超 60 s TTL 后同步器成批退环，15 台实例全部掉出哈希环。只有 2-8 这 1 台自行追平邮箱、重新在 `etcd` 注册，按哈希环配置它最多只能承接 3/15 的全网同步器流量[[23]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
+- **12:43–13:09 PDT 纯重启连败**：12:43 重启 2-13 上的语音同步器应用、12:47 单独重启 2-1 上的 `Holster.Pool` 监管进程，以及 13:05 全集群重启，均在 13:09 前被故障转移流量与冷启动惊群重新打满（上游 `guilds` 限流器只限父协调进程而未限子频道同步器）[[23]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
+- **13:43–15:30 PDT 上游限流配扩容恢复**：13:43 先在上游收紧创建限流并重启，邮箱仍在增长，但堵住的换成了 `gun` 监管进程，实例得以继续借用已建好的 `Holster.Pool` 池化连接并保持在 `etcd` 注册，先恢复了部分同步器。14:03 起逐台定向重启开始奏效，14:15 新增 15 台机器将集群扩至 30 台使单机负载减半；14:26 末台积压实例重启恢复，15:30 影响结束。事后改为 `PartitionSupervisor` 分片并补齐上游强制弃载与邮箱监控[[23]](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)。
 
 ### 5.4 【示意】鉴权与反序列化后才做应用层弃载，6 倍洪峰把 CPU 烧光在拒单路径上
 
@@ -239,49 +239,49 @@ Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语
 
 [1] Ben Maurer. Fail at Scale: Reliability in the face of rapid change. ACM Queue, Vol. 13, No. 8 (2015) [https://queue.acm.org/detail.cfm?id=2839461](https://queue.acm.org/detail.cfm?id=2839461)
 
-[2] Kathleen Nichols, Van Jacobson. Controlling Queue Delay. ACM Queue, Vol. 10, No. 5 (2012) [https://queue.acm.org/detail.cfm?id=2209336](https://queue.acm.org/detail.cfm?id=2209336)
+[2] David Yanacek. Using load shedding to avoid overload. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)
 
-[3] Kathleen Nichols, Van Jacobson, Andrew McGregor, Jana Iyengar. RFC 8289: Controlled Delay Active Queue Management. IETF (2018) [https://www.rfc-editor.org/rfc/rfc8289](https://www.rfc-editor.org/rfc/rfc8289)
+[3] Kathleen Nichols, Van Jacobson. Controlling Queue Delay. ACM Queue, Vol. 10, No. 5 (2012) [https://queue.acm.org/detail.cfm?id=2209336](https://queue.acm.org/detail.cfm?id=2209336)
 
-[4] Meta Platforms. folly/executors/Codel.cpp and Codel.h (main branch, 2026) [https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)
+[4] Kathleen Nichols, Van Jacobson, Andrew McGregor, Jana Iyengar. RFC 8289: Controlled Delay Active Queue Management. IETF (2018) [https://www.rfc-editor.org/rfc/rfc8289](https://www.rfc-editor.org/rfc/rfc8289)
 
-[5] David Yanacek. Using load shedding to avoid overload. Amazon Builders' Library (2019) [https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/](https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/)
+[5] Meta Platforms. folly/executors/Codel.cpp and Codel.h (main branch, 2026) [https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp](https://github.com/facebook/folly/blob/main/folly/executors/Codel.cpp)
 
 [6] Alejandro Forero Cuervo. Site Reliability Engineering, Chapter 21: Handling Overload. Google (2016) [https://sre.google/sre-book/handling-overload/](https://sre.google/sre-book/handling-overload/)
 
-[7] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures. Google (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
+[7] Dhyanam Vaidya, Prathamesh Deshpande, Mike Ma. How Uber Conquered Database Overload: The Journey from Static Rate-Limiting to Intelligent Load Management. Uber Engineering Blog (2026) [https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)
 
-[8] Envoy Project. Overload manager (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)
+[8] Jakob Holdgaard Thomsen, Vladimir Gavrilenko, Jesper Lindstrom Nielsen. Cinnamon: Using Century Old Tech to Build a Mean Load Shedder. Uber Engineering Blog (2023) [https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)
 
-[9] Envoy Project. Priority Load Shed filter (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter)
+[9] Hao Zhou, Ming Chen, Qian Lin, Yong Wang, Xiaobin She, Sifan Liu, Rui Gu, Beng Chin Ooi, Junfeng Yang. Overload Control for Scaling WeChat Microservices. ACM SoCC (2018) [https://arxiv.org/abs/1806.04075](https://arxiv.org/abs/1806.04075)
 
-[10] Envoy Project. Admission Control filter (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)
+[10] Envoy Project. Overload manager (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager](https://www.envoyproxy.io/docs/envoy/latest/configuration/operations/overload_manager/overload_manager)
 
-[11] Paul Tarjan. Scaling your API with rate limiters. Stripe Engineering Blog (2017) [https://stripe.com/blog/rate-limiters](https://stripe.com/blog/rate-limiters)
+[11] Inho Cho, Ahmed Saeed, Joshua Fried, Seo Jin Park, Mohammad Alizadeh, Adam Belay. Overload Control for µs-scale RPCs with Breakwater. USENIX OSDI (2020) [https://www.usenix.org/conference/osdi20/presentation/cho](https://www.usenix.org/conference/osdi20/presentation/cho)
 
 [12] Paul Tarjan. Scaling your API with rate limiters (GitHub Gist, 0-rate-limiters.md) (2017) [https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d](https://gist.github.com/ptarjan/e38f45f2dfe601419ca3af937fff574d)
 
-[13] Manuel Correa, Arthur Gonigberg, Daniel West. Keeping Netflix Reliable Using Prioritized Load Shedding. Netflix TechBlog (2020) [https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)
+[13] Mike Ulrich. Site Reliability Engineering, Chapter 22: Addressing Cascading Failures. Google (2016) [https://sre.google/sre-book/addressing-cascading-failures/](https://sre.google/sre-book/addressing-cascading-failures/)
 
-[14] Jakob Holdgaard Thomsen, Vladimir Gavrilenko, Jesper Lindstrom Nielsen. Cinnamon: Using Century Old Tech to Build a Mean Load Shedder. Uber Engineering Blog (2023) [https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/](https://www.uber.com/us/en/blog/cinnamon-using-century-old-tech-to-build-a-mean-load-shedder/)
+[14] Manuel Correa, Arthur Gonigberg, Daniel West. Keeping Netflix Reliable Using Prioritized Load Shedding. Netflix TechBlog (2020) [https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94](https://netflixtechblog.com/keeping-netflix-reliable-using-prioritized-load-shedding-6cc827b02f94)
 
-[15] Dhyanam Vaidya, Prathamesh Deshpande, Mike Ma. How Uber Conquered Database Overload: The Journey from Static Rate-Limiting to Intelligent Load Management. Uber Engineering Blog (2026) [https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/](https://www.uber.com/us/en/blog/from-static-rate-limiting-to-intelligent-load-management/)
+[15] Jakob Holdgaard Thomsen, Vladimir Gavrilenko, Jesper Lindstrom Nielsen, Timothy Smyth. PID Controller for Cinnamon. Uber Engineering Blog (2023) [https://www.uber.com/blog/pid-controller-for-cinnamon/](https://www.uber.com/blog/pid-controller-for-cinnamon/)
 
-[16] Hao Zhou, Ming Chen, Qian Lin, Yong Wang, Xiaobin She, Sifan Liu, Rui Gu, Beng Chin Ooi, Junfeng Yang. Overload Control for Scaling WeChat Microservices. ACM SoCC (2018) [https://arxiv.org/abs/1806.04075](https://arxiv.org/abs/1806.04075)
+[16] Envoy Project. Priority Load Shed filter (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/priority_load_shed_filter)
 
-[17] Inho Cho, Ahmed Saeed, Joshua Fried, Seo Jin Park, Mohammad Alizadeh, Adam Belay. Overload Control for µs-scale RPCs with Breakwater. USENIX OSDI (2020) [https://www.usenix.org/conference/osdi20/presentation/cho](https://www.usenix.org/conference/osdi20/presentation/cho)
+[17] Paul Tarjan. Scaling your API with rate limiters. Stripe Engineering Blog (2017) [https://stripe.com/blog/rate-limiters](https://stripe.com/blog/rate-limiters)
 
 [18] Mark Nottingham, Roy T. Fielding. RFC 6585: Additional HTTP Status Codes. IETF (2012) [https://www.rfc-editor.org/rfc/rfc6585](https://www.rfc-editor.org/rfc/rfc6585)
 
-[19] Roy T. Fielding, Mark Nottingham, Julian Reschke. RFC 9110: HTTP Semantics. IETF (2022) [https://www.rfc-editor.org/rfc/rfc9110](https://www.rfc-editor.org/rfc/rfc9110)
+[19] Envoy Project. Admission Control filter (latest documentation, 2026) [https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter](https://www.envoyproxy.io/docs/envoy/latest/configuration/http/http_filters/admission_control_filter)
 
-[20] Vlad Fedorov. Addressing GitHub's recent availability issues. The GitHub Blog (2026) [https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)
+[20] Roy T. Fielding, Mark Nottingham, Julian Reschke. RFC 9110: HTTP Semantics. IETF (2022) [https://www.rfc-editor.org/rfc/rfc9110](https://www.rfc-editor.org/rfc/rfc9110)
 
-[21] Bo Ingram, Stephen Birarda. You've Got (Too Much) Mail: Behind the Scenes of the 3/25/26 Voice Outage. Discord Engineering Blog (2026) [https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)
+[21] Vlad Fedorov. Addressing GitHub's recent availability issues. The GitHub Blog (2026) [https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/](https://github.blog/news-insights/company-news/addressing-githubs-recent-availability-issues-2/)
 
 [22] Jakub Oleksy. GitHub availability report: August 2026. The GitHub Blog (2026) [https://github.blog/news-insights/company-news/github-availability-report-august-2026/](https://github.blog/news-insights/company-news/github-availability-report-august-2026/)
 
-[23] Jakob Holdgaard Thomsen, Vladimir Gavrilenko, Jesper Lindstrom Nielsen, Timothy Smyth. PID Controller for Cinnamon. Uber Engineering Blog (2023) [https://www.uber.com/blog/pid-controller-for-cinnamon/](https://www.uber.com/blog/pid-controller-for-cinnamon/)
+[23] Bo Ingram, Stephen Birarda. You've Got (Too Much) Mail: Behind the Scenes of the 3/25/26 Voice Outage. Discord Engineering Blog (2026) [https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage](https://discord.com/blog/behind-the-scenes-of-the-3-25-26-voice-outage)
 
 ---
 

@@ -123,7 +123,7 @@ Argo Rollouts 把不确定的结果单独列出来，代价是发布可能长时
 
 判据有两类写法。绝对阈值只看金丝雀自身，例如 Flagger 文档示例里内置成功率检查的下限 99%[[24]](https://docs.flagger.app/usage/metrics)；对照比较把金丝雀和同时运行的基线放在一起，检验两者是否存在统计差异。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异当成版本差异，因此建议金丝雀和同时运行的对照组比较；同时也提醒，对照组可能被金丝雀的坏行为连带影响，所以还要用 SLO 这类绝对量备用保障[[4]](https://sre.google/workbook/canarying-releases/)。
 
-Spinnaker 的 Kayenta 是对照比较的代表。它的建议是，始终把金丝雀和同时部署、规模相同的基线比较，而不是和当前的生产部署比较[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在容差带之外才判 High 或 Low，再按通过的指标占比算分。分数低于 marginal 阈值立即失败，最终分数达到 pass 阈值才算通过[[25]](https://spinnaker.io/docs/guides/user/canary/judge/)，建议起点是 75 和 95[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。它对样本也有明确要求：每个指标至少 50 个时间序列数据点，建议的起步配置是金丝雀运行 3 小时、每 1 小时判一次[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)，按 1 分钟分辨率，每次判定有 60 个点。Argo Rollouts 的 Experiment 资源也是为同一个目的设计的：同时启动基线和金丝雀，用同样的条件比较两者的指标[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。
+Spinnaker 的 Kayenta 是对照比较的代表。它的建议是，始终把金丝雀和同时部署、规模相同的基线比较，而不是和当前的生产部署比较[[25]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在容差带之外才判 High 或 Low，再按通过的指标占比算分。分数低于 marginal 阈值立即失败，最终分数达到 pass 阈值才算通过[[26]](https://spinnaker.io/docs/guides/user/canary/judge/)，建议起点是 75 和 95[[25]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。它对样本也有明确要求：每个指标至少 50 个时间序列数据点，建议的起步配置是金丝雀运行 3 小时、每 1 小时判一次[[25]](https://spinnaker.io/docs/guides/user/canary/best-practices/)，按 1 分钟分辨率，每次判定有 60 个点。Argo Rollouts 的 Experiment 资源也是为同一个目的设计的：同时启动基线和金丝雀，用同样的条件比较两者的指标[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。
 
 绝对阈值最常见的问题是口径。Workbook 的例子：让 20% 的请求出错，若金丝雀占 5% 的流量，整体错误率只有 1%，看整个系统的监控只能看到 1%，所以要能按金丝雀和对照组拆开看[[4]](https://sre.google/workbook/canarying-releases/)。Argo Rollouts 文档的分析示例查询的是 `destination_service` 上的全部请求，成功率阈值 95%[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)，这个口径同时包含新旧两个版本。设稳定版本错误率 0.1%，权重为 `w` 时，让这项检查失败所需的金丝雀错误率是：
 
@@ -195,7 +195,7 @@ Pod 占比也不等于请求占比。kube-proxy 在连接层面选后端，对 H
 
 判定要回答的是新版本是否比旧版本差，所以样本需要可比。几条做法都来自上面的文档：
 
-- **同时启动一组基线**：Kayenta 建议基线与金丝雀同时部署、规模相同、承接同类型同数量的流量[[26]](https://spinnaker.io/docs/guides/user/canary/best-practices/)；Argo Rollouts 的 Experiment 可以同时拉起基线和金丝雀两组 ReplicaSet[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。新启动的基线和新启动的金丝雀一样经历冷启动，能把新进程和新版本两种效应分开。
+- **同时启动一组基线**：Kayenta 建议基线与金丝雀同时部署、规模相同、承接同类型同数量的流量[[25]](https://spinnaker.io/docs/guides/user/canary/best-practices/)；Argo Rollouts 的 Experiment 可以同时拉起基线和金丝雀两组 ReplicaSet[[2]](https://argo-rollouts.readthedocs.io/en/stable/features/analysis/)。新启动的基线和新启动的金丝雀一样经历冷启动，能把新进程和新版本两种效应分开。
 - **按会话固定版本**：Flagger 文档建议，前端这类需要会话亲和的应用用 HTTP 头或 Cookie 匹配条件，让一组用户在整轮分析里停在同一个版本[[1]](https://docs.flagger.app/usage/deployment-strategies)，避免两个版本的指标互相污染。
 - **注意请求间的耦合**：Workbook 指出，金丝雀的响应可能改变后续请求的内容，金丝雀的坏行为也会拖累对照组[[4]](https://sre.google/workbook/canarying-releases/)。Argo Rollouts 的最佳实践也提醒，使用共享资源的应用和从队列取数据的 worker 类应用，不改代码很难直接用渐进发布[[23]](https://argo-rollouts.readthedocs.io/en/stable/best-practices/)。
 
@@ -383,9 +383,9 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 
 [24] Flux Project. Flagger: Metrics Analysis (docs, 2026) [https://docs.flagger.app/usage/metrics](https://docs.flagger.app/usage/metrics)
 
-[25] Spinnaker Project. How canary judgment works (docs, 2026) [https://spinnaker.io/docs/guides/user/canary/judge/](https://spinnaker.io/docs/guides/user/canary/judge/)
+[25] Spinnaker Project. Best practices for configuring canary (docs, 2026) [https://spinnaker.io/docs/guides/user/canary/best-practices/](https://spinnaker.io/docs/guides/user/canary/best-practices/)
 
-[26] Spinnaker Project. Best practices for configuring canary (docs, 2026) [https://spinnaker.io/docs/guides/user/canary/best-practices/](https://spinnaker.io/docs/guides/user/canary/best-practices/)
+[26] Spinnaker Project. How canary judgment works (docs, 2026) [https://spinnaker.io/docs/guides/user/canary/judge/](https://spinnaker.io/docs/guides/user/canary/judge/)
 
 [27] Google Cloud. Service Health incident report: Multiple GCP products are experiencing Service issues, 2025-06-12 (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
 

@@ -39,7 +39,7 @@
 | 传感器 | 数据面健康：崩溃数、5xx、拒收计数、合成测试 | 检测时延 $`T_{\text{det}}`$ |
 | 扰动 | 新配置本身，人工提交或生成器产出 | 触发比例 $`q`$ |
 
-执行器一侧，两个公开描述过的分发系统都以秒计。Facebook 的 Configerator 以 git 仓库为准，Git Tailer 把变更写进 Zeus（ZooKeeper 的分支），再经过 leader、observer、proxy 三级扇出树推到每台服务器。其中提交约 5 s、Git Tailer 取变更约 5 s、Zeus 推到分布在多个大洲的几十万台服务器约 4.5 s，生产中测得的基线端到端时延约 14.5 s[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 的 Quicksilver 是自研的键值存储，2019 年时复制到 180 多个城市，平均每秒分发约 350 次变更，一次变更到达全球每台机器的 p99 是 2.29 s，客户在控制台改设置、WAF 规则更新、Workers 代码分发都走它[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。到 2025 年，Cloudflare 的描述是新建一条 DNS 记录或安全规则，几秒内到达网络上 90% 的服务器[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
+执行器一侧，两个公开描述过的分发系统都以秒计。Facebook 的 Configerator 以 git 仓库为准，Git Tailer 把变更写进 Zeus（ZooKeeper 的分支），再经过 leader、observer、proxy 三级扇出树推到每台服务器。其中提交约 5 s、Git Tailer 取变更约 5 s、Zeus 推到分布在多个大洲的几十万台服务器约 4.5 s，生产中测得的基线端到端时延约 14.5 s[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 的 Quicksilver 是自研的键值存储，2019 年时复制到 180 多个城市，平均每秒分发约 350 次变更，一次变更到达全球每台机器的 p99 是 2.29 s，客户在控制台改设置、WAF 规则更新、Workers 代码分发都走它[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。到 2025 年，Cloudflare 的描述是新建一条 DNS 记录或安全规则，几秒内到达网络上 90% 的服务器[[8]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
 
 传感器一侧要慢得多。崩溃要先被计数、聚合、越过阈值，告警才响；值班人员还要判断是哪一次变更。Configerator 的自动金丝雀测一次新配置约需 10 分钟，论文的解释是需要这么长时间才能可靠判断应用在新配置下是否健康[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
@@ -47,13 +47,13 @@
 
 把检测时延 $`T_{\text{det}}`$ 定义为从第一批实例拿到新配置，到第一个可行动的信号出现之间的时间。告警响起时已经拿到新配置的实例比例，叫告警时暴露比例，记为 $`E`$。若整个推送在一次 $`T_{\text{prop}}`$ 内完成，且 $`T_{\text{prop}} \ll T_{\text{det}}`$，就有 $`E = 100\%`$：控制器在看到任何信号之前已经把动作做完了，回路在这次推送里是开环的。
 
-Cloudflare 2019-07-02 的数字是这种情况。13:42 规则自动部署，3 分钟后（13:45）发出第一个寻呼，来自一个从外部检查 WAF 功能的合成测试[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。检测 180 s、传播 p99 2.29 s，检测比传播慢 78.6 倍。2025-12-05 的时间线也一样：08:47 变更部署并开始传播，08:48 完全传播，08:50 自动告警宣布事故[[8]](https://blog.cloudflare.com/5-december-2025-outage/)。时间线按分钟记录，这里把完全传播记作约 1 分钟（60 s）。
+Cloudflare 2019-07-02 的数字是这种情况。13:42 规则自动部署，3 分钟后（13:45）发出第一个寻呼，来自一个从外部检查 WAF 功能的合成测试[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。检测 180 s、传播 p99 2.29 s，检测比传播慢 78.6 倍。2025-12-05 的时间线也一样：08:47 变更部署并开始传播，08:48 完全传播，08:50 自动告警宣布事故[[9]](https://blog.cloudflare.com/5-december-2025-outage/)。时间线按分钟记录，这里把完全传播记作约 1 分钟（60 s）。
 
 Configerator 的设计把慢的那一步放在快的那一步前面：金丝雀约 600 s，通过以后才提交、分发，提交到服务器 14.5 s，两者相差 41.4 倍。论文直接写道，正因为自动金丝雀本来就要约 10 分钟，传播时延对 Configerator 不那么要紧[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
 ![配置传播以秒计，发现问题以分钟计](assets/13-config-push-poison-pill/fig-02.svg)
 
-由此得到本篇的第一个设计约束：分阶段推送里每一步的等待时间要长于这一步的检测时延，否则控制器的每一次推进都是在看到信号之前做出的。Google SRE Workbook 对安全的配置变更列了三个性质：能逐步部署、避免全有或全无；出问题能回滚；变更导致运维失去控制时能自动回滚，至少能停止推进[[12]](https://sre.google/workbook/configuration-design/)。三个性质都以完整链路为前提。
+由此得到本篇的第一个设计约束：分阶段推送里每一步的等待时间要长于这一步的检测时延，否则控制器的每一次推进都是在看到信号之前做出的。Google SRE Workbook 对安全的配置变更列了三个性质：能逐步部署、避免全有或全无；出问题能回滚；变更导致运维失去控制时能自动回滚，至少能停止推进[[10]](https://sre.google/workbook/configuration-design/)。三个性质都以完整链路为前提。
 
 ### 1.3 为什么配置走了快车道
 
@@ -61,13 +61,13 @@ Configerator 的设计把慢的那一步放在快的那一步前面：金丝雀�
 
 第一是对抗速度。Cloudflare 2019 年的复盘写到，WAF 托管规则团队 60 天处理了 476 个变更请求，平均约 3 小时一个。规则变更的标准操作流程明确允许全局推送；相比之下，软件发布要先经过员工流量的 DOG 站点、免费用户流量的 PIG 站点、三个金丝雀站点，再到全球，整个过程可能耗时几小时到几天，而 WAF 为快速响应威胁按设计跳过了这套流程[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。Bot 管理的特征文件每隔几分钟刷新一次并发布到全网，Cloudflare 认为频繁快速发布它很关键，攻击者的手法变得很快[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。
 
-第二是习惯。配置被看成软件的参数值，改值可以立即生效，Cloudflare 把同样的能力交给了客户：客户改一个设置，几秒内全球生效[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
+第二是习惯。配置被看成软件的参数值，改值可以立即生效，Cloudflare 把同样的能力交给了客户：客户改一个设置，几秒内全球生效[[8]](https://blog.cloudflare.com/fail-small-resilience-plan/)。
 
 第三是数据由机器产生。Google Cloud 的配额策略元数据由于配额管理的全局性，几秒内复制到全球[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)；Cloudflare 的特征文件由一条每 5 分钟运行一次的数据库查询生成[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。这类配置没有提交、评审这一步，推送控制器之前只有生成器。
 
 第四是量大。Facebook 2015 年时每天有数千次在线配置变更，2014 年做过在线配置变更的工程师比改过前端产品代码的工程师还多[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
-快车道的风险在 2025 年两起事故后被 Cloudflare 自己总结为：两次事故的共同点是能在几秒内把配置推到全网，这种近乎即时的部署在很多场景有用，但很少是必需的[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)。AWS 的做法是给配置和功能开关单独建流水线，并让它与应用代码流水线使用同样的安全部署技术，理由是一次错误的功能开关变更对生产的影响可以和一次错误的代码变更一样大[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。保留快车道的办法是把它变成显式的例外：Cloudflare 2019 年整改时改为规则也分阶段发布，同时保留针对正在发生的攻击做紧急全局部署的能力[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)；AWS 也写到安全修复或大规模事件的缓解可能需要比流水线常规烘焙更快地交付[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。
+快车道的风险在 2025 年两起事故后被 Cloudflare 自己总结为：两次事故的共同点是能在几秒内把配置推到全网，这种近乎即时的部署在很多场景有用，但很少是必需的[[8]](https://blog.cloudflare.com/fail-small-resilience-plan/)。AWS 的做法是给配置和功能开关单独建流水线，并让它与应用代码流水线使用同样的安全部署技术，理由是一次错误的功能开关变更对生产的影响可以和一次错误的代码变更一样大[[12]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。保留快车道的办法是把它变成显式的例外：Cloudflare 2019 年整改时改为规则也分阶段发布，同时保留针对正在发生的攻击做紧急全局部署的能力[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)；AWS 也写到安全修复或大规模事件的缓解可能需要比流水线常规烘焙更快地交付[[12]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。
 
 ## 第 2 章 · 分阶段推送的算术：烘焙时间要长于检测时延
 
@@ -75,9 +75,9 @@ Configerator 的设计把慢的那一步放在快的那一步前面：金丝雀�
 
 ### 2.1 线性与指数：两种增长方式
 
-AWS AppConfig 的部署策略是一份公开的、参数化的阶段计划，适合用来做算例。它支持两种增长方式：线性按固定步长推进，文档示例是 10 小时、每步 20% 的部署，第 0 小时 0%，第 2 小时 20%，依此类推到第 10 小时 100%；指数按 $`G \cdot 2^N`$ 推进，步长 2% 时依次是 2%、4%、8%，直到全部目标。烘焙时间指推到 100% 以后继续监控 CloudWatch 告警的时间，期间告警触发就回滚[[14]](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)。
+AWS AppConfig 的部署策略是一份公开的、参数化的阶段计划，适合用来做算例。它支持两种增长方式：线性按固定步长推进，文档示例是 10 小时、每步 20% 的部署，第 0 小时 0%，第 2 小时 20%，依此类推到第 10 小时 100%；指数按 $`G \cdot 2^N`$ 推进，步长 2% 时依次是 2%、4%、8%，直到全部目标。烘焙时间指推到 100% 以后继续监控 CloudWatch 告警的时间，期间告警触发就回滚[[13]](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)。
 
-预置策略给了四组参数[[15]](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html)：
+预置策略给了四组参数[[14]](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html)：
 
 | 预置策略 | 推进方式 | 部署时长 | 烘焙时间 | 文档定位 |
 |---|---|---|---|---|
@@ -86,7 +86,7 @@ AWS AppConfig 的部署策略是一份公开的、参数化的阶段计划，适
 | `AppConfig.AllAtOnce` | 一次推到全部目标 | 立即 | 10 分钟 | 快速 |
 | `AppConfig.Linear50PercentEvery30Seconds` | 每 30 秒 50% | 1 分钟 | 1 分钟 | 仅测试或演示 |
 
-第一组从开始到确认完成共 60 分钟，第二组共 30 分钟。AWS 文中描述的典型代码流水线更慢：每个生产波次先部署一台主机（one-box），之后至少等 1 小时，第一个区域波次后至少等 12 小时，其余区域波次各等 2 到 4 小时；默认烘焙时间偏保守，一次变更推到全部区域约需 4 到 5 个工作日。烘焙还要求等到足够的数据点，例如对 Create API 至少 100 次请求，确保新代码被充分执行过[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。Facebook 的金丝雀按阶段写明目标服务器、健康指标和判定谓词，例如使用新配置的服务器的点击率不比仍用旧配置的服务器低超过 x%[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
+第一组从开始到确认完成共 60 分钟，第二组共 30 分钟。AWS 文中描述的典型代码流水线更慢：每个生产波次先部署一台主机（one-box），之后至少等 1 小时，第一个区域波次后至少等 12 小时，其余区域波次各等 2 到 4 小时；默认烘焙时间偏保守，一次变更推到全部区域约需 4 到 5 个工作日。烘焙还要求等到足够的数据点，例如对 Create API 至少 100 次请求，确保新代码被充分执行过[[12]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。Facebook 的金丝雀按阶段写明目标服务器、健康指标和判定谓词，例如使用新配置的服务器的点击率不比仍用旧配置的服务器低超过 x%[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
 ### 2.2 告警响起时推到了哪里
 
@@ -104,7 +104,7 @@ $$E = P(t_0 + T_{\text{det}})$$
 
 折线图的横轴从推送开始计时，线性计划第 6 分钟才有第一批，检测时延 15 分钟对应图上约第 21 分钟，进度 60%。每 2 分钟翻倍的计划看起来有 8 个阶段，推到全量只要 14 分钟；检测要 15 分钟时它已经推完，暴露比例 100%，和全局秒推一样。线性计划在检测 3 分钟时暴露 20%，15 分钟时暴露 60%，它在部署期间没有逐批闸门，只靠告警触发回滚。每 10 分钟翻倍的计划在 15 分钟时只推到 2%，代价是推到全量要 70 分钟。
 
-需要快车道时，阶段数可以少，烘焙不能短。示意的两阶段计划先推 1%、烘焙 20 分钟再推其余 99%，推到全量用 20 分钟，比每 2 分钟翻倍只慢 6 分钟，检测 3 分钟或 15 分钟时暴露比例都停在 1%。按 Google SRE Workbook 的简单模型，暴露比例直接乘到错误率上：5% 的金丝雀返回 20% 错误，整体错误率是 1%，错误预算的消耗与暴露在缺陷下的流量成正比[[16]](https://sre.google/workbook/canarying-releases/)。
+需要快车道时，阶段数可以少，烘焙不能短。示意的两阶段计划先推 1%、烘焙 20 分钟再推其余 99%，推到全量用 20 分钟，比每 2 分钟翻倍只慢 6 分钟，检测 3 分钟或 15 分钟时暴露比例都停在 1%。按 Google SRE Workbook 的简单模型，暴露比例直接乘到错误率上：5% 的金丝雀返回 20% 错误，整体错误率是 1%，错误预算的消耗与暴露在缺陷下的流量成正比[[15]](https://sre.google/workbook/canarying-releases/)。
 
 ### 2.3 金丝雀要多大：触发比例与覆盖概率
 
@@ -116,13 +116,13 @@ $$P_{\text{catch}} = 1 - (1 - q)^n$$
 
 $`q = 10\%`$ 时，1、5、20 个实例的把握分别是 10.0%、41.0%、87.8%。$`q = 1\%`$ 时，1、5、20、100、300 个实例分别是 1.0%、4.9%、18.2%、63.4%、95.1%，精确地说 299 个才到 95%、459 个才到 99%。$`q = 0.1\%`$ 时，5 个 0.5%，20 个 2.0%，100 个 9.5%，300 个 25.9%，1,000 个 63.2%，3,000 个 95.0%，到 95% 至少要 2,995 个。这里的独立性假设偏乐观：金丝雀常集中在一个站点或一个集群，同质的实例要么一起触发要么都不触发，有效的 $`n`$ 比实例数小。
 
-Facebook 的经验从两个方向印证这一点。自动金丝雀第一阶段只部署 20 台生产服务器，把这 20 台的错误日志与其余生产服务器对比，曾因此发现一次日志激增并中止推送。另一次，一个配置错误把移动端请求导向一条少见的代码路径去后端存储取数，金丝雀只在少量服务器上测试，规模太小、压不出负载问题，推到全站以后时延才明显上升，此后他们加了在几千台服务器的整个集群上测试的阶段[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。一个看触发的覆盖面，一个看负载的规模，两者都需要。Google SRE Workbook 在选择金丝雀规模和时长时也列了同样的维度：样本量要能代表整体部署，请求越同质，需要的流量越少，还要考虑一天中的时段[[16]](https://sre.google/workbook/canarying-releases/)。判定用的统计方法见 [CTL-15](./15-canary-sequential-testing.md)。
+Facebook 的经验从两个方向印证这一点。自动金丝雀第一阶段只部署 20 台生产服务器，把这 20 台的错误日志与其余生产服务器对比，曾因此发现一次日志激增并中止推送。另一次，一个配置错误把移动端请求导向一条少见的代码路径去后端存储取数，金丝雀只在少量服务器上测试，规模太小、压不出负载问题，推到全站以后时延才明显上升，此后他们加了在几千台服务器的整个集群上测试的阶段[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。一个看触发的覆盖面，一个看负载的规模，两者都需要。Google SRE Workbook 在选择金丝雀规模和时长时也列了同样的维度：样本量要能代表整体部署，请求越同质，需要的流量越少，还要考虑一天中的时段[[15]](https://sre.google/workbook/canarying-releases/)。判定用的统计方法见 [CTL-15](./15-canary-sequential-testing.md)。
 
 ### 2.4 阶段闸门的两个盲区
 
-第一个盲区是判定没有进回路。阶段推送的闸门要把每个阶段的结论交回给推送控制器，而且要按失败关闭处理：拿不到通过结论，就等同于不通过。Google Compute Engine 2016-04-11 的事故里，金丝雀步骤正确判定新配置不安全，管理软件的第二个缺陷却没有把这个结论传回推送流程，推送系统认为新配置有效，开始逐步推送[[10]](https://status.cloud.google.com/incident/compute/16007)，第 5.1 节会完整读这一起。人也可能把判定挡在回路外：Facebook 记录过一次，自动金丝雀因为部分实例崩溃拒绝了一个配置变更，工程师认为改动太小不可能出错，判断是金丝雀误报，强行推送，结果更多实例崩溃；配置本身没有错，它让应用走进一条新代码路径，触发了一个隐蔽的竞态缺陷[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
+第一个盲区是判定没有进回路。阶段推送的闸门要把每个阶段的结论交回给推送控制器，而且要按失败关闭处理：拿不到通过结论，就等同于不通过。Google Compute Engine 2016-04-11 的事故里，金丝雀步骤正确判定新配置不安全，管理软件的第二个缺陷却没有把这个结论传回推送流程，推送系统认为新配置有效，开始逐步推送[[16]](https://status.cloud.google.com/incident/compute/16007)，第 5.1 节会完整读这一起。人也可能把判定挡在回路外：Facebook 记录过一次，自动金丝雀因为部分实例崩溃拒绝了一个配置变更，工程师认为改动太小不可能出错，判断是金丝雀误报，强行推送，结果更多实例崩溃；配置本身没有错，它让应用走进一条新代码路径，触发了一个隐蔽的竞态缺陷[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。
 
-第二个盲区是信号被冗余掩盖。阶段推送假设坏配置会在早期阶段表现为可见的错误，但系统的容错设计会把局部故障藏起来。GCE 2016 的复盘总结了一条教训：分阶段推送这道保护，可能被一个专门掩盖局部故障的系统抵消，所以要直接监控容量或冗余的下降，哪怕系统此刻还在正常工作[[10]](https://status.cloud.google.com/incident/compute/16007)。AWS 的流水线在 one-box 阶段也处理了类似问题：一台主机只承担很小比例的流量，它引入的问题未必能触发服务整体的高严重度告警，所以 one-box 阶段额外按只覆盖这一台主机的指标回滚[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。阶段闸门读的信号，要按阶段内的实例单独计算。
+第二个盲区是信号被冗余掩盖。阶段推送假设坏配置会在早期阶段表现为可见的错误，但系统的容错设计会把局部故障藏起来。GCE 2016 的复盘总结了一条教训：分阶段推送这道保护，可能被一个专门掩盖局部故障的系统抵消，所以要直接监控容量或冗余的下降，哪怕系统此刻还在正常工作[[16]](https://status.cloud.google.com/incident/compute/16007)。AWS 的流水线在 one-box 阶段也处理了类似问题：一台主机只承担很小比例的流量，它引入的问题未必能触发服务整体的高严重度告警，所以 one-box 阶段额外按只覆盖这一台主机的指标回滚[[12]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)。阶段闸门读的信号，要按阶段内的实例单独计算。
 
 自动化在执行动作之前怎样限制比例和速率，[CTL-12](./12-reconcile-automation-blast-radius.md) 第 4 章已经展开；它的第 5.1 节写了 Cloudflare 2026-02-20 的 BYOIP 清理子任务，本篇不重讲。
 
@@ -146,11 +146,11 @@ Tang 等人人工分析了 Facebook 三个月的高影响事故，16% 与配置�
 
 ### 3.2 格式与语义校验：在提交和发布时拦住第一类
 
-Google SRE Workbook 的建议很具体：只做语法校验（例如 JSON 能否解析）找不出多少问题；通用 schema 校验之后，再检查应用领域的性质，例如必填字段是否存在、引用的文件是否存在、取值是否在允许范围内；不要忽略不认识的字段名，它可能是配置语言层面的拼写错误；同一套校验最好也放进提交前的钩子[[17]](https://sre.google/workbook/configuration-specifics/)。另一章补充了语义校验的含义：配置语法正确，它是否可能做有用的事，比如引用了不存在的目录，或者因为单位理解错要了一千倍的内存[[12]](https://sre.google/workbook/configuration-design/)。
+Google SRE Workbook 的建议很具体：只做语法校验（例如 JSON 能否解析）找不出多少问题；通用 schema 校验之后，再检查应用领域的性质，例如必填字段是否存在、引用的文件是否存在、取值是否在允许范围内；不要忽略不认识的字段名，它可能是配置语言层面的拼写错误；同一套校验最好也放进提交前的钩子[[17]](https://sre.google/workbook/configuration-specifics/)。另一章补充了语义校验的含义：配置语法正确，它是否可能做有用的事，比如引用了不存在的目录，或者因为单位理解错要了一千倍的内存[[10]](https://sre.google/workbook/configuration-design/)。
 
 Configerator 把校验器做成配置类型的一部分：配置由 Python 程序生成为 JSON，每种配置类型可以带一个校验器，编译器自动对该类型的每份配置运行它；拥有被配置系统的团队编写校验器，用来保证其他团队提供的配置不会意外弄坏他们的系统[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。AWS AppConfig 允许每个配置档案挂最多两个校验器，类型是 JSON Schema 或 Lambda 函数，文档对校验器的定义是确保配置在语法和语义上都正确[[18]](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-configuration-and-profile-validators.html)。
 
-还有一类语义检查针对变化量。GCE 2016 事故后的整改项里有两条：比较网络配置变更前后的 IP 段通告，确保两者大小和覆盖范围相同；对网络配置做语义检查，确保其中包含特定的云 IP 段[[10]](https://status.cloud.google.com/incident/compute/16007)。Cloudflare 2025-11-18 的特征文件平时约 60 个特征，上限 200，出问题的文件超过 200 个[[6]](https://blog.cloudflare.com/18-november-2025-outage/)，至少是平时的 3.33 倍。一条「特征数相对上一版变化超过 50% 就停止发布」的检查（阈值为建议值）在发布端就能拦住它。机器生成的配置尤其需要这一层，Cloudflare 的第一条整改项就是像对待用户输入一样处理自己生成的配置文件[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。
+还有一类语义检查针对变化量。GCE 2016 事故后的整改项里有两条：比较网络配置变更前后的 IP 段通告，确保两者大小和覆盖范围相同；对网络配置做语义检查，确保其中包含特定的云 IP 段[[16]](https://status.cloud.google.com/incident/compute/16007)。Cloudflare 2025-11-18 的特征文件平时约 60 个特征，上限 200，出问题的文件超过 200 个[[6]](https://blog.cloudflare.com/18-november-2025-outage/)，至少是平时的 3.33 倍。一条「特征数相对上一版变化超过 50% 就停止发布」的检查（阈值为建议值）在发布端就能拦住它。机器生成的配置尤其需要这一层，Cloudflare 的第一条整改项就是像对待用户输入一样处理自己生成的配置文件[[6]](https://blog.cloudflare.com/18-november-2025-outage/)。
 
 ### 3.3 校验器和数据面要用同一份约定
 
@@ -172,7 +172,7 @@ CrowdStrike 2024-07-19 的 RCA 给了一个校验器与数据面不一致的完�
 | 资源型 | 正则回溯、特征数超过预分配上限 | 处理样本流量时的 CPU、内存、时延 |
 | 语义型 | 从配置里删掉了全部 IP 段 | 外部探测的可达性、通告前后对比 |
 
-Facebook 的流程覆盖了前两种：工程师可以用一条命令把新配置临时部署到部分生产或测试服务器手工验证；涉及前端产品的配置变更自动在沙箱里跑持续集成测试；之后由金丝雀服务通过各服务器上的 Proxy 临时部署新配置，在服务真实流量的生产机器上测试[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 2019 年的整改项里有给所有规则加性能剖析，以及换用有运行时间保证的 RE2 或 Rust 正则引擎[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。语义型异常载荷加载正常、进程健康，只有从外部看才发现服务不见了，这正是 GCE 2016 整改项里「监控指定的 GCE 网络路径」那一条要补的信号[[10]](https://status.cloud.google.com/incident/compute/16007)。
+Facebook 的流程覆盖了前两种：工程师可以用一条命令把新配置临时部署到部分生产或测试服务器手工验证；涉及前端产品的配置变更自动在沙箱里跑持续集成测试；之后由金丝雀服务通过各服务器上的 Proxy 临时部署新配置，在服务真实流量的生产机器上测试[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。Cloudflare 2019 年的整改项里有给所有规则加性能剖析，以及换用有运行时间保证的 RE2 或 Rust 正则引擎[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。语义型异常载荷加载正常、进程健康，只有从外部看才发现服务不见了，这正是 GCE 2016 整改项里「监控指定的 GCE 网络路径」那一条要补的信号[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
 生成器类配置要在发布点做这一切。Google Cloud 2025 年的整改项写得很直接：审计所有消费全局复制数据的系统，不管业务上多需要数据全局即时一致，数据复制都要增量传播，留出足够时间校验和发现问题[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。
 
@@ -198,9 +198,9 @@ Cloudflare 在 2025 年两起事故后把这件事做成了全网规则，并给
 
 第二，LKG 要能跨重启保留。Configerator 的磁盘缓存是一个例子[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。反过来，坏配置一旦写进磁盘并在启动早期被读取，重启就不再是恢复手段：CrowdStrike 的通道文件写在主机磁盘上，内核驱动在系统启动的早期阶段加载[[21]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)（推断：重启后会再次读到同一份文件，RCA 没有展开主机恢复过程）。CrowdStrike 在 05:27 撤回了有缺陷的内容[[21]](https://www.crowdstrike.com/en-us/blog/falcon-content-update-preliminary-post-incident-report/)，RCA 开头给出的是一个时点状态：截至 7 月 29 日下午 5 点（太平洋时间），按周同比约 99% 的 Windows 传感器已重新在线[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)，这时距撤回已 10 天；RCA 没有写恢复到 99% 实际用了多久。
 
-第三，退路这条代码路径平时几乎不执行，最容易带着缺陷。GCE 2016 年的网络配置管理软件按设计在发现不一致时失败保护、回到当前配置，一个此前从未出现过的缺陷却让它从新配置中删掉了全部 GCE IP 段，并开始推送这份不完整的配置[[10]](https://status.cloud.google.com/incident/compute/16007)。[CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节从「停在原地」的角度讲过同一点。Facebook 2010 年那次事故是退路设计成主动修复的反例：自动系统发现缓存里的配置值无效就去持久存储取新值，持久存储里的值本身无效时，修复动作变成了压垮数据库的查询风暴，完整经过见 [CTL-03](./03-metastable-failures.md) 第 5.1 节。LKG 的逻辑最好只读本地，不在失败时向远端发请求。
+第三，退路这条代码路径平时几乎不执行，最容易带着缺陷。GCE 2016 年的网络配置管理软件按设计在发现不一致时失败保护、回到当前配置，一个此前从未出现过的缺陷却让它从新配置中删掉了全部 GCE IP 段，并开始推送这份不完整的配置[[16]](https://status.cloud.google.com/incident/compute/16007)。[CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节从「停在原地」的角度讲过同一点。Facebook 2010 年那次事故是退路设计成主动修复的反例：自动系统发现缓存里的配置值无效就去持久存储取新值，持久存储里的值本身无效时，修复动作变成了压垮数据库的查询风暴，完整经过见 [CTL-03](./03-metastable-failures.md) 第 5.1 节。LKG 的逻辑最好只读本地，不在失败时向远端发请求。
 
-第四，放行还是拒绝要逐个模块定。Google Cloud 2025 年的整改是把 Service Control 模块化，让各功能相互隔离并失败放行，某项检查失败时仍能服务 API 请求[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。Cloudflare 的计划写到，Bot 管理模块失败时不应默认丢弃流量，而应给出一个过得去的分类并放行，部分服务会让客户自己选择放行还是拒绝[[9]](https://blog.cloudflare.com/fail-small-resilience-plan/)[[8]](https://blog.cloudflare.com/5-december-2025-outage/)。认证、访问控制这类模块失败放行就是安全事故，这时拒绝是正确的默认值，但要在设计时写下来，并配好告警。
+第四，放行还是拒绝要逐个模块定。Google Cloud 2025 年的整改是把 Service Control 模块化，让各功能相互隔离并失败放行，某项检查失败时仍能服务 API 请求[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。Cloudflare 的计划写到，Bot 管理模块失败时不应默认丢弃流量，而应给出一个过得去的分类并放行，部分服务会让客户自己选择放行还是拒绝[[8]](https://blog.cloudflare.com/fail-small-resilience-plan/)[[9]](https://blog.cloudflare.com/5-december-2025-outage/)。认证、访问控制这类模块失败放行就是安全事故，这时拒绝是正确的默认值，但要在设计时写下来，并配好告警。
 
 ### 4.3 全局开关：最快的执行器，也是一次推送
 
@@ -214,7 +214,7 @@ Cloudflare 2019 年有一个现成的全局终止机制，可以在全球范围�
 
 Google Cloud 2025-06-12 的新功能代码随附了一个关闭该策略服务路径的红色按钮。事故开始后 10 分钟内定位根因并着手启用它，约 25 分钟时准备好推出，40 分钟内推出完成，各区域开始恢复[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。红色按钮缩短了故障，没有阻止故障；复盘指出这段代码既没有恰当的错误处理，也没有功能开关保护，并解释了功能开关的作用：功能开关会按区域、按项目逐步启用新功能，从内部项目开始，若有它，问题会在预发环境被发现[[11]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。全局开关负责止血，渐进启用负责预防，两者的分工可以在 [CTL-16](./16-feature-flags-kill-switch.md) 里看到更多。
 
-开关本身出错的例子是 Cloudflare 2025-12-05：为关掉一个内部 WAF 测试工具，团队照成熟的操作流程使用了规则集系统里的熔断开关，指令走的是不做逐步推送、几秒传遍全网的全局配置系统。开关第一次作用在动作为 `execute` 的规则上，后续处理结果的 Lua 代码访问空值报错，约占 Cloudflare 全部 HTTP 流量 28% 的请求返回 500，持续约 25 分钟[[8]](https://blog.cloudflare.com/5-december-2025-outage/)。完整经过见 [CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节。从推送控制器看，按下开关本身就是一次没有阶段闸门的全局推送，开关代码里从未执行过的分支和异常载荷一样，一次就打到全网。
+开关本身出错的例子是 Cloudflare 2025-12-05：为关掉一个内部 WAF 测试工具，团队照成熟的操作流程使用了规则集系统里的熔断开关，指令走的是不做逐步推送、几秒传遍全网的全局配置系统。开关第一次作用在动作为 `execute` 的规则上，后续处理结果的 Lua 代码访问空值报错，约占 Cloudflare 全部 HTTP 流量 28% 的请求返回 500，持续约 25 分钟[[9]](https://blog.cloudflare.com/5-december-2025-outage/)。完整经过见 [CTL-16](./16-feature-flags-kill-switch.md) 第 5.1 节。从推送控制器看，按下开关本身就是一次没有阶段闸门的全局推送，开关代码里从未执行过的分支和异常载荷一样，一次就打到全网。
 
 三起合起来，全局开关有四个要求：作用范围窄，只停一个模块或一条规则；访问路径独立于它要保护的系统，认证、控制台、构建系统都不能在故障路径上；对每一种被关闭对象的类型都实际执行过，包括平时很少出现的类型；定期演练，记录从决定到生效的时间。
 
@@ -230,22 +230,22 @@ Google Cloud 2025-06-12 的新功能代码随附了一个关闭该策略服务�
 
 ### 5.1 【公开事故】Google Compute Engine 2016-04-11：金丝雀判对了，结论没有回到推送器
 
-Google 用多个地点通告同一个 IP 段，用户走最近的路径；某个地点不可达时，流量自动去下一个最近的地点。太平洋时间 14:50，工程师从网络配置里移除了一个闲置的 GCE IP 段，并让自动化系统把新配置推到全网，这类变更本身无害，此前做过，没有出过事。这一次，网络配置管理软件检测到新配置不一致：IP 段已从一个配置文件中移除，这个变更还没传到网络配置管理同时使用的第二个文件。软件按设计应失败保护，回到当前配置，一个从未出现过的缺陷却让它从新配置里删掉了全部 GCE IP 段，并开始推送[[10]](https://status.cloud.google.com/incident/compute/16007)。
+Google 用多个地点通告同一个 IP 段，用户走最近的路径；某个地点不可达时，流量自动去下一个最近的地点。太平洋时间 14:50，工程师从网络配置里移除了一个闲置的 GCE IP 段，并让自动化系统把新配置推到全网，这类变更本身无害，此前做过，没有出过事。这一次，网络配置管理软件检测到新配置不一致：IP 段已从一个配置文件中移除，这个变更还没传到网络配置管理同时使用的第二个文件。软件按设计应失败保护，回到当前配置，一个从未出现过的缺陷却让它从新配置里删掉了全部 GCE IP 段，并开始推送[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
-推送前有两道保护：先在单个站点部署并验证站点仍正常工作的金丝雀步骤，以及每次只改一部分站点的逐步推送。金丝雀步骤正确判定新配置不安全；第二个缺陷没有把这个结论传回推送流程，推送系统认为新配置有效，开始逐步推送[[10]](https://status.cloud.google.com/incident/compute/16007)。
+推送前有两道保护：先在单个站点部署并验证站点仍正常工作的金丝雀步骤，以及每次只改一部分站点的逐步推送。金丝雀步骤正确判定新配置不安全；第二个缺陷没有把这个结论传回推送流程，推送系统认为新配置有效，开始逐步推送[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
 ![金丝雀判对了，结论没有传回推送器](assets/13-config-push-poison-pill/fig-09.svg)
 
-每个站点收到新配置后停止通告 GCE IP 段，网络的容错设计照常工作，把流量送到仍在通告的站点。站点越来越少，监控看到两个异常：18:14 asia-east1 的 Cloud VPN 停止工作，因为它的通告站点比 GCE 整体少；用户到 GCE 的时延异常上升，越来越多的用户被送到离他们不近的站点。SRE 收到告警就开始排查，53 分钟后的 19:07，最后一个通告 GCE IP 段的站点收到了配置，此时仍在找根因。19:08 流量损失变得可见，内部监控在几秒内发出几十个告警；19:09 入站流量损失超过 95%。值班人员在确认原因之前就决定回退最近的网络配置变更，19:27 恢复，全部区域的 GCE 实例失去外部连接共 18 分钟。第二天 07:00，团队确认根因是网络配置管理软件的缺陷[[10]](https://status.cloud.google.com/incident/compute/16007)。
+每个站点收到新配置后停止通告 GCE IP 段，网络的容错设计照常工作，把流量送到仍在通告的站点。站点越来越少，监控看到两个异常：18:14 asia-east1 的 Cloud VPN 停止工作，因为它的通告站点比 GCE 整体少；用户到 GCE 的时延异常上升，越来越多的用户被送到离他们不近的站点。SRE 收到告警就开始排查，53 分钟后的 19:07，最后一个通告 GCE IP 段的站点收到了配置，此时仍在找根因。19:08 流量损失变得可见，内部监控在几秒内发出几十个告警；19:09 入站流量损失超过 95%。值班人员在确认原因之前就决定回退最近的网络配置变更，19:27 恢复，全部区域的 GCE 实例失去外部连接共 18 分钟。第二天 07:00，团队确认根因是网络配置管理软件的缺陷[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
 用本篇的回路语言读：
 
 - 闸门判对了，判定没进回路。推送器把拿不到否决当成通过，相当于失败放行的闸门。
-- 传感器被冗余掩盖。从 14:50 发起变更到 19:07 最后一个站点收到配置，经过 4 小时 17 分钟（复盘没有写错误配置开始推送的确切时刻）；复盘写出的第一个异常是 18:14 的 VPN 故障，距发起变更 3 小时 24 分钟，之后 53 分钟里只有 VPN 和时延两个间接信号。直接受影响的量是仍在通告的站点数，它当时没有被直接监控（推断，依据是整改项要求直接监控容量或冗余的下降）。复盘的原话是，分阶段推送这道保护可以被一个专门掩盖局部故障的系统抵消[[10]](https://status.cloud.google.com/incident/compute/16007)。
+- 传感器被冗余掩盖。从 14:50 发起变更到 19:07 最后一个站点收到配置，经过 4 小时 17 分钟（复盘没有写错误配置开始推送的确切时刻）；复盘写出的第一个异常是 18:14 的 VPN 故障，距发起变更 3 小时 24 分钟，之后 53 分钟里只有 VPN 和时延两个间接信号。直接受影响的量是仍在通告的站点数，它当时没有被直接监控（推断，依据是整改项要求直接监控容量或冗余的下降）。复盘的原话是，分阶段推送这道保护可以被一个专门掩盖局部故障的系统抵消[[16]](https://status.cloud.google.com/incident/compute/16007)。
 - 失败保护路径本身有缺陷，退路变成了动作源。
-- 回退快而果断，从发现、决定回退到故障结束只用了 18 分钟[[10]](https://status.cloud.google.com/incident/compute/16007)。
+- 回退快而果断，从发现、决定回退到故障结束只用了 18 分钟[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
-整改项对应了三个缺口：监控指定的 GCE 网络路径是否改变或失效（补传感器）；比较变更前后的 IP 段通告，确保大小和覆盖范围相同（差异检查）；对网络配置做语义检查，确保包含特定的云 IP 段（语义校验）。复盘写作时已计划 14 项工程改动，覆盖预防、发现和缓解[[10]](https://status.cloud.google.com/incident/compute/16007)。
+整改项对应了三个缺口：监控指定的 GCE 网络路径是否改变或失效（补传感器）；比较变更前后的 IP 段通告，确保大小和覆盖范围相同（差异检查）；对网络配置做语义检查，确保包含特定的云 IP 段（语义校验）。复盘写作时已计划 14 项工程改动，覆盖预防、发现和缓解[[16]](https://status.cloud.google.com/incident/compute/16007)。
 
 ### 5.2 【公开事故】Cloudflare 2025-11-18：每 5 分钟生成一次的异常载荷与没有退路的代理
 
@@ -302,7 +302,7 @@ CrowdStrike 的内容分两种：传感器内容随传感器版本发布，经�
 - [ ] **6. 用全局开关止血**：只停出问题的模块或规则，确认开关作用的对象类型此前执行过。从决定到生效超过 5 分钟（建议值），复盘时单列开关访问路径上的依赖，例如认证、控制台和构建系统。
 - [ ] **7. 回退后控制重启速率**：按 $`N/W`$ 估重启峰值，让它低于依赖方的连接或查询承受能力；没有内置随机退避的服务，用编排层限制任务创建速率。示意：5,000 个任务、60 秒窗口，峰值每秒 83.3 个。
 - [ ] **8. 核对阶段闸门是否接入反馈回路**：在推送系统日志里确认每个阶段的判定结果被读取；拿不到判定的阶段一律按不通过处理。抽查最近一次被金丝雀否决的推送，确认它确实停住了，且没有人工绕过记录。
-- [ ] **9. 核对烘焙时间与检测时延**：每个阶段的烘焙时间 $`b`$ 要不短于该阶段实测的检测时延加判定时间；$`b < T_{\text{det}}`$ 的计划，把阶段合并成更少、更长的阶段。烘焙期间还要等到足够的请求数，例如 AWS 文中举的 Create API 至少 100 次请求[[13]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)，数量按各接口的流量自己定。
+- [ ] **9. 核对烘焙时间与检测时延**：每个阶段的烘焙时间 $`b`$ 要不短于该阶段实测的检测时延加判定时间；$`b < T_{\text{det}}`$ 的计划，把阶段合并成更少、更长的阶段。烘焙期间还要等到足够的请求数，例如 AWS 文中举的 Create API 至少 100 次请求[[12]](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)，数量按各接口的流量自己定。
 - [ ] **10. 金丝雀规模**：按 $`n \ge \ln(1-P)/\ln(1-q)`$ 估金丝雀实例数，$`q = 1\%`$、$`P = 95\%`$ 时 $`n = 299`$。负载类问题另加一个集群规模的阶段，并让阶段闸门读这一阶段自己的指标。
 - [ ] **11. 生成器类配置的差异检查**：发布点对比新旧版本的条目数、大小与关键集合（例如一定要出现的 IP 段），条目数变化超过 50% 或必需条目缺失即停止发布（阈值为建议值）。校验调用数据面自己的加载代码，例如 `envoy --mode validate -c <file>`，退出码非 0 即拒绝[[19]](https://www.envoyproxy.io/docs/envoy/latest/operations/cli)。
 - [ ] **12. 复盘记录五个量**：传播时延 $`T_{\text{prop}}`$、检测时延 $`T_{\text{det}}`$、告警时暴露比例 $`E`$、开关从决定到生效的时间、恢复期重启峰值。行动项至少一条落在缩小 $`E`$（阶段与烘焙）上，一条落在数据面退路（拒收、LKG、放行或拒绝的默认值）上。
@@ -340,23 +340,23 @@ CrowdStrike 的内容分两种：传感器内容随传感器版本发布，经�
 
 [7] Jeremy Hartman. Code Orange: Fail Small is complete. The result is a stronger Cloudflare network. Cloudflare Blog (2026) [https://blog.cloudflare.com/code-orange-fail-small-complete/](https://blog.cloudflare.com/code-orange-fail-small-complete/)
 
-[8] Dane Knecht. Cloudflare outage on December 5, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/5-december-2025-outage/](https://blog.cloudflare.com/5-december-2025-outage/)
+[8] Dane Knecht. Code Orange: Fail Small — our resilience plan following recent incidents. Cloudflare Blog (2025) [https://blog.cloudflare.com/fail-small-resilience-plan/](https://blog.cloudflare.com/fail-small-resilience-plan/)
 
-[9] Dane Knecht. Code Orange: Fail Small — our resilience plan following recent incidents. Cloudflare Blog (2025) [https://blog.cloudflare.com/fail-small-resilience-plan/](https://blog.cloudflare.com/fail-small-resilience-plan/)
+[9] Dane Knecht. Cloudflare outage on December 5, 2025. Cloudflare Blog (2025) [https://blog.cloudflare.com/5-december-2025-outage/](https://blog.cloudflare.com/5-december-2025-outage/)
 
-[10] Google Cloud. Google Compute Engine Incident #16007 (2016) [https://status.cloud.google.com/incident/compute/16007](https://status.cloud.google.com/incident/compute/16007)
+[10] Google. The Site Reliability Workbook, Chapter 14: Configuration Design and Best Practices (2018) [https://sre.google/workbook/configuration-design/](https://sre.google/workbook/configuration-design/)
 
 [11] Google Cloud. Multiple GCP products are experiencing Service issues: Incident Report (2025) [https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)
 
-[12] Google. The Site Reliability Workbook, Chapter 14: Configuration Design and Best Practices (2018) [https://sre.google/workbook/configuration-design/](https://sre.google/workbook/configuration-design/)
+[12] Clare Liguori. Automating safe, hands-off deployments. Amazon Builders' Library (2020) [https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)
 
-[13] Clare Liguori. Automating safe, hands-off deployments. Amazon Builders' Library (2020) [https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/](https://aws.amazon.com/builders-library/automating-safe-hands-off-deployments/)
+[13] AWS. AWS AppConfig User Guide: Working with deployment strategies (2026) [https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)
 
-[14] AWS. AWS AppConfig User Guide: Working with deployment strategies (2026) [https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy.html)
+[14] AWS. AWS AppConfig User Guide: Using predefined deployment strategies (2026) [https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html)
 
-[15] AWS. AWS AppConfig User Guide: Using predefined deployment strategies (2026) [https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html](https://docs.aws.amazon.com/appconfig/latest/userguide/appconfig-creating-deployment-strategy-predefined.html)
+[15] Google. The Site Reliability Workbook, Chapter 16: Canarying Releases (2018) [https://sre.google/workbook/canarying-releases/](https://sre.google/workbook/canarying-releases/)
 
-[16] Google. The Site Reliability Workbook, Chapter 16: Canarying Releases (2018) [https://sre.google/workbook/canarying-releases/](https://sre.google/workbook/canarying-releases/)
+[16] Google Cloud. Google Compute Engine Incident #16007 (2016) [https://status.cloud.google.com/incident/compute/16007](https://status.cloud.google.com/incident/compute/16007)
 
 [17] Google. The Site Reliability Workbook, Chapter 15: Configuration Specifics (2018) [https://sre.google/workbook/configuration-specifics/](https://sre.google/workbook/configuration-specifics/)
 
