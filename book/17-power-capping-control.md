@@ -10,7 +10,7 @@
 - **执行器决定副作用**：RAPL 能把 CPU 功率压到不限制时的 0.22，但压到最低时系统管理任务反应迟钝；SIGSTOP 2 分钟让受影响任务的失败比例到 0.06，乘数 0.01 的持续节流是 0.003，基线是 0.0007[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Google 用 SIGSTOP 暂停非生产任务，恢复后通常约三分之一任务会死掉重调度[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。
 - **控制器最常见的坏法是看不见**：Thunderbolt 的表计和设施网络平均可用性约 99.9%，所以另做了不依赖功率读数的开环备用保障[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；Flex 在生产中发现反复轮询 UPS 表计常常在长达 5 s 内拿到同一个值[[6]](https://doi.org/10.1109/ISCA52012.2021.00033)；Dynamo 在超过 20% 的服务器读不到功率时宣布聚合值无效、不动作、叫人[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 
-本篇在全书四个维度中以安全边界与回退为主线，封顶就是超额订阅的安全边界，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。断路器、配电层级和机柜功率预算的物理面见 SRE-Facility 的 FAC-03，本篇只讲控制器；加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度中以安全边界与回退为主线，封顶就是超额订阅的安全边界，失灵时的默认行为决定事故形态；信号与时延决定阈值能放多高；执行与爆炸半径对应降频幅度、受影响的任务范围和优先级；增益与稳定对应三段阈值、乘性降和分批解封。加速卡自身的功耗墙和热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)。文中公开资料核对于 2026 年 12 月。
 
 控制器跟着配电层级分层。Dynamo 论文里的典型数据中心，每台 MSB 额定 2.5 MW，向下接 1.25 MW 的 SB、每行末端 190 kW 的 RPP，机柜电源架 12.6 kW[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Dynamo 在 RPP 或 PDU 断路器上放叶子控制器、每 3 s 拉一次服务器功率，上层控制器每 9 s 拉一次，三段阈值的封顶阈值取限值的 99%。CapMaestro 在机柜一级按 A、B 两路分别封顶，控制周期 8 s[[5]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)；最底层的执行器都在服务器上，RAPL 约 2 s 稳定。遥测一侧，卡脖子点的表计每 1 s 上报一次[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)，Dynamo 在服务器读数缺失超过 20% 时告警。
 
@@ -31,7 +31,7 @@
 
 ### 1.1 峰值不同时出现，所以能多放机器
 
-铭牌功率远高于实测峰值、群体峰值又低于单机峰值之和，这两层保守在 FAC-03 第 3 章已经逐项算过。对控制器来说，关键是同时性随层级变化。Dynamo 论文用一个机房模块约 3 万台服务器 6 个多月、每 3 s 一个点的功率数据统计过：机柜层在不同时间窗内最坏的功率波动是 10% 到 50%，MSB 层只有 1% 到 6%，层级越高，负载相互抵消得越多[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Google 的 MVPP 论文把这件事写成了超额订阅比例（oversubscription ratio，OSR）的上限[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)：
+铭牌功率远高于实测峰值，群体峰值又低于单机峰值之和，形成两层静态余量。对控制器来说，关键是同时性随层级变化。Dynamo 论文用一个机房模块约 3 万台服务器 6 个多月、每 3 s 一个点的功率数据统计过：机柜层在不同时间窗内最坏的功率波动是 10% 到 50%，MSB 层只有 1% 到 6%，层级越高，负载相互抵消得越多[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。Google 的 MVPP 论文把这件事写成了超额订阅比例（oversubscription ratio，OSR）的上限[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)：
 
 $$\text{OSR} = \frac{1}{U} - 1$$
 
@@ -77,7 +77,7 @@ $$P(\text{封顶}) = P\!\left(U > \frac{0.98}{1+r}\right)$$
 
 ### 2.1 被保护设备给出的时间上限
 
-断路器按反时限曲线跳闸，过载越小撑得越久，曲线和降额的细节见 FAC-03 第 2 章。各系统论文给出的设备耐受时间和回路时延如下：
+断路器按反时限曲线跳闸，过载越小撑得越久。各系统论文给出的设备耐受时间和回路时延如下：
 
 - Dynamo：MSB 过载约 5% 时最快 2 分钟跳闸，系统要在 2 分钟内发出封顶命令并让功率稳定，设计目标是 10 s[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。10 s 只用掉 120 s 的 8.3%。
 - CapMaestro：双路 30 A 供电时，不封顶每相平时只能带 12 A（40%），一路失电后另一路到 24 A，即 80%；有了封顶，每路平时带到 80%，一路失电时另一路到 160%。论文引用的 UL 489 断路器在 160% 负载下至少 30 s 才跳，它的回路是 8 s 控制周期加节点管理器 6 s 生效，最多 14 s，占 30 s 的 46.7%[[5]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)。
@@ -199,7 +199,7 @@ Dynamo 用三段阈值：封顶阈值（通常为断路器限值的 99%）、封
 
 其他系统选择减少层数。Thunderbolt 只在供电链上最先到限的卡脖子点装表计做完整链路，论文认为这比从各台服务器采集再逐级汇总简单[[4]](https://www.usenix.org/conference/osdi20/presentation/li-shaohong)；CapMaestro 设想的多机柜部署用机柜级和机房级两级 worker，每 8 s 交换一次指标和预算（论文的实机原型只用一个 worker）[[5]](https://people.inf.ethz.ch/omutlu/pub/capmaestro-data-center-power-manager_hpca19.pdf)。Flex 的控制器多主运行，各实例收到 UPS（约每 1.5 s）和机柜（约每 2 s）遥测的时刻不同，可能各自动作，导致过度纠正，论文写明节流和关机动作是幂等的、由各实例独立执行，这可能导致过度纠正，但不影响安全[[6]](https://doi.org/10.1109/ISCA52012.2021.00033)。
 
-封顶控制器还会和设施侧的控制器互相作用。Google MVPP 在柴发供电时按成功同步的柴发容量下调限值；柴发的负载需求响应会在一次封顶后减少运行台数，阈值随之下降，而非生产负载已经削完，下一次越限就可能让柴发过载，所以始终在需求之上保留一段柴发容量余量[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。最后一道防线是柴发控制的负载保全：柴发过载时按行的优先级断开行级母线断路器；它由柴发频率跌到欠频限值触发，封顶由功率阈值触发，两者的阈值让封顶总是先动作，因为封顶只影响非生产负载，负载保全影响全部负载。柴发带载见 FAC-02。
+封顶控制器还会和设施侧的控制器互相作用。Google MVPP 在柴发供电时按成功同步的柴发容量下调限值；柴发的负载需求响应会在一次封顶后减少运行台数，阈值随之下降，而非生产负载已经削完，下一次越限就可能让柴发过载，所以始终在需求之上保留一段柴发容量余量[[1]](https://research.google/pubs/data-center-power-oversubscription-with-a-medium-voltage-power-plane-and-priority-aware-capping/)。最后一道防线是柴发控制的负载保全：柴发过载时按行的优先级断开行级母线断路器；它由柴发频率跌到欠频限值触发，封顶由功率阈值触发，两者的阈值让封顶总是先动作，因为封顶只影响非生产负载，负载保全影响全部负载。
 
 ### 4.3 信号失效：读不到、读到旧值、读到错值
 
@@ -225,11 +225,11 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 ## 第 5 章 · 典型故障与公开事故：恢复期浪涌、卡住的平台降功耗请求与解封振荡
 
-封顶失败的直接后果是断路器跳闸，机柜和 PDU 层面的断路器跳闸与熔断器熔断案例（Monnit 2026、Wikimedia eqsin 2018 和 eqiad 2019）已在 FAC-03 第 5 章写过。本章看控制器一侧：一次封顶成功拦下的浪涌，一次服务器层降功耗机制卡住的事件，以及一个示意场景。
+封顶失败的直接后果是机柜或 PDU 断路器跳闸。本章看控制器一侧：一次封顶成功拦下的浪涌，一次服务器层降功耗机制卡住的事件，以及一个示意场景。
 
 ### 5.1 【公开事故】Facebook Altoona（Dynamo 论文披露，未注明日期）：恢复期浪涌由 SB 级控制器压住
 
-这起事件的公开来源是 Dynamo 论文第 IV-A 节和图 12，FAC-03 第 4.4 节简述过，以下按论文原文从控制器一侧展开[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。一次影响多个 Facebook 数据中心的计划外站点故障之后，恢复中的操作问题让艾奥瓦州 Altoona 的一个数据中心接到明显高于平时的流量，又叠加大量服务器同时启动：一台 SB 的功率升到日常峰值的 1.3 倍，逼近断路器限值。保护这台 SB 的上层控制器启动，对三个超额的行封顶，避免了 SB 断路器跳闸。论文指出，恢复期再出一次 SB 级断电可能引发级联故障。
+这起事件的公开来源是 Dynamo 论文第 IV-A 节和图 12，以下按论文原文从控制器一侧展开[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。一次影响多个 Facebook 数据中心的计划外站点故障之后，恢复中的操作问题让艾奥瓦州 Altoona 的一个数据中心接到明显高于平时的流量，又叠加大量服务器同时启动：一台 SB 的功率升到日常峰值的 1.3 倍，逼近断路器限值。保护这台 SB 的上层控制器启动，对三个超额的行封顶，避免了 SB 断路器跳闸。论文指出，恢复期再出一次 SB 级断电可能引发级联故障。
 
 论文给出的时间线：故障约在 12:00 开始，此后约 10 分钟 SB 功率下跌；随后几次部分恢复尝试失败，功率在约 30 分钟里来回摆动。约 12:48 恢复成功、大量流量涌入，不久 SB 级控制器介入，对三个超额行封顶并把功率稳定在限值以下。这样持续约 20 分钟后功率降到安全水平并开始解封，解封后功率有所回弹但仍在限值以下；约 13:35 更多流量被切到其他数据中心，约 14:00 该数据中心负载回到正常[[3]](https://research.facebook.com/publications/dynamo-facebooks-data-center-wide-power-management-system/)。
 
@@ -277,7 +277,7 @@ CPU 隔离比例可以按一个示意功率模型算一下：设整机功率利�
 
 阈值是起点建议。`<bmc>`、`<id>` 换成实际值，凭据从环境变量读入。
 
-- [ ] **1. 确认保护对象和它的耐受时间**：列出每个控制器保护的设备（PDU 断路器、RPP、SB、UPS、柴发）、限值是否已降额，以及该设备的过载耐受（厂商曲线或 FAC-03 的方法）。回路端到端时延超过耐受时间的 50% 时，下调阈值或加快回路。
+- [ ] **1. 确认保护对象和它的耐受时间**：列出每个控制器保护的设备（PDU 断路器、RPP、SB、UPS、柴发）、限值是否已降额，以及该设备的过载耐受。回路端到端时延超过耐受时间的 50% 时，下调阈值或加快回路。
 - [ ] **2. 核对阈值与功率爬升**：用历史功率算回路时延窗口内上涨幅度的 p99，检查 $`\theta \le L\,(1-\Delta_{p99}(T))`$。阈值高于这个上限，越限就可能发生在控制器动作之前。
 - [ ] **3. 读服务器的 RAPL 设置**：`grep -H . /sys/class/powercap/intel-rapl:*/{name,enabled,constraint_*_name,constraint_*_power_limit_uw,constraint_*_time_window_us}`。`long_term` 的上限低于该机型日常峰值，说明有人或某个控制器留下了上限[[9]](https://docs.kernel.org/power/powercap/powercap.html)[[10]](https://github.com/torvalds/linux/blob/master/drivers/powercap/intel_rapl_common.c)。
 - [ ] **4. 用能耗计数算实际功率**：`e1=$(cat /sys/class/powercap/intel-rapl:0/energy_uj); sleep 5; e2=$(cat /sys/class/powercap/intel-rapl:0/energy_uj); echo $(( (e2 - e1) / 5000000 )) W`。结果为负说明计数器回绕，按 `max_energy_range_uj` 修正；长期贴着上限，说明 RAPL 正在限制[[9]](https://docs.kernel.org/power/powercap/powercap.html)。

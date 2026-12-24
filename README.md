@@ -14,7 +14,7 @@
 
 | 路径 | 内容 |
 |---|---|
-| `book/README.md` | CTL-00 总览：四维地图、23 篇篇目、按症状跳读的路径和与其他书的分工 |
+| `book/README.md` | CTL-00 总览：四维地图、23 篇篇目、按症状跳读的路径 |
 | `book/NN-slug.md` | 第 NN 篇，文件名编号与标题里的 `CTL-NN` 一致 |
 | `book/assets/NN-slug/fig-KK.svg` | 配图，共 206 张，已提交在仓库里，克隆即可离线看 |
 | `figures/NN-slug/KK.json` | 配图 spec：只写一句判断标题、要素、数字和来源，版式由排版引擎生成 |
