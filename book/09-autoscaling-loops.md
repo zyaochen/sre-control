@@ -12,7 +12,7 @@
 - **KEDA 从零扩起的时延是轮询周期加启动时间，积压信号还会振荡**：KEDA 管 0↔1、HPA 管 1↔N，pollingInterval 默认 30 s[[7]](https://keda.sh/docs/latest/concepts/scaling-deployments/)[[8]](https://keda.sh/docs/latest/reference/scaledobject-spec/)。示意算例里首个副本 75 s 后才开始消费，积压峰值 18,750 条；清空后积压读数为 0，副本先被 HPA 缩、再被 KEDA 归零，形成周期 450 s 的振荡，平均副本 47.5 个，而稳态只要 8 个。
 - **扩节点让端到端时延进入分钟级，缓冲按时延乘斜率准备**：Cluster Autoscaler FAQ 给的 GCE 经验是从发出扩容请求到新节点可调度通常 3–4 min[[9]](https://github.com/kubernetes/autoscaler/blob/master/cluster-autoscaler/FAQ.md)。示意服务在负载每秒涨 10 req/s 时，端到端时延从 65 s 拉长到 365 s，守住 90% 利用率所需的常备副本从 34 个变成 63 个；低优先级占位 Pod 能把扩节点移出请求路径。
 
-按全书四个控制维度看，信号与时延是主线（第 2、4 章）。容忍度和稳定窗口属于增益与稳定，是 [CTL-01](./01-feedback-loop-anatomy.md) 死区与迟滞、[CTL-04](./04-oscillation-stability.md) 采样周期在扩缩上的具体形态；扩缩步长、缩容策略和节点合并属于执行与爆炸半径；minReplicas、maxReplicas、KEDA fallback 和占位容量属于边界与回退。预测式扩缩和缓冲量的完整推导在 [CTL-10](./10-predictive-scaling-headroom.md)，Kubernetes 声明式控制循环的方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)，调度器本身见 [SYS-14](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)。
+按全书四个控制维度看，信号与时延是主线（第 2、4 章）。容忍度和稳定窗口属于增益与稳定，是 [CTL-01](./01-feedback-loop-anatomy.md) 死区与迟滞、[CTL-04](./04-oscillation-stability.md) 采样周期在扩缩上的具体形态；扩缩步长、缩容策略和节点合并属于执行与爆炸半径；minReplicas、maxReplicas、KEDA fallback 和占位容量属于边界与回退。预测式扩缩和缓冲量的完整推导在 [CTL-10](./10-predictive-scaling-headroom.md)，Kubernetes 声明式控制循环的方法论见 SRE-18，调度器本身见 SYS-14。
 
 ![自动扩缩是三层嵌套回路，越往下越慢](assets/09-autoscaling-loops/fig-01.svg)
 
@@ -102,7 +102,7 @@ $$
 
 ### 2.2 外部指标：窗口函数是最大的滞后源
 
-请求率、队列长度这类外部指标通常经 Prometheus 适配器或 KEDA 进入 HPA。这条链上最长的一段往往是查询里的窗口函数：`rate(x[2m])` 是 120 s 的滑动平均，一次阶跃要 120 s 才能完整体现，平均滞后 60 s。以抓取间隔 30 s、`rate[2m]` 为例，最坏时延 $`120 + 30 + 15 = 165`$ s，均值 82.5 s。窗口函数的盲区和取值方法见 [OBS-09](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)。
+请求率、队列长度这类外部指标通常经 Prometheus 适配器或 KEDA 进入 HPA。这条链上最长的一段往往是查询里的窗口函数：`rate(x[2m])` 是 120 s 的滑动平均，一次阶跃要 120 s 才能完整体现，平均滞后 60 s。以抓取间隔 30 s、`rate[2m]` 为例，最坏时延 $`120 + 30 + 15 = 165`$ s，均值 82.5 s。窗口函数的盲区和取值方法见 OBS-09。
 
 阶跃在窗口里表现为一段斜坡，HPA 前几个周期只看到部分阶跃，算出的副本偏少，同一次扩容被拆成好几步。
 
@@ -305,10 +305,6 @@ Datadog 的平台恢复复盘写到，这次事故里大量运行 Ubuntu 22.04 �
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)
 - [CTL-10｜伸缩与编排｜预测式扩缩与容量缓冲：预测误差、提前量、缓冲量算术与预测失效时的回退](./10-predictive-scaling-headroom.md)
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)
-- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
-- [SYS-14｜集群与混部｜Kubernetes 调度与拓扑对齐：打分流水线、CPU/Topology Manager 与调度吞吐](https://zyaochen.github.io/sre-system/14-k8s-scheduler-numa/)
-- [SYS-12｜容器运行时｜镜像存储与运行时链路：OverlayFS、按需拉取、containerd、runc 与 PLEG](https://zyaochen.github.io/sre-system/12-overlayfs-oci-cri/)
-- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)
 
 ## 参考文献
 

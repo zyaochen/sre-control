@@ -244,9 +244,6 @@ Miro 在单区域最多 150 台实例的 API 集群上曾遭遇 AWS ALB 4 s 健�
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：自适应节流、重试预算与超时取消信号透传。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA 稳定窗口与外部指标源选择。
 - [CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md)：跨区溢出与切回时的斜率控制。
-- [SRE-15｜韧性｜依赖治理：超时、重试预算、熔断、降级与亚稳态故障](https://zyaochen.github.io/sre-runbook/15-dependency-governance/)：强弱依赖分级与业务降级备用保障设计。
-- [NET-16｜现代接入｜API 网关与服务网格数据面：Envoy 线程模型、xDS 下发、连接池与重试熔断](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：Envoy 连接池、xDS 下发与统计指标详解。
-- [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：数据库连接池舱壁与按 SQL 细粒度熔断。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **慢节点控制靠滑窗迟滞防误杀，靠换机耗时定动作门槛**：NVIDIA Resiliency Extension（NVRx）同时计算同构相对分与单卡历史个体分[[9]](https://github.com/NVIDIA/nvidia-resiliency-ext/blob/main/docs/source/straggler_det/usage_guide.rst)。在 2,048 节点、单窗口 0.1% 瞬态毛刺率下，连续 3 个 2 分钟窗口越界才动作，可把 24 小时误摘除率从 100.00% 压到 0.15%。仅当降速比例 $`s > C_{\text{swap}} / T_{\text{rem}}`$（热备 3 min 对应 1.67%，冷排队 30 min 对应 16.67%）时，主动换机才净赚算力。
 - **自动重启先隔离坏机，再用进度校验机制限制爆炸半径**：OPT-175B 早期 124 台节点仅配 4 台缓冲机且坏机未隔离，反复拿回原坏机（按均匀随机重抽折算命中率达 96.88%）[[10]](https://arxiv.org/abs/2205.01068)[[11]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[12]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。Meta 研究集群曾出现单个 1,024 卡作业重入队 35 次、累计触发 548 次抢占[[2]](https://arxiv.org/abs/2410.21680)。完整做法是退出码分流（确定性错误零次重试[[13]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)）、重排前 `cordon`/`DRAIN` 隔离[[14]](https://slurm.schedmd.com/prolog_epilog.html)与步数进度校验机制联动。
 
-本篇在全书四个维度里的位置：信号与时延对应单步分段计时、NCCL 心跳超时与落盘完成信号，增益与稳定对应检查点周期凸优化与慢卡滑窗迟滞，执行与爆炸半径对应原地重启、热备换机与重入队引发的二阶抢占，安全边界与回退对应异步检查点背压、退出码分流与无进展熔断。GPUDirect Storage 与并行文件系统落盘 I/O 见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)，单机 Xid/ECC 与节点自愈见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)，机群硬件故障统计与备机容量见 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)，单卡功耗墙与热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)，本篇聚焦作业级控制器。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度里的位置：信号与时延对应单步分段计时、NCCL 心跳超时与落盘完成信号，增益与稳定对应检查点周期凸优化与慢卡滑窗迟滞，执行与爆炸半径对应原地重启、热备换机与重入队引发的二阶抢占，安全边界与回退对应异步检查点背压、退出码分流与无进展熔断。GPUDirect Storage 与并行文件系统落盘 I/O 见 SYS-19，单机 Xid/ECC 与节点自愈见 SYS-20，机群硬件故障统计与备机容量见 FAC-18，单卡功耗墙与热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)，本篇聚焦作业级控制器。文中公开资料核对于 2026 年 12 月。
 
 ![四层训练作业保护机制将万卡中断损耗压进 10% 以内](assets/19-training-job-control/fig-01.svg)
 
@@ -98,7 +98,7 @@ $$\tau_{\text{Daly}}^* = M \left[ 1 + W_0\!\left( -e^{-\frac{\delta}{M} - 1} \ri
 
 ### 2.3 两阶段异步快照：暂存停顿、背压下限与未落盘脆弱窗
 
-CheckFreq（FAST 2021）与 PyTorch `torch.distributed.checkpoint.async_save`（DCP）把单次保存拆成两个阶段[[6]](https://files.usenix.org/s3fs-public/cdn/fast21-mohan.pdf)[[7]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)（底层存储栈见 [SYS-19](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)）：
+CheckFreq（FAST 2021）与 PyTorch `torch.distributed.checkpoint.async_save`（DCP）把单次保存拆成两个阶段[[6]](https://files.usenix.org/s3fs-public/cdn/fast21-mohan.pdf)[[7]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)：
 
 - **阶段一：GPU 至锁页内存暂存（耗时 $`\delta_{\text{stage}}`$）**。以周期 $`\tau = 300\text{ s}`$ 为例，第 300 s 触发保存后，同步流会阻塞 180 s 到第 480 s，在 500 s 观察窗结束前仅剩短暂推进。异步流仅暂存 4 s，第 304 s 完成 `staging_completion` 立即恢复计算；CheckFreq 将拷贝与计算重叠，运行期开销低于 3.5%[[6]](https://files.usenix.org/s3fs-public/cdn/fast21-mohan.pdf)。
 - **阶段二：后台异步持久化（耗时 $`\delta_{\text{persist}}`$）**。后台线程从第 304 s 起刷盘 90 s，至第 394 s 触发 `upload_completion`[[7]](https://docs.pytorch.org/docs/stable/distributed.checkpoint.html)，期间不阻塞 GPU。
@@ -128,7 +128,7 @@ CheckFreq（FAST 2021）与 PyTorch `torch.distributed.checkpoint.async_save`（
 
 ## 第 3 章 · 慢节点在线检测控制环：双轨评分、滑窗迟滞与换机盈亏线
 
-单台仍在工作但变慢的节点足以拖慢数千张 GPU，且常伪装成缓慢的集合通信[[1]](https://arxiv.org/abs/2407.21783)。底层遥测与物理成因见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)、[NET-20](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/) 与 [CTL-18](./18-gpu-power-thermal-throttling.md)；在作业控制层面，核心是做好信号剥离、防误杀迟滞与换机决策门槛。
+单台仍在工作但变慢的节点足以拖慢数千张 GPU，且常伪装成缓慢的集合通信[[1]](https://arxiv.org/abs/2407.21783)。底层遥测与物理成因见 OBS-18、NET-20 与 [CTL-18](./18-gpu-power-thermal-throttling.md)；在作业控制层面，核心是做好信号剥离、防误杀迟滞与换机决策门槛。
 
 ### 3.1 剥离屏障等待假象：CUDA Event 计算计时与双轨归一化评分
 
@@ -267,11 +267,6 @@ Kokolis 等人在 Meta 多租户研究集群（16,000 卡 RSC-1 与 8,000 卡 RS
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：多层重试连乘放大与全局重试预算。
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：自动驱逐循环的爆炸半径限制。
 - [CTL-18｜算力与流量保护｜GPU 功耗墙与热降频：功率上限、时钟调节与同步训练中的慢节点放大](./18-gpu-power-thermal-throttling.md)：单卡功耗墙与热降频控制机制。
-- [SYS-19｜AI 系统｜AI 存储与 Checkpoint 工程：数据供给瓶颈、GPUDirect Storage 与百 GB 秒级落盘](https://zyaochen.github.io/sre-system/19-ai-storage-checkpoint/)：异步检查点底层的锁页内存与并行存储实现。
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：隔离节点的单机 Xid/ECC 诊断与自愈准入。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：硬件故障率分布与热备池容量测算。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：高频遥测采样基础设施。
-- [NET-20｜AI 基础设施｜万卡集群网络演进与运维：包喷洒、UEC、PD 分离 KV 网络、光模块闪断与慢节点定位](https://zyaochen.github.io/sre-network/20-gpu-fabric-sre/)：光模块闪断与网络侧慢节点排查。
 
 ## 参考文献
 

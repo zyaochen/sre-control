@@ -12,7 +12,7 @@
 - **提前量只需盖住就绪时延，看得越远误差越宽**：AWS 预测扩缩的提前启动参数 `SchedulingBufferTime` 未指定时默认 300 s [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。按随机游走式外推，q0.99 缓冲从提前 5 分钟的 4.7% 涨到 60 分钟的 16.1% [[6]](https://otexts.com/fpp3/toolbox.html)。示意参数下，就绪时延短于约 37 s 时，预测多留的误差缓冲比它省下的爬坡缓冲还多。
 - **两个控制器取较大值，缩容只听反应式，预测器默认只出数不执行**：AWS 在多条策略同时生效时取各策略期望容量的最大值，预测策略本身不缩容 [[7]](https://docs.aws.amazon.com/autoscaling/ec2/userguide/predictive-scaling-policy-overview.html)，新建策略默认是 ForecastOnly [[5]](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_PredictiveScalingConfiguration.html)。示意仿真里取较大值把丢弃请求比例压到 0.97%，取平均是 1.80%，纯预测因漏掉一次突发而达到 11.61%。
 
-按全书四个控制维度看，信号与时延对应就绪时延、提前量和预测误差随提前量的增长；增益与稳定对应两个控制器的合成规则和缩容稳定窗口；执行与爆炸半径对应缓冲分几层以及每层的唤醒速度；边界与回退对应 ForecastOnly、残差越限判据、最大容量上限和静态下限。反馈回路与死区的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，利用率拐点见 [CTL-02](./02-queueing-for-controllers.md)，HPA 本身的算法与稳定窗口见 [CTL-09](./09-autoscaling-loops.md)。容量规划（按季度、按采购周期的需求预测与水位线）属于 [SRE-10](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)，此处只讨论分钟到小时尺度上的预测控制器。
+按全书四个控制维度看，信号与时延对应就绪时延、提前量和预测误差随提前量的增长；增益与稳定对应两个控制器的合成规则和缩容稳定窗口；执行与爆炸半径对应缓冲分几层以及每层的唤醒速度；边界与回退对应 ForecastOnly、残差越限判据、最大容量上限和静态下限。反馈回路与死区的定义见 [CTL-01](./01-feedback-loop-anatomy.md)，利用率拐点见 [CTL-02](./02-queueing-for-controllers.md)，HPA 本身的算法与稳定窗口见 [CTL-09](./09-autoscaling-loops.md)。容量规划（按季度、按采购周期的需求预测与水位线）属于 SRE-10，此处只讨论分钟到小时尺度上的预测控制器。
 
 ![预测器提前下单、反应式备用保障，两路取大后交给分层缓冲执行](assets/10-predictive-scaling-headroom/fig-01.svg)
 
@@ -298,9 +298,6 @@ Neon 在 2025 年 5 月 16 日和 19 日两次发生 AWS us-east-1 的数据库�
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：重试放大算术，可用来理解 Pokémon GO 案例里负载均衡层与客户端的重试。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：反应式控制器本身的算法与时延拆解。
 - [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)：大批量扩容对控制面的冲击。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：季度尺度的容量规划、N+2 冗余与水位线。
-- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与工作负载生命周期。
-- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：爬坡速率和残差统计用到的记录规则与窗口盲区。
 
 ## 参考文献
 

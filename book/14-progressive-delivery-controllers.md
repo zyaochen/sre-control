@@ -9,7 +9,7 @@
 - **样本量同时决定误报和漏报**：总流量 50 req/s、权重 5%、1 分钟窗口时，一次检查只有 150 个请求，99% 的成功率阈值意味着出现第 2 个错误就判失败。示意计算里，threshold 不设（默认为 1[[5]](https://github.com/fluxcd/flagger/blob/v1.45.0/pkg/apis/flagger/v1beta1/canary.go)）时，错误率 0.5% 的好版本在 20 req/s 下有 39.9% 的概率被回滚；到 1,000 req/s，错误率升到 0.9% 的回归版本仍有 61.1% 的概率被放行。判定的统计学留给 CTL-15。
 - **回滚也是一次发布，而且更少被测试**：AWS 的经验是，不能回滚最常见的原因是协议变更[[6]](https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/)；GitLab.com 把删表、删列这类部署后迁移当作回滚不能越过的点[[7]](https://gitlab.com/gitlab-org/release/docs/-/blob/master/runbooks/rollback-a-deployment.md)。Stripe 2019-07-10 的第二次降级来自回滚本身：回到已知稳定版本后，它和新近上线的一项配置相互作用，持续 93 分钟，比第一次长 66 分钟[[8]](https://stripe.com/rcas/2019-07-10)。
 
-本篇在全书四个维度中以安全边界与回退为主线，自动中止和回滚是发布回路的退路，第 4 章展开这条退路自身的风险；信号与时延对应判定窗口和查询口径；执行与爆炸半径对应权重和每一步停留的时间；增益与稳定对应失败上限，太低会误杀好版本，太高会放大坏版本。发布灰度的原则及对照组设计见 SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)，配置推送见 [CTL-13](./13-config-push-poison-pill.md)，判定的样本量、功效和序贯检验见 [CTL-15](./15-canary-sequential-testing.md)。文中公开资料核对于 2026 年 12 月，默认值以 Argo Rollouts v1.10.2 与 Flagger v1.45.0 的源码为准。
+本篇在全书四个维度中以安全边界与回退为主线，自动中止和回滚是发布回路的退路，第 4 章展开这条退路自身的风险；信号与时延对应判定窗口和查询口径；执行与爆炸半径对应权重和每一步停留的时间；增益与稳定对应失败上限，太低会误杀好版本，太高会放大坏版本。发布灰度的原则及对照组设计见 SRE-RunBook 的 SRE-09，配置推送见 [CTL-13](./13-config-push-poison-pill.md)，判定的样本量、功效和序贯检验见 [CTL-15](./15-canary-sequential-testing.md)。文中公开资料核对于 2026 年 12 月，默认值以 Argo Rollouts v1.10.2 与 Flagger v1.45.0 的源码为准。
 
 ![发布控制器按周期查指标，失败够数就把权重归零](assets/14-progressive-delivery-controllers/fig-01.svg)
 
@@ -242,7 +242,7 @@ AWS 的对策是两阶段部署和升降级测试。两阶段部署先发一个�
 
 - **每一步都要单独发布、单独观察**。准备和激活合在一次发布里，就退化成第 4.2 节的单次格式切换。AWS 在两个阶段之间留几天的观察期[[6]](https://aws.amazon.com/builders-library/ensuring-rollback-safety-during-deployments/)。
 - **回滚目标不能越过收缩**。收缩阶段删除的是旧版本依赖的东西，越过它的回滚注定失败。GitLab.com 的发布回滚手册把会改变现有版本所依赖状态的部署后迁移（数据迁移、删表、删列、Sidekiq 队列任务迁移）定义为回滚红线，回滚前先用命令检查目标包是否比最近一次部署后迁移更新[[7]](https://gitlab.com/gitlab-org/release/docs/-/blob/master/runbooks/rollback-a-deployment.md)。Argo Rollouts 的 `rollbackWindow` 要和这条边界对齐：窗口里的旧版本如果早于最近一次收缩，快速回滚会跳过所有检查直接退到一个读不懂当前数据的版本。
-- **新旧版本要能同时运行**。Argo Rollouts 的最佳实践建议在采用之前先和开发者确认应用能多版本并存[[23]](https://argo-rollouts.readthedocs.io/en/stable/best-practices/)。数据库 schema 变更是最常见的场景，见 [DATA-11](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/) 和 SRE-09 第 6 章的加列、切写、删列表。
+- **新旧版本要能同时运行**。Argo Rollouts 的最佳实践建议在采用之前先和开发者确认应用能多版本并存[[23]](https://argo-rollouts.readthedocs.io/en/stable/best-practices/)。数据库 schema 变更是最常见的场景，见 DATA-11 和 SRE-09 第 6 章的加列、切写、删列表。
 
 ## 第 5 章 · 典型故障与公开事故：回滚撞上新配置、回滚唤醒旧代码与小流量误判
 
@@ -268,7 +268,7 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 
 ### 5.2 【公开事故】Knight Capital 2012-08-01：回滚新代码，让旧代码在全部 8 台服务器上运行
 
-美国证券交易委员会（SEC）的行政处罚令记录了经过，Knight 的完整故事和事后的治理分析见 SRE-RunBook 的 [SRE-01](https://zyaochen.github.io/sre-runbook/01-history/) 第 10.1 节，这里只读与回滚有关的部分。Knight 为参加纽交所的零售流动性计划（RLP）开发了新代码，部署在订单路由系统 SMARS 上。新代码要替换一段多年前已停用的 Power Peg 功能，这段旧代码仍然留在服务器上且可以被调用；新代码复用了以前用来激活 Power Peg 的一个标志位，Knight 的本意是删掉旧代码，让这个标志位置为 yes 时启用新功能[[33]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。
+美国证券交易委员会（SEC）的行政处罚令记录了经过，Knight 的完整故事和事后的治理分析见 SRE-RunBook 的 SRE-01 第 10.1 节，这里只读与回滚有关的部分。Knight 为参加纽交所的零售流动性计划（RLP）开发了新代码，部署在订单路由系统 SMARS 上。新代码要替换一段多年前已停用的 Power Peg 功能，这段旧代码仍然留在服务器上且可以被调用；新代码复用了以前用来激活 Power Peg 的一个标志位，Knight 的本意是删掉旧代码，让这个标志位置为 yes 时启用新功能[[33]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。
 
 从 2012 年 7 月 27 日起，Knight 分几天、每天在有限几台服务器上部署，把新代码装到 8 台 SMARS 服务器上，一名技术人员漏掉了其中一台，没有第二个人复核。8 月 1 日开盘后，7 台服务器正确处理了带新标志位的订单，第 8 台把它们交给了仍然存在的 Power Peg 旧代码，在约 45 分钟里不断发出子订单，最终亏损 4.6 亿美元，成交规模见 SRE-01[[33]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。
 
@@ -327,11 +327,6 @@ Stripe 列出的整改包括：节点停止上报复制延迟时告警；对特�
 - [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：配置推送与最后已知良好版本。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：第 2.4 节样本量问题的统计学展开。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：部署与启用分开、开关复用的风险。
-- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：灰度与回滚的原则和两阶段部署示例。
-- [SRE-01｜地基｜SRE 是怎么来的：运维、DevOps 到 SRE 的分工演进](https://zyaochen.github.io/sre-runbook/01-history/)：Knight Capital 2012 的完整经过。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：发布事件接入与对照窗口检验。
-- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：按权重切流的数据面实现。
-- [DATA-11｜数据库与多活｜水平分片与无锁变更：一致性哈希与双写迁移、gh-ost 在线 DDL 与元数据锁（MDL）阻塞链](https://zyaochen.github.io/sre-data/11-sharding-online-ddl/)：schema 变更的先扩后缩。
 
 ## 参考文献
 

@@ -286,10 +286,6 @@ DynamoDB 2015-09-20 与 AWS `us-east-1` 2021-12-07 两起重试维持案例已�
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：用排队延迟梯度动态调整并发上限。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：服务端队列过期丢弃、LIFO 与按优先级弃载。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：熔断半开探测与慢实例摘除，承接本篇 3.3 节熔断解耦。
-- [SRE-15｜韧性｜依赖治理：超时、重试预算、熔断、降级与亚稳态故障](https://zyaochen.github.io/sre-runbook/15-dependency-governance/)：强弱依赖分级与 Slack、Roblox 重试事故分析。
-- [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：应用侧上下文超时如何透传为数据库查询超时与连接池保护。
-- [OBS-02｜信号与采集｜OpenTelemetry 埋点与上下文传播：W3C TraceContext、异步跨线程断链、有界队列与零侵入自动注入](https://zyaochen.github.io/sre-observability/02-otel-sdk-context/)：跨线程与跨 RPC 上下文传播底层机制。
-- [NET-16｜云原生｜南北网关与东西网格：Gateway API、Envoy、Sidecar 与 Ambient Mesh](https://zyaochen.github.io/sre-network/16-gateway-service-mesh/)：Envoy 边车连接池、路由过滤器与网格数据面配置。
 
 ## 参考文献
 
