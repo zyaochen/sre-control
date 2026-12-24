@@ -10,7 +10,7 @@
 - **熔断开关最危险的是它自己那段代码**：Cloudflare 2025-12-05 的熔断开关有标准操作流程、用过多次，那天第一次作用在动作为 `execute` 的规则上，一段存在多年的 Lua 代码访问空值，约 28% 的 HTTP 流量返回 500，持续约 25 分钟[[7]](https://blog.cloudflare.com/5-december-2025-outage/)。AWS 的经验是很少触发的退路会带着潜伏缺陷，几个月甚至几年后才暴露[[8]](https://aws.amazon.com/builders-library/avoiding-fallback-in-distributed-systems/)。
 - **过期开关是有持有成本的库存**：Uber 的 Piranha 在 2017-12 到 2019-05 间为 1,381 个过期开关生成清理改动，占全部开关的 17%，其中 65% 未经修改直接合入[[9]](https://doi.org/10.1145/3377813.3381350)。每周新增 20 个开关、平均活 180 天，按利特尔定律线上同时有 514 个。Knight Capital 2012 年的新代码复用了一个旧功能的标志位，那个旧功能 2003 年就停用了[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。
 
-本篇在全书四个维度中以安全边界与回退为主线，默认值、最后已知值和熔断开关都是控制器失灵时的停靠点；信号与时延对应 SDK 缓存的年龄和翻转的传播时延；执行与爆炸半径对应灰度比例和分桶方式，决定一次翻转影响哪些用户及影响是否一致；增益与稳定出现在开关服务恢复后的重连惊群上。配置的推送通道和最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，二进制渐进发布见 [CTL-14](./14-progressive-delivery-controllers.md)，实验组与对照组的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，自动熔断器见 [CTL-08](./08-circuit-breaker-outlier.md)。功能开关的基本用法和「部署与发布分离」方法论在 SRE-RunBook 的 SRE-09 第 7 章，本篇不重讲。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度中以安全边界与回退为主线，默认值、最后已知值和熔断开关都是控制器失灵时的停靠点；信号与时延对应 SDK 缓存的年龄和翻转的传播时延；执行与爆炸半径对应灰度比例和分桶方式，决定一次翻转影响哪些用户及影响是否一致；增益与稳定出现在开关服务恢复后的重连惊群上。配置的推送通道和最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，二进制渐进发布见 [CTL-14](./14-progressive-delivery-controllers.md)，实验组与对照组的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，自动熔断器见 [CTL-08](./08-circuit-breaker-outlier.md)。功能开关的基本用法和「部署与发布分离」方法论在 第 7 章，本篇不重讲。文中公开资料核对于 2026 年 12 月。
 
 ![开关是每个进程里的控制器，缓存决定它看到多旧的设定](assets/16-feature-flags-kill-switch/fig-01.svg)
 
@@ -212,7 +212,7 @@ LaunchDarkly 的 Java 共享库里有一个判断 HTTP 错误是否可恢复的�
 
 Cloudflare 2025-12-05 是熔断开关本身路径出问题的例子，第 5.1 节细读：开关有标准流程、用过多次，那天第一次作用于一种规则动作，跳过该动作之后的结果处理代码有缺陷[[7]](https://blog.cloudflare.com/5-december-2025-outage/)。Google Cloud 2025-06-12 是反方向的例子：新代码路径要一次策略变更才会触发，按区域发布期间从未执行过，它带着一个关闭该路径的红色按钮，但没有功能开关保护；红色按钮约 25 分钟时准备好推出，40 分钟内推完[[24]](https://status.cloud.google.com/incidents/ow5i3PPK96RduMcb1SsW)。这一起的完整经过见 [CTL-13](./13-config-push-poison-pill.md) 第 5.3 节。
 
-测试组合可以按 Hodgson 给的最小集合来定：预期上线的配置，即当前生产配置加上本次要打开的开关；回退配置，即本次要打开的开关全部关闭；很多团队还会测一遍全部打开的配置，防止未来版本出现意外回归[[11]](https://martinfowler.com/articles/feature-toggles.html)。熔断开关要再加一个维度：开关能作用的每一种对象类型，都要实际执行过一次「按下」。一个能停用规则的开关，如果规则动作有 block、log、skip、execute 四种，就要有四个用例；演练记录里写清每种类型最近一次按下的日期。演练方法见 SRE-RunBook 的 SRE-16。
+测试组合可以按 Hodgson 给的最小集合来定：预期上线的配置，即当前生产配置加上本次要打开的开关；回退配置，即本次要打开的开关全部关闭；很多团队还会测一遍全部打开的配置，防止未来版本出现意外回归[[11]](https://martinfowler.com/articles/feature-toggles.html)。熔断开关要再加一个维度：开关能作用的每一种对象类型，都要实际执行过一次「按下」。一个能停用规则的开关，如果规则动作有 block、log、skip、execute 四种，就要有四个用例；演练记录里写清每种类型最近一次按下的日期。
 
 ### 4.3 开关依赖与组合爆炸
 
@@ -241,7 +241,7 @@ Uber 的 Piranha 论文给了一个规模参照。论文把造成技术债的开
 
 开关平台也在把清理做成默认流程。Unleash 在开关超过类型的预期寿命后把它标成「可能过期」，人工标记过期会产生 `feature-stale-on` 事件，可以接自动化去通知、让包含过期开关的构建失败，或者自动开删除开关的合并请求[[29]](https://docs.getunleash.io/reference/technical-debt)。清理阶段的开关如果 7 天没有被使用，会自动出现在建议归档的列表里；项目还可以设开关命名规则，文档给出的理由是防止复用旧名字，以免意外重新启用过时的功能[[12]](https://docs.getunleash.io/reference/feature-toggles)。
 
-复用正是过期开关最坏的结局。美国证券交易委员会（SEC）的处罚令写道，Knight 在 2003 年停用了 Power Peg 功能，代码却一直留在服务器上且可被调用；2012 年的新代码复用了以前用来激活 Power Peg 的标志位，一台服务器漏部署了新代码，带新标志位的订单在那台服务器上触发了停用 9 年的旧代码[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。完整经过和回滚的部分见 [CTL-14](./14-progressive-delivery-controllers.md) 第 5.2 节与 SRE-RunBook 的 SRE-01。Piranha 论文在讲过期开关的危害时引的也是这一起，并补了一点：没用的控制流路径本身就是可靠性风险，后端下发给应用的配置载荷里坏一个比特，就可能改变应用的整体行为[[9]](https://doi.org/10.1145/3377813.3381350)。
+复用正是过期开关最坏的结局。美国证券交易委员会（SEC）的处罚令写道，Knight 在 2003 年停用了 Power Peg 功能，代码却一直留在服务器上且可被调用；2012 年的新代码复用了以前用来激活 Power Peg 的标志位，一台服务器漏部署了新代码，带新标志位的订单在那台服务器上触发了停用 9 年的旧代码[[10]](https://www.sec.gov/files/litigation/admin/2013/34-70694.pdf)。Piranha 论文在讲过期开关的危害时引的也是这一起，并补了一点：没用的控制流路径本身就是可靠性风险，后端下发给应用的配置载荷里坏一个比特，就可能改变应用的整体行为[[9]](https://doi.org/10.1145/3377813.3381350)。
 
 ## 第 5 章 · 典型故障与公开事故：熔断开关首次作用于新类型、开关服务失联与分桶不一致
 

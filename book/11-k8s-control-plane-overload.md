@@ -12,7 +12,7 @@
 - **洗牌分片隔离少数吵闹流，挡不住一群**：128 个队列、每流抽 6 个时，1 个吵闹流占满一个小流全部队列的概率是 1/5,423,611,200，16 个时是 2.21%，64 个时是 75.18%。同一个 ServiceAccount 的所有 Pod 默认算一个流 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go)。
 - **客户端限速按进程计，恢复时间由最慢的一层决定**：client-go 默认 5 QPS、Burst 10 [[8]](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/config.go)，kube-controller-manager 是 20 / 30 [[9]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)，controller-runtime 从 v0.21.0 起默认不限 [[10]](https://github.com/kubernetes-sigs/controller-runtime/releases/tag/v0.21.0)。排空 10,000 个键（每键 2 次 API 调用）三种配置分别要 3998.0 s、998.5 s 和 100.0 s；工作队列的全局重试桶把 5,000 个同时失败的键摊到 490.0 s 里 [[11]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)。
 
-按全书四个控制维度看，信号与时延对应 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定对应 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后的稳定性。执行与爆炸半径对应一次 LIST 占用的席位与内存；边界与回退对应豁免级、watch cache 初始化期间的 429，以及控制面锁死时的应急入口。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。etcd 本身见 DATA-08，此处聚焦 API Server 与客户端这一层的流控。
+按全书四个控制维度看，信号与时延对应 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定对应 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后的稳定性。执行与爆炸半径对应一次 LIST 占用的席位与内存；边界与回退对应豁免级、watch cache 初始化期间的 429，以及控制面锁死时的应急入口。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。此处聚焦 API Server 与客户端这一层的流控。
 
 ![客户端三道闸与服务端 APF 串成一条反馈回路](assets/11-k8s-control-plane-overload/fig-01.svg)
 
@@ -241,7 +241,7 @@ $$
 
 OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务，复盘正文记录部署时间为太平洋时间 15:12，时间线则显示变更于 14:51 到 15:20 推送至所有集群。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
 
-从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 SRE-23 的复盘 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
+从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现 的复盘 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
 和本篇最相关的是止血。修复要删除这个服务，删除要访问 Kubernetes API，而 API 正被它压垮，复盘称之为被锁在外面 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。工程师并行推进三条线：缩小集群规模，降低总 API 负载；封锁到 Kubernetes 管理 API 的网络访问，挡住新的高开销请求；扩容 API Server 处理积压，好把修复推下去。用本篇的语言说，分别是减少客户端数 $`M`$、在 APF 之外的网络层弃载、增加服务容量。
 

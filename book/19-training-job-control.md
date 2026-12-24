@@ -10,7 +10,7 @@
 - **慢节点控制靠滑窗迟滞防误杀，靠换机耗时定动作门槛**：NVIDIA Resiliency Extension（NVRx）同时计算同构相对分与单卡历史个体分[[9]](https://github.com/NVIDIA/nvidia-resiliency-ext/blob/main/docs/source/straggler_det/usage_guide.rst)。在 2,048 节点、单窗口 0.1% 瞬态毛刺率下，连续 3 个 2 分钟窗口越界才动作，可把 24 小时误摘除率从 100.00% 压到 0.15%。仅当降速比例 $`s > C_{\text{swap}} / T_{\text{rem}}`$（热备 3 min 对应 1.67%，冷排队 30 min 对应 16.67%）时，主动换机才净赚算力。
 - **自动重启先隔离坏机，再用进度校验机制限制爆炸半径**：OPT-175B 早期 124 台节点仅配 4 台缓冲机且坏机未隔离，反复拿回原坏机（按均匀随机重抽折算命中率达 96.88%）[[10]](https://arxiv.org/abs/2205.01068)[[11]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/27_percent_update.md)[[12]](https://github.com/facebookresearch/metaseq/blob/main/projects/OPT/chronicles/56_percent_update.md)。Meta 研究集群曾出现单个 1,024 卡作业重入队 35 次、累计触发 548 次抢占[[2]](https://arxiv.org/abs/2410.21680)。完整做法是退出码分流（确定性错误零次重试[[13]](https://kubernetes.io/docs/concepts/workloads/controllers/job/)）、重排前 `cordon`/`DRAIN` 隔离[[14]](https://slurm.schedmd.com/prolog_epilog.html)与步数进度校验机制联动。
 
-本篇在全书四个维度里的位置：信号与时延对应单步分段计时、NCCL 心跳超时与落盘完成信号，增益与稳定对应检查点周期凸优化与慢卡滑窗迟滞，执行与爆炸半径对应原地重启、热备换机与重入队引发的二阶抢占，安全边界与回退对应异步检查点背压、退出码分流与无进展熔断。GPUDirect Storage 与并行文件系统落盘 I/O 见 SYS-19，单机 Xid/ECC 与节点自愈见 SYS-20，机群硬件故障统计与备机容量见 FAC-18，单卡功耗墙与热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)，本篇聚焦作业级控制器。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度里的位置：信号与时延对应单步分段计时、NCCL 心跳超时与落盘完成信号，增益与稳定对应检查点周期凸优化与慢卡滑窗迟滞，执行与爆炸半径对应原地重启、热备换机与重入队引发的二阶抢占，安全边界与回退对应异步检查点背压、退出码分流与无进展熔断。单卡功耗墙与热降频见 [CTL-18](./18-gpu-power-thermal-throttling.md)，本篇聚焦作业级控制器。文中公开资料核对于 2026 年 12 月。
 
 ![四层训练作业保护机制将万卡中断损耗压进 10% 以内](assets/19-training-job-control/fig-01.svg)
 
@@ -128,7 +128,7 @@ CheckFreq（FAST 2021）与 PyTorch `torch.distributed.checkpoint.async_save`（
 
 ## 第 3 章 · 慢节点在线检测控制环：双轨评分、滑窗迟滞与换机盈亏线
 
-单台仍在工作但变慢的节点足以拖慢数千张 GPU，且常伪装成缓慢的集合通信[[1]](https://arxiv.org/abs/2407.21783)。底层遥测与物理成因见 OBS-18、NET-20 与 [CTL-18](./18-gpu-power-thermal-throttling.md)；在作业控制层面，核心是做好信号剥离、防误杀迟滞与换机决策门槛。
+单台仍在工作但变慢的节点足以拖慢数千张 GPU，且常伪装成缓慢的集合通信[[1]](https://arxiv.org/abs/2407.21783)。在作业控制层面，核心是做好信号剥离、防误杀迟滞与换机决策门槛。
 
 ### 3.1 剥离屏障等待假象：CUDA Event 计算计时与双轨归一化评分
 

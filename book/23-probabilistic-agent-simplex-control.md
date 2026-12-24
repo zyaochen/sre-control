@@ -10,7 +10,7 @@
 - **单步限幅防不住慢漂移，必须叠加滑动窗口积分预算与单调底线**：模型 4 算例里，漂移 Agent 每 5 分钟发出 -4.5% 微步缩容，12 步全部通过 5% 单步检查，乘法累积却吃掉 42.5% 容量（第 4 步破 85% 底线，第 8 步破 70% 负载线）。叠加 60 分钟 15% 积分预算与 85% 单调底线后，第 4 步被精准截停在 85.0%，后续 8 步全拦。
 - **恢复回路一旦与 LLM 栈共享命运，高可用会被循环依赖拖垮**：按静态稳定与故障隔离原则[[9]](https://aws.amazon.com/builders-library/static-stability-using-availability-zones/)[[10]](https://docs.aws.amazon.com/whitepapers/latest/aws-fault-isolation-boundaries/control-planes-and-data-planes.html)，在年均 24 次故障、自动止血 2 min、死锁后人工接管 60 min 的算例中，零 LLM 基线年停机 48.1 min（99.9908%，4.04 个 9）；当恢复回路与 LLM 栈存在 60% 共模耦合（$`\beta = 0.60`$）时，年停机暴涨 18.5 倍至 888.8 min（2.77 个 9）；缺带外切断开关时更扩大至 1,323.6 min（27.5 倍，模型 5）。
 
-本篇在全书四个维度里的位置：[CTL-01](./01-feedback-loop-anatomy.md) 到 [CTL-20](./20-global-traffic-shift-control.md) 讨论的都是确定性控制器，本篇把同一套四维框架推进到概率型 Agent 回路——信号与时延维度量化 5–45 s 推理长尾对相位裕度的摧毁；增益与稳定维度用 Simplex、离散 CBF 与 ADT 驻留替代线性稳定假设；执行与爆炸半径维度解决多步慢漂移与执行器侧 OPA/CEL 校验；保护机制与回退维度论证零 LLM 基线与带外切断的不可妥协性。姊妹书分工：多 Agent 仲裁与值班指挥见 SRE-RunBook；提示词注入与零信任防欺骗见 SRE-Security；TLA+/TLC 形式化验证与仿真见 可靠性形式化验证与故障仿真；一线现场取证见 生产故障现场取证与排障实录。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度里的位置：[CTL-01](./01-feedback-loop-anatomy.md) 到 [CTL-20](./20-global-traffic-shift-control.md) 讨论的都是确定性控制器，本篇把同一套四维框架推进到概率型 Agent 回路——信号与时延维度量化 5–45 s 推理长尾对相位裕度的摧毁；增益与稳定维度用 Simplex、离散 CBF 与 ADT 驻留替代线性稳定假设；执行与爆炸半径维度解决多步慢漂移与执行器侧 OPA/CEL 校验；保护机制与回退维度论证零 LLM 基线与带外切断的不可妥协性。文中公开资料核对于 2026 年 12 月。
 
 ![Simplex 用确定性监督器和基线控制器包住概率型 Agent](assets/23-probabilistic-agent-simplex-control/fig-01.svg)
 
@@ -39,7 +39,7 @@
 | 被控对象 | 多 AZ 服务集群、缓存、连接池与数据库 | 同一套生产集群 | 在 Agent 思考的数十秒内对象状态已发生显著漂移 |
 | 故障域 | 本地进程或同区控制面，资源开销极小 | 外部或共享 GPU 推理池、模型网关、向量库、工具代理 | 推理集群拥塞、限流、超时，甚至与被控集群形成循环依赖 |
 
-NIST 人工智能风险管理框架（AI RMF 1.0）与生成式 AI 专项档案（NIST AI 600-1）均指出，大语言模型输出具有概率性、上下文敏感与非单调泛化特征，离线高均值准确率不能等价为运行时安全保证[[11]](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)[[12]](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)。OWASP LLM Top 10 也将过度代理权与间接提示词注入列为核心风险：异常请求把诱导文本打进日志，Agent 排障拉取日志后就会被污染[[13]](https://genai.owasp.org/llm-top-10/)。安全纵深防御见 SRE-Security；从控制论视角看，无论偏差源于随机采样、权重静默升级还是日志投毒，后果完全一致——控制器映射不再满足有界增益与李雅普诺夫单调性。
+NIST 人工智能风险管理框架（AI RMF 1.0）与生成式 AI 专项档案（NIST AI 600-1）均指出，大语言模型输出具有概率性、上下文敏感与非单调泛化特征，离线高均值准确率不能等价为运行时安全保证[[11]](https://nvlpubs.nist.gov/nistpubs/ai/nist.ai.100-1.pdf)[[12]](https://nvlpubs.nist.gov/nistpubs/ai/NIST.AI.600-1.pdf)。OWASP LLM Top 10 也将过度代理权与间接提示词注入列为核心风险：异常请求把诱导文本打进日志，Agent 排障拉取日志后就会被污染[[13]](https://genai.owasp.org/llm-top-10/)。从控制论视角看，无论偏差源于随机采样、权重静默升级还是日志投毒，后果完全一致——控制器映射不再满足有界增益与李雅普诺夫单调性。
 
 ### 1.2 非平稳增益与幻觉脉冲：李雅普诺夫单调性为什么不再成立
 
