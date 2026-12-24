@@ -74,26 +74,6 @@
 | 评审一组控制器参数：利用率目标、重试次数、摘除上限、金丝雀时长 | CTL-22 第 9 章 | CTL-22 第 1–7 章对应的正文篇 |
 | 值班要快速定界，或者想把公开事故改成演练题 | CTL-21 第 2、6 章 | 对应篇目第 6 章的 Runbook |
 
-## 与系列其他书的分工
-
-本书只讲控制器本身：它读什么信号、怎样算动作、动作多大、失灵时停在哪里。下表是正文里明确交给别的书展开的部分。
-
-| 主题 | 在这里 | 在别处 |
-|---|---|---|
-| SLO、变更管理、容量规划、切流指挥、依赖治理与 Kubernetes 控制循环的方法论 | 引用 SRE-09、SRE-10、SRE-13、SRE-15、SRE-18 的结论，只讲对应控制器的设计与失效 | [SRE-RunBook](https://zyaochen.github.io/sre-runbook/) |
-| Anycast、GSLB 与 BGP 机制，TCP 拥塞控制，Envoy 数据面 | CTL-20 只讲切流的速率、冷启动和切回迟滞；CTL-05 拿 TCP 拥塞窗口作对照 | [SRE-Network](https://zyaochen.github.io/sre-network/) NET-03、NET-11、NET-16 |
-| cgroup CPU 节流与 PSI、kubelet 驱逐水线、调度器与镜像拉取、单机 GPU Xid/ECC 与 Checkpoint 存储 | CTL-02、CTL-05 只把节流比例当作信号；CTL-12 讲节点生命周期控制器的驱逐速率；CTL-09 只算扩容链路上的时延；CTL-18、CTL-19 只讲功耗墙、慢卡放大、保存周期与重启预算 | [SRE-System](https://zyaochen.github.io/sre-system/) SYS-11、SYS-12、SYS-14、SYS-15、SYS-19、SYS-20 |
-| 连接池、etcd、Raft 选主、围栏令牌、在线 schema 变更与缓存雪崩 | CTL-11 只讲 API Server 与 Informer 这一层的流控；CTL-04、CTL-12 只借 Raft 选主与围栏令牌的结论；CTL-14 只讲先扩后缩的兼容前提 | [SRE-Data](https://zyaochen.github.io/sre-data/) DATA-04、DATA-06、DATA-07、DATA-08、DATA-11、DATA-14 |
-| WAF 规则的正则引擎、灰度与熔断 | CTL-13、CTL-16 从推送回路和开关的角度讲同几起事故 | [SRE-Security](https://zyaochen.github.io/sre-security/) SEC-17 |
-| 遥测数学、PromQL 窗口与规则评估延迟、变更事件接入与对照窗口检验 | CTL-02、CTL-09 只算窗口带来的信号年龄；CTL-15 讲判定的功效、序贯检验与偷看问题 | [SRE-Observability](https://zyaochen.github.io/sre-observability/) OBS-01、OBS-09、OBS-16 |
-| 配电层级、断路器跳闸曲线、机柜功率预算、高密液冷、柴发带载、硬件故障统计与固件管理 | CTL-17、CTL-18、CTL-19 只讲封顶、降频与作业级控制器 | 姊妹书 [SRE-Facility](https://zyaochen.github.io/sre-facility/) FAC-02、FAC-03、FAC-07、FAC-16、FAC-17、FAC-18 |
-| GPU 算力池化、万卡训练编排、在线推理显存与 PD 分离、模型网关与 Agent 防失控 | CTL-18、CTL-19 只讲热限频与步级作业控制环，AI 平台全栈运维外链 | [SRE-AI Infra](https://zyaochen.github.io/sre-ai-infra/) |
-| JVM/Go/Python/Node.js 内存与 GC、进程内并发舱壁、客户端 SDK、消息幂等与在线真实取证 | CTL-05–08 聚焦跨服务自适应并发与熔断控制器，单进程内部运行时外链 | [SRE-Runtime](https://zyaochen.github.io/sre-runtime/) |
-| IaC 状态切分与漂移、CI/CD 自依赖、GitOps 多集群、压测 FinOps 与区域级冷启动 | CTL-13–16 只讲推送与发布控制回路，底层平台工程与冷启动自举外链 | [SRE-Platform](https://zyaochen.github.io/sre-platform/) |
-| 全球多 CDN 切流、DNS TTL 排空、移动端弱网退避、客户端分阶段放量与边缘混沌逃逸 | CTL-07、CTL-16 讲重试预算与流量切流控制理论，全球边缘、CDN 与移动客户端实践外链 | [SRE-Edge](https://zyaochen.github.io/sre-edge/) |
-| 1978–2026 分布式共识、选主、租约围栏、成员管理（Gossip/SWIM）与确定性仿真的理论推演 | CTL-04、CTL-12 聚焦线上反馈控制环、协调风暴与排障 Runbook，共识与分布式协调算法的理论推导与仿真外链姊妹卷 | [分布式算法演进录](https://zyaochen.github.io/distributed-algorithms/) |
-| 22 起跨层大停机逐分钟解剖、50 道开放架构推演题与 TLA+/DES 形式化验证仿真 | 本书聚焦线上排障、定量算术与值班 Runbook，跨层全栈事故、评审推演与可执行形式化仿真外链其余四卷编外体系 | [世界级生产事故解剖录](https://zyaochen.github.io/outage-anatomy/)、[SRE 架构评审与故障推演](https://zyaochen.github.io/sre-review-drills/)、[可靠性形式化验证与故障仿真](https://zyaochen.github.io/reliability-verification/)、[生产故障现场取证与排障实录](https://zyaochen.github.io/sre-debugging-labs/) |
-
 ## 限制
 
 - 事实与数字只取公开资料：IETF RFC、学术论文、Kubernetes 与 Envoy 等开源项目的文档和源码，以及各家公开发布的事故复盘。正文每个事实带内联引用，可以点开核对。

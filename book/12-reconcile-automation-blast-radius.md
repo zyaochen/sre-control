@@ -10,7 +10,7 @@
 - **限速限的是速度，比例上限限的是范围**：2,000 个对象、上游输入被截成 1 条的示意场景里，1 个/s 的令牌桶到第 240 s 人工介入时已删掉 250 个，只是把删光的时间拉到 33 min 9 s；单轮删除超过 5% 就拒绝执行并停在原地，删除数是 0。Argo CD 的空集保护只拦完全为空的目标集[[6]](https://argo-cd.readthedocs.io/en/stable/user-guide/auto_sync/)，挡不住截断。
 - **公开事故里，空输入被当成全部或默认值是反复出现的触发器**：Google SRE 书记录的退役自动化把空集解释为所有机器，几分钟内擦掉了 CDN 全部机器的磁盘[[7]](https://sre.google/sre-book/automation-at-google/)。Cloudflare 2026-02-20 的清理子任务把不带值的查询参数读成全部 BYOIP 前缀，50 分钟里撤回 1,100 个前缀后才被人工终止[[8]](https://blog.cloudflare.com/cloudflare-outage-february-20-2026/)。Google Cloud 2024 年披露的 GCVE 事故中，留空的参数落入 1 年默认期限，到期后私有云被自动删除[[9]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
-本篇落在全书的执行与爆炸半径维度，同时涉及另外三个维度：缓存视图陈旧与选主依赖本地计时属于信号与时延，自触发循环和多控制器争抢同一批对象属于增益与稳定，比例上限、原地停住和人工确认点属于安全边界与回退。回路五要素见 [CTL-01](./01-feedback-loop-anatomy.md)，多控制器互扰见 [CTL-04](./04-oscillation-stability.md)，API Server 一侧的 List 风暴、优先级与公平性和工作队列限速见 [CTL-11](./11-k8s-control-plane-overload.md)，配置推送的分阶段与最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，控制循环方法论见 [SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
+本篇落在全书的执行与爆炸半径维度，同时涉及另外三个维度：缓存视图陈旧与选主依赖本地计时属于信号与时延，自触发循环和多控制器争抢同一批对象属于增益与稳定，比例上限、原地停住和人工确认点属于安全边界与回退。回路五要素见 [CTL-01](./01-feedback-loop-anatomy.md)，多控制器互扰见 [CTL-04](./04-oscillation-stability.md)，API Server 一侧的 List 风暴、优先级与公平性和工作队列限速见 [CTL-11](./11-k8s-control-plane-overload.md)，配置推送的分阶段与最后已知良好版本见 [CTL-13](./13-config-push-poison-pill.md)，控制循环方法论见 SRE-18。文中公开资料核对于 2026 年 12 月，Kubernetes 行为以当时的官方文档和主干源码为准。
 
 ![错误输入经差集放大成全量动作，保护机制要卡在执行之前](assets/12-reconcile-automation-blast-radius/fig-01.svg)
 
@@ -129,15 +129,15 @@ client-go 选主库的包注释写明，它不保证只有一个客户端以主�
 所以防护放在写入的落点上，按落点分两类：
 
 1. **写 Kubernetes 对象**：用乐观并发。更新时带上读到的 `resourceVersion`，对象在此期间被改过，API Server 返回 409 Conflict[[22]](https://kubernetes.io/docs/reference/using-api/api-concepts/)；删除时带 UID 和 `resourceVersion` 前置条件。新主已经动过的对象，旧主的陈旧写入会被拒绝。新主还没动过的对象，陈旧写入会成功，但下一轮协调会按当前状态纠正它，前提是这个动作可以被纠正。
-2. **写外部系统**（云 API、负载均衡、DNS、数据库管理面）：外部系统不认识 `resourceVersion`，可行做法按强度排有三种。外部系统支持条件写入时，把 Lease 的 `leaseTransitions` 当作代际号随请求带上，下游只接受不小于已见代际号的请求，这就是 [DATA-07](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/) 讲的围栏令牌。不支持条件写入时，所有外部动作做成幂等（先查后建、带客户端幂等键）。对删除这类不可逆动作，执行前再确认一次距上次成功续约的剩余时间大于这次调用的超时。
+2. **写外部系统**（云 API、负载均衡、DNS、数据库管理面）：外部系统不认识 `resourceVersion`，可行做法按强度排有三种。外部系统支持条件写入时，把 Lease 的 `leaseTransitions` 当作代际号随请求带上，下游只接受不小于已见代际号的请求，这就是 DATA-07 讲的围栏令牌。不支持条件写入时，所有外部动作做成幂等（先查后建、带客户端幂等键）。对删除这类不可逆动作，执行前再确认一次距上次成功续约的剩余时间大于这次调用的超时。
 
 client-go 主干源码里出现了 alpha 的写入闸门：选主器不在任期内时，经它包装的客户端发出的非安全方法请求会被拒绝，进行中的写入会被取消[[3]](https://github.com/kubernetes/client-go/blob/master/tools/leaderelection/leaderelection.go)。它在进程内工作，挡得住“放弃之后还在发”的请求，挡不住进程整体被冻结期间已经离开本机的请求，所以第 1、2 条仍然需要。
 
-两个执行器竞争同一份外部状态的公开案例是 AWS 2025 年 10 月的 DynamoDB 事故：DNS Enactor 在三个可用区冗余且完全独立地运行，其中一个遇到异常延迟，它在开始应用时做的“本计划比已应用的更新”检查到写入时已经过时，一份旧得多的计划覆盖了区域端点上的新计划。另一个 Enactor 的清理流程随即删掉这份旧计划，导致区域端点的 IP 地址全部被移除[[23]](https://aws.amazon.com/message/101925/)。这里没有选主，但结构相同：检查与动作之间隔着一段不受控的延迟。完整分析见 [SRE-14](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)。
+两个执行器竞争同一份外部状态的公开案例是 AWS 2025 年 10 月的 DynamoDB 事故：DNS Enactor 在三个可用区冗余且完全独立地运行，其中一个遇到异常延迟，它在开始应用时做的“本计划比已应用的更新”检查到写入时已经过时，一份旧得多的计划覆盖了区域端点上的新计划。另一个 Enactor 的清理流程随即删掉这份旧计划，导致区域端点的 IP 地址全部被移除[[23]](https://aws.amazon.com/message/101925/)。这里没有选主，但结构相同：检查与动作之间隔着一段不受控的延迟。完整分析见 SRE-14。
 
 ## 第 3 章 · 级联驱逐：节点生命周期控制器的速率档位与中断预算
 
-节点驱逐是 Kubernetes 自带的最大执行器之一，一次动作搬走一整台机器上的 Pod。它的驱逐限速按失联比例分档，差 1 台节点结果就差一个数量级。kubelet 按本机资源水线做的驱逐是另一套机制，见 [SYS-15](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)。
+节点驱逐是 Kubernetes 自带的最大执行器之一，一次动作搬走一整台机器上的 Pod。它的驱逐限速按失联比例分档，差 1 台节点结果就差一个数量级。kubelet 按本机资源水线做的驱逐是另一套机制，见 SYS-15。
 
 ### 3.1 从失联到驱逐的时间链
 
@@ -179,7 +179,7 @@ Pod 这一侧，Kubernetes 自动为 `not-ready` 和 `unreachable` 两个污点�
 三个和爆炸半径直接相关的细节：
 
 - **百分比的取整方向不一致**：PDB 的 `minAvailable` 和 `maxUnavailable` 用百分比时都向上取整，7 个副本配 `minAvailable: 50%`，要求 4 个可用；文档特别指出，`maxUnavailable` 向上取整意味着实际中断数可以超过你写的百分比[[28]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)。Deployment 滚动更新的 `maxUnavailable` 由百分比换算时向下取整，默认 25%[[29]](https://kubernetes.io/docs/concepts/workloads/controllers/deployment/)。同样 7 个副本、同样写 25%，Deployment 一次最多停 1 个，PDB 却允许中断 2 个。
-- **不健康 Pod 的驱逐策略**：`unhealthyPodEvictionPolicy` 自 1.31 起稳定，默认 `IfHealthyBudget`：Running 但未就绪的 Pod，只有在应用整体未受损（`currentHealthy` 不小于 `desiredHealthy`）时才能被驱逐。文档承认这对排空节点有负面影响，处于 CrashLoopBackOff 或报不出 Ready 的应用会挡住排空；`AlwaysAllow` 允许驱逐这类 Pod[[28]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)。PDB 设错的两个方向和节点预算的叠加，[SRE-18](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/) 第 7 章有展开。
+- **不健康 Pod 的驱逐策略**：`unhealthyPodEvictionPolicy` 自 1.31 起稳定，默认 `IfHealthyBudget`：Running 但未就绪的 Pod，只有在应用整体未受损（`currentHealthy` 不小于 `desiredHealthy`）时才能被驱逐。文档承认这对排空节点有负面影响，处于 CrashLoopBackOff 或报不出 Ready 的应用会挡住排空；`AlwaysAllow` 允许驱逐这类 Pod[[28]](https://kubernetes.io/docs/tasks/run-application/configure-pdb/)。PDB 设错的两个方向和节点预算的叠加，SRE-18 第 7 章有展开。
 - **执行器自己的速率**：Karpenter 的 NodePool 没有定义中断预算时，默认 `nodes: 10%`[[30]](https://karpenter.sh/docs/concepts/disruption/)，200 台的节点池一次最多自愿中断 20 台。Monzo 在 2020 年的文章里记录了没有速率上限的后果：VPA 打开 Auto 模式后，更新器开始驱逐需要调整的 Pod，数千个 Pod 被快速连续驱逐，没有任何速度限制；他们随后向上游贡献了可配置的驱逐速率限制。文章还指出 VPA 用的驱逐不遵守 Deployment 的滚动策略，可能同时驱逐某个服务的全部副本[[31]](https://monzo.com/blog/2020/10/19/autoscaling-monzo)。
 
 PDB 是“每个应用最多少几个”，节点预算是“每次最多动几台”，驱逐速率是“每秒最多动几台”。三者各管一层，缺一层，那一层的范围就只受执行器自身吞吐限制。
@@ -224,7 +224,7 @@ PDB 是“每个应用最多少几个”，节点预算是“每次最多动几�
 
 ## 第 5 章 · 典型故障与公开事故：空输入、空参数与阈值下方的级联
 
-几起相关事故已在别处展开：AWS S3 2017-02-28 的命令参数输错导致移除的服务器多于预期，AWS 的结论是工具允许过快地移除过多容量，整改是放慢移除速度并在低于子系统最低容量时拒绝执行[[36]](https://aws.amazon.com/message/41926/)，行动项分析见 [SRE-08](https://zyaochen.github.io/sre-runbook/08-postmortem/)。Atlassian 2022 年 4 月的站点误删与恢复见 [DATA-05](https://zyaochen.github.io/sre-data/05-corruption-backup-pitr/)，Datadog 2023-03-08 集群自动扩缩器加节点到上限以及 Spotify 2026-09-29 发布系统反复覆写副本数见 [CTL-09](./09-autoscaling-loops.md)。下面三起公开事故的触发都是一个语义上表示“全部”或“默认”的输入。
+几起相关事故已在别处展开：AWS S3 2017-02-28 的命令参数输错导致移除的服务器多于预期，AWS 的结论是工具允许过快地移除过多容量，整改是放慢移除速度并在低于子系统最低容量时拒绝执行[[36]](https://aws.amazon.com/message/41926/)，行动项分析见 SRE-08。Atlassian 2022 年 4 月的站点误删与恢复见 DATA-05，Datadog 2023-03-08 集群自动扩缩器加节点到上限以及 Spotify 2026-09-29 发布系统反复覆写副本数见 [CTL-09](./09-autoscaling-loops.md)。下面三起公开事故的触发都是一个语义上表示“全部”或“默认”的输入。
 
 ### 5.1 【公开事故】Cloudflare 2026-02-20：清理子任务把不带值的参数读成全部前缀
 
@@ -246,13 +246,13 @@ Cloudflare 的复盘（2026-02-21 发布）交代的经过如下[[8]](https://bl
 
 ### 5.2 【公开事故】Google 退役自动化：空集被解释为全部机器（Google SRE 书记录，未注明日期）
 
-《Site Reliability Engineering》第 7 章的边栏“Automation: Enabling Failure at Scale”记录了这起事故[[7]](https://sre.google/sre-book/automation-at-google/)，完整经过见 [SRE-24](https://zyaochen.github.io/sre-runbook/24-aiops-to-agents/) 的 5.3 节。机架退役的自动化在磁盘覆写（Diskerase）成功之后失败，调试时整个流程被从头重启；这一次算出的待擦除机器集合是空集，判断本身没错，但空集被当成特殊值解释为“全部”，几分钟内所有托管机房（colo）里的几乎全部 CDN 机器都被擦了盘。数据中心继续服务用户，外部只看到延迟略升；团队用将近两天重装机器，之后加了合理性检查、速率限制，并让退役工作流可以幂等重入[[7]](https://sre.google/sre-book/automation-at-google/)。
+《Site Reliability Engineering》第 7 章的边栏“Automation: Enabling Failure at Scale”记录了这起事故[[7]](https://sre.google/sre-book/automation-at-google/)，完整经过见 SRE-24 的 5.3 节。机架退役的自动化在磁盘覆写（Diskerase）成功之后失败，调试时整个流程被从头重启；这一次算出的待擦除机器集合是空集，判断本身没错，但空集被当成特殊值解释为“全部”，几分钟内所有托管机房（colo）里的几乎全部 CDN 机器都被擦了盘。数据中心继续服务用户，外部只看到延迟略升；团队用将近两天重装机器，之后加了合理性检查、速率限制，并让退役工作流可以幂等重入[[7]](https://sre.google/sre-book/automation-at-google/)。
 
 这起事故的三个要素在本篇都有对应：空集作为特殊值（第 4.1 节）；执行器高效到几分钟内覆盖全部机器，没有速率限制（第 4.2 节）；从头重跑一个已经执行了一半的流程，是 Sieve 说的中间态问题（第 1.4 节），整改里的“幂等”正是针对它。复盘没有写机器数量和日期，这里不补。
 
 ### 5.3 【公开事故】Google Cloud GCVE（2024 年 5 月披露）：留空的参数变成一年后的自动删除
 
-Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[9]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 [SRE-20](https://zyaochen.github.io/sre-runbook/20-everything-as-code/) 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。整改措施包括弃用那个内部工具（该容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库、人工复查所有 GCVE 私有云，以及修正这类部署流程把私有云设为待删除的系统行为[[9]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
+Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 UniSuper 的事故[[9]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)，完整经过见 SRE-20 第 10 章。2023 年初，运维人员用一个内部工具为该客户部署 GCVE 私有云，一个输入参数留空，系统填入了当时无人知晓的默认值：固定 1 年期限，期满自动删除。一年后私有云被删除；删除不是客户发起的，所以没有通知。同区域 Cloud Storage 里的备份未受影响，与第三方备份软件一起协助了快速恢复。整改措施包括弃用那个内部工具（该容量管理工具在 2023 年第四季度已弃用并完全自动化）、清理系统数据库、人工复查所有 GCVE 私有云，以及修正这类部署流程把私有云设为待删除的系统行为[[9]](https://cloud.google.com/blog/products/infrastructure/details-of-google-cloud-gcve-incident)。
 
 这起事故补上了前两起没有的维度：时间。错误输入在 2023 年初进入系统，执行器在一年后才动作，这个默认期限在那之前无人知晓。到期删除是一个以时间为触发的控制器，它的差集在一年前就已经算好。对这类延迟执行的自动化，第 4 章的安全限制要加一条：不可逆动作执行前，重新确认触发它的参数来自明确的输入，而不是缺省值；无人显式设置的到期时间，到期前通知并进入人工确认。复盘也写明，客户发起的删除会先通知，这条路径恰好是默认值路径没有的。
 
@@ -290,11 +290,6 @@ Google Cloud 2024-05-24 发布的说明交代了这起影响澳大利亚客户 U
 - [CTL-11｜伸缩与编排｜Kubernetes 控制面过载：Informer 重新 List 风暴、API 优先级与公平性、工作队列限速](./11-k8s-control-plane-overload.md)
 - [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)
-- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)
-- [SRE-08｜地基｜复盘与组织学习：无责复盘、行动项完整链路、怎么读公开事故](https://zyaochen.github.io/sre-runbook/08-postmortem/)
-- [SRE-14｜韧性｜数据面高可用：数据库、缓存、KV 的副本、一致性与故障域](https://zyaochen.github.io/sre-runbook/14-data-plane-ha/)
-- [DATA-07｜共识与协调｜物理时钟、租约与脑裂防护：NTP/PTP 跃变、GC 停顿越界、Fencing Token 与 TrueTime 误差界](https://zyaochen.github.io/sre-data/07-clock-lease-fencing/)
-- [SYS-15｜集群与混部｜Kubelet 资源治理：QoS 分级、WorkingSet 口径、驱逐水线与容器 OOM 归因](https://zyaochen.github.io/sre-system/15-kubelet-qos-eviction/)
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **多个指标要校正，而且回滚规则和放行规则校正的方向不同**：m 个相互独立的指标各按 5% 判定，好版本至少被判坏一次的概率是 $`1-(1-\alpha)^m`$，20 个指标时 64.2%；Bonferroni 把每个指标的水平降到 α/m[[8]](https://www.itl.nist.gov/div898/handbook/prc/section4/prc473.htm)。Spotify 的分析指出，「所有保护指标（guardrail metric）都不变差才放行」这类规则不用校正误报率，要校正的是功效，5 个各有 80% 功效的保护指标同时通过的概率远低于 40%[[9]](https://engineering.atspotify.com/2024/03/risk-aware-product-decisions-in-a-b-tests-with-multiple-metrics)。
 - **Mann-Whitney 比的是整体分布的秩，尾部回归要靠指标口径**：Kayenta 的默认判定器对每个指标做 Mann-Whitney U 检验，98% 置信区间完全落在 ±0.25 倍 Hodges-Lehmann 估计的容忍带之外才判 High 或 Low[[10]](https://spinnaker.io/docs/guides/user/canary/judge/)[[11]](https://github.com/spinnaker/kayenta/blob/5310ab7da1fe42d96b5597f79d0bcd93e21c8f24/kayenta-judge/src/main/scala/com/netflix/kayenta/judge/NetflixACAJudge.scala)。如果 1% 的请求变慢、其余不变，按请求算的 U 统计量只从 0.5 移到 0.505，每臂要 66,907 个请求才有 0.8 的功效；改成每分钟一个 p99 点，同样的回归几乎每个点都能看到。
 
-本篇在全书四个维度中以信号与时延为主线：判定器就是渐进发布回路里的传感器，样本量决定它要多久才能给出可信的读数，查看次数和指标个数决定它的误报率。增益与稳定对应误报和漏报的取舍，误报太多会让人绕过判定器；执行与爆炸半径对应每臂流量占比和金丝雀时长；安全边界与回退对应「样本不够就延长、不下结论」这一档。控制器怎样按判定结果调权重、怎样回滚见 [CTL-14](./14-progressive-delivery-controllers.md)，变更事件接入和对照窗口的工程实现见 SRE-Observability 的 [OBS-16](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)。文中公开资料核对于 2026 年 12 月。
+本篇在全书四个维度中以信号与时延为主线：判定器就是渐进发布回路里的传感器，样本量决定它要多久才能给出可信的读数，查看次数和指标个数决定它的误报率。增益与稳定对应误报和漏报的取舍，误报太多会让人绕过判定器；执行与爆炸半径对应每臂流量占比和金丝雀时长；安全边界与回退对应「样本不够就延长、不下结论」这一档。控制器怎样按判定结果调权重、怎样回滚见 [CTL-14](./14-progressive-delivery-controllers.md)，变更事件接入和对照窗口的工程实现见 SRE-Observability 的 OBS-16。文中公开资料核对于 2026 年 12 月。
 
 ![判定的误差来自样本量、偷看次数和指标个数](assets/15-canary-sequential-testing/fig-01.svg)
 
@@ -58,7 +58,7 @@ Workbook 把金丝雀的价值写成两句话：以高置信度发现坏的候�
 
 判定的另一半是对照组。Workbook 指出，时间是观测指标变化的最大来源之一，前后对比会把工作日和周末的差异算在版本头上[[3]](https://sre.google/workbook/canarying-releases/)。Spinnaker 的建议是始终和同时部署、规模相同、流量类型相同的基线比较，而不是和已经运行很久的生产集群比较，这样控制的变量只有版本和配置，缓存预热时间、堆大小这类因素的影响被减小了[[14]](https://spinnaker.io/docs/guides/user/canary/best-practices/)。
 
-这个选择在样本量上有代价，第 2.4 节会算：和规模相同的新基线比，基线自身的噪声要算进方差，同样的功效需要更多金丝雀请求。对照组的设计和「对照窗口」的工程实现，SRE-RunBook 的 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/) 第 3.6 节和 [OBS-16](https://zyaochen.github.io/sre-observability/16-change-aware-triage/) 第 3 章已经展开，本篇只用它们的结论。
+这个选择在样本量上有代价，第 2.4 节会算：和规模相同的新基线比，基线自身的噪声要算进方差，同样的功效需要更多金丝雀请求。对照组的设计和「对照窗口」的工程实现，SRE-RunBook 的 SRE-09 第 3.6 节和 OBS-16 第 3 章已经展开，本篇只用它们的结论。
 
 ## 第 2 章 · 样本量与功效：两比例检验的算术
 
@@ -306,7 +306,7 @@ GitHub 2025 年 8 月的可用性报告记录了这次事故[[25]](https://githu
 - [ ] **9. 延迟指标看口径**：同一个延迟同时放 p50 和 p99 两条序列；只有平均延迟的，1% 量级的尾部回归基本看不见（第 4.3 节）。`allowedIncrease` 仍为默认 1.0 的，确认这是有意的选择。
 - [ ] **10. 错误计数做序贯复核**：从第 2 条拿到金丝雀错误数 x 和两臂合计错误数 n（两臂流量相同），运行 `python3 -c 'from math import lgamma,log,exp;x,n,k=60,90,10;B=lambda a,b:lgamma(a)+lgamma(b)-lgamma(a+b);o=B(k/2+x,k/2+n-x)-B(k/2,k/2)-n*log(0.5);print(round(min(1,exp(-o)),4))'`，示例输入输出 0.0319。输出是这一刻的 always-valid p 值[[17]](https://arxiv.org/abs/2011.03567)，持续计算时取历史最小值；低于 0.05 且金丝雀占比 x/n 大于 0.5 时判回滚，这个结论不受查看次数影响。两臂流量不等时（金丝雀流量占比为 w），把 `k/2` 换成 `k*w` 与 `k*(1-w)`，把 `n*log(0.5)` 换成 `x*log(w)+(n-x)*log(1-w)`，判回滚条件改为 x/n 大于 w。
 - [ ] **11. 绕过拒绝前留证据**：人工越过判定前，记下效应估计、置信区间、样本量和本流水线近 30 次发布的误回滚率（判失败后重跑通过且未发现问题的比例）。误回滚率超过 10% 时，先按第 5–8 条调判定，而不是逐次人工放行（第 5.1 节）。
-- [ ] **12. 低流量服务换手段**：第 3 条算出的时长超过 2 小时、又不能加大金丝雀权重的，不再依赖统计判定拦截小回归：把金丝雀判定限定在 5 倍以上的大效应，小回归交给发布后的燃烧率告警（见 [SRE-06](https://zyaochen.github.io/sre-runbook/06-alerting-oncall/) 第 5 章的低流量处理）。
+- [ ] **12. 低流量服务换手段**：第 3 条算出的时长超过 2 小时、又不能加大金丝雀权重的，不再依赖统计判定拦截小回归：把金丝雀判定限定在 5 倍以上的大效应，小回归交给发布后的燃烧率告警。
 
 ## 延伸阅读
 
@@ -314,10 +314,6 @@ GitHub 2025 年 8 月的可用性报告记录了这次事故[[25]](https://githu
 - [CTL-13｜变更控制｜配置秒级推送与异常载荷防护：分阶段推送、配置校验、最后已知良好版本与全局开关](./13-config-push-poison-pill.md)：判定结论怎样回传推送器，GCE 2016 的完整经过。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：按开关放量时，对照组和样本单位换成了用户。
 - [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：判定器作为传感器的时延与噪声。
-- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：金丝雀的原则、泊松近似的样本量和对照组比较。
-- [SRE-06｜地基｜告警与值班：燃烧率告警、降噪与可持续 on-call](https://zyaochen.github.io/sre-runbook/06-alerting-oncall/)：低流量下燃烧率失真的四个办法，与金丝雀样本不足是同一个问题。
-- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：多指标误报换算等公式。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：变更事件接入、同步基线与效应量校验机制的工程实现。
 
 ## 参考文献
 

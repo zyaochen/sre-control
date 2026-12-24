@@ -712,8 +712,6 @@ error: utilization must be in [0, 1)
 - [CTL-02｜控制论基础｜排队论给控制器的约束：利特尔定律、利用率拐点、尾延迟放大与滞后信号](./02-queueing-for-controllers.md)：第 1 章公式的完整推导与 Heroku 案例
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：偷看、mSPRT 与 Kayenta 计分
 - [CTL-23｜算力与流量保护｜概率型 Agent 接入控制环：Simplex 安全壳、控制障碍函数与零 LLM 确定性接管](./23-probabilistic-agent-simplex-control.md)：`calc/23.py` 中的五个概率型 Agent 安全控制模型与零 LLM 接管算例
-- [SRE-28｜索引｜可靠性算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-runbook/28-reliability-arithmetic/)：错误预算、串并联与尾延迟算术
-- [NET-22｜索引｜网络工程算术速查：七组公式、适用条件与复算脚本](https://zyaochen.github.io/sre-network/22-network-arithmetic/)：传播时延、BDP 与 ECMP 碰撞
 
 ## 参考文献
 

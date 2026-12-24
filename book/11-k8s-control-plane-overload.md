@@ -12,7 +12,7 @@
 - **洗牌分片隔离少数吵闹流，挡不住一群**：128 个队列、每流抽 6 个时，1 个吵闹流占满一个小流全部队列的概率是 1/5,423,611,200，16 个时是 2.21%，64 个时是 75.18%。同一个 ServiceAccount 的所有 Pod 默认算一个流 [[5]](https://github.com/kubernetes/kubernetes/blob/v1.37.0/staging/src/k8s.io/apiserver/pkg/apis/flowcontrol/bootstrap/default.go)。
 - **客户端限速按进程计，恢复时间由最慢的一层决定**：client-go 默认 5 QPS、Burst 10 [[8]](https://github.com/kubernetes/client-go/blob/v0.37.0/rest/config.go)，kube-controller-manager 是 20 / 30 [[9]](https://kubernetes.io/docs/reference/command-line-tools-reference/kube-controller-manager/)，controller-runtime 从 v0.21.0 起默认不限 [[10]](https://github.com/kubernetes-sigs/controller-runtime/releases/tag/v0.21.0)。排空 10,000 个键（每键 2 次 API 调用）三种配置分别要 3998.0 s、998.5 s 和 100.0 s；工作队列的全局重试桶把 5,000 个同时失败的键摊到 490.0 s 里 [[11]](https://github.com/kubernetes/client-go/blob/v0.37.0/util/workqueue/default_rate_limiters.go)。
 
-按全书四个控制维度看，信号与时延对应 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定对应 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后的稳定性。执行与爆炸半径对应一次 LIST 占用的席位与内存；边界与回退对应豁免级、watch cache 初始化期间的 429，以及控制面锁死时的应急入口。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。etcd 本身见 [DATA-08](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)，此处聚焦 API Server 与客户端这一层的流控。
+按全书四个控制维度看，信号与时延对应 Informer 缓存的滞后、5 分钟历史窗口和 5 到 10 分钟的 watch 超时；增益与稳定对应 Reflector 退避、`Retry-After` 翻倍和客户端 429 重试叠加后的稳定性。执行与爆炸半径对应一次 LIST 占用的席位与内存；边界与回退对应豁免级、watch cache 初始化期间的 429，以及控制面锁死时的应急入口。排队与利特尔定律见 [CTL-02](./02-queueing-for-controllers.md)，重试放大见 [CTL-07](./07-retry-budget-deadline.md)，控制器自触发的热循环和级联驱逐见 [CTL-12](./12-reconcile-automation-blast-radius.md)。etcd 本身见 DATA-08，此处聚焦 API Server 与客户端这一层的流控。
 
 ![客户端三道闸与服务端 APF 串成一条反馈回路](assets/11-k8s-control-plane-overload/fig-01.svg)
 
@@ -241,7 +241,7 @@ $$
 
 OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指标的新遥测服务，复盘正文记录部署时间为太平洋时间 15:12，时间线则显示变更于 14:51 到 15:20 推送至所有集群。它的配置让每个集群的每个节点都执行开销很大的 Kubernetes API 操作，开销随集群规模增长；数千个节点同时执行，压垮了 API Server，大多数大集群的控制面宕机 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。变更在预发集群测过，没有发现问题，影响只出现在超过一定规模的集群上；部署前评估了各集群的资源用量，没有评估 API Server 的负载。复盘没有说明是哪一类 API 操作，也没有提到 LIST、watch 或 APF，以下分析不对此做推断。
 
-从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 [SRE-23](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/) 的复盘 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
+从 15:16 客户影响开始到 19:38 全部恢复共 262 分钟，时间线和 DNS 缓存怎样推迟了故障显现，见 SRE-23 的复盘 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。
 
 和本篇最相关的是止血。修复要删除这个服务，删除要访问 Kubernetes API，而 API 正被它压垮，复盘称之为被锁在外面 [[30]](https://status.openai.com/incidents/ctrsv3lwd797)。工程师并行推进三条线：缩小集群规模，降低总 API 负载；封锁到 Kubernetes 管理 API 的网络访问，挡住新的高开销请求；扩容 API Server 处理积压，好把修复推下去。用本篇的语言说，分别是减少客户端数 $`M`$、在 APF 之外的网络层弃载、增加服务容量。
 
@@ -249,7 +249,7 @@ OpenAI 在 2024 年 12 月 11 日部署了一个采集 Kubernetes 控制面指�
 
 ### 5.2 【公开事故】Pinterest 2020：kubelet 的无界重试把 API Server 负载推高 7 倍
 
-Pinterest 在 2021 年的工程博客里回顾了 2020 年的两次控制面故障 [[20]](https://medium.com/pinterest-engineering/scaling-kubernetes-with-assurance-at-pinterest-a23f821168da)。2020 年初，一个集群的 Pod 创建突然达到规划容量的约 3 倍，自动扩缩拉起 900 个节点；API Server 先是延迟尖峰和错误率上升，随后被 OOM 杀掉。kubelet 的无界重试让 API Server 负载跳升 7 倍，突发写入让 etcd 达到总数据量上限、拒绝所有写请求。恢复靠 etcd 压缩、碎片整理、解除告警，并临时扩容主节点（etcd 配额锁死见 [DATA-08](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)）。同年晚些时候，一个组件的 bug 产生大量列出所有 Pod 和节点的昂贵查询，API Server 再次被 OOM 杀掉，该组件随后被回滚。
+Pinterest 在 2021 年的工程博客里回顾了 2020 年的两次控制面故障 [[20]](https://medium.com/pinterest-engineering/scaling-kubernetes-with-assurance-at-pinterest-a23f821168da)。2020 年初，一个集群的 Pod 创建突然达到规划容量的约 3 倍，自动扩缩拉起 900 个节点；API Server 先是延迟尖峰和错误率上升，随后被 OOM 杀掉。kubelet 的无界重试让 API Server 负载跳升 7 倍，突发写入让 etcd 达到总数据量上限、拒绝所有写请求。恢复靠 etcd 压缩、碎片整理、解除告警，并临时扩容主节点。同年晚些时候，一个组件的 bug 产生大量列出所有 Pod 和节点的昂贵查询，API Server 再次被 OOM 杀掉，该组件随后被回滚。
 
 复盘给出的关键原因正是 2.3 节的机制：旧版 Reflector 处理错误时重试没有上界，API Server 被 OOM 杀掉时，全集群的 Reflector 很容易同步起来 [[20]](https://medium.com/pinterest-engineering/scaling-kubernetes-with-assurance-at-pinterest-a23f821168da)。改进分三层：向社区提交补丁，给 Reflector 的 ListWatch 重试加指数退避和抖动，复盘指出这在 kubelet 侧尤其关键；按估算负载调大 API Server 的读写并发上限，超出时返回 429；调大 watch cache，让断线的客户端更可能续上事件流。
 
@@ -290,9 +290,6 @@ Palark 在 2023 年 6 月的博客里描述了它运维的一个客户集群（�
 - [CTL-03｜控制论基础｜亚稳态故障：触发与维持效应、迟滞环、重试放大与恢复所需的降载深度](./03-metastable-failures.md)：重新 LIST 风暴为何在触发消失后还能自我维持。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：429 重试与 `Retry-After` 的放大算术。
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：协调循环的热循环、选主与级联驱逐。
-- [DATA-08｜共识与协调｜元数据控制面高可用：etcd BoltDB 配额锁死、碎片压缩、Watch 内存风暴与 ZooKeeper 会话闪断](https://zyaochen.github.io/sre-data/08-etcd-zk-controlplane/)：etcd 一侧的配额、压缩与 watch 实现。
-- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：控制循环与声明式的运维方法论。
-- [SRE-23｜AI 时代｜AI 基础设施的可靠性：GPU 集群、训练作业、推理服务](https://zyaochen.github.io/sre-runbook/23-ai-infra-reliability/)：OpenAI 2024-12-11 事故的完整经过。
 
 ## 参考文献
 

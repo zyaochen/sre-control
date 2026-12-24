@@ -67,7 +67,7 @@ Bronson 等人提出了一对对运维很有用的概念[[1]](https://sigops.org
 
 ### 1.4 复盘该问哪一句
 
-Bronson 等人把维持效应视为亚稳态的根因：能引向同一个坏状态的触发很多，处理维持效应更可能防住以后的事故[[1]](https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s11-bronson.pdf)。复盘只回答「触发是什么」，行动项会落在避免同一个触发上，下一次换一个触发，故障照旧。SRE-RunBook 的 [SRE-15](https://zyaochen.github.io/sre-runbook/15-dependency-governance/) 已经讲了复盘的问法，这里只补一个反例。
+Bronson 等人把维持效应视为亚稳态的根因：能引向同一个坏状态的触发很多，处理维持效应更可能防住以后的事故[[1]](https://sigops.org/s/conferences/hotos/2021/papers/hotos21-s11-bronson.pdf)。复盘只回答「触发是什么」，行动项会落在避免同一个触发上，下一次换一个触发，故障照旧。SRE-RunBook 的 SRE-15 已经讲了复盘的问法，这里只补一个反例。
 
 Huang 等人记录了一个「修复反而加固了回路」的例子：SimpleDB 2014 年的事件里，存储节点定期向锁服务确认成员身份，锁服务过载后节点超时重试，重试几次后节点降级退出服务，锁服务一直被仍然存活的节点压着；事后工程师认为没有持续重试是恢复失败的原因，于是要求节点持续重试锁服务而不是放弃。论文指出，无上限的重试会给系统加上大得多的负载放大，让维持效应更强；大约一年后 DynamoDB 发生了类似事件，存储节点没有停止重试获取成员数据，造成大规模的负载放大和亚稳态故障[[2]](https://www.usenix.org/system/files/osdi22-huang-lexiang.pdf)。第 5.2 节会按 AWS 的复盘原文读这一起。
 
@@ -367,10 +367,6 @@ AWS 的总结[[16]](https://aws.amazon.com/message/12721/)先交代了背景：�
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：重试预算和 deadline 透传的参数设计。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：扩容为什么常常来不及，时延由哪几段组成。
 - [CTL-20｜算力与流量保护｜全局切流作为控制器：切流速率、缓存冷启动、惊群与切回的迟滞](./20-global-traffic-shift-control.md)：切流把冷缓存和连接风暴带到目标区域。
-- [SRE-15｜韧性｜依赖治理：超时、重试预算、熔断、降级与亚稳态故障](https://zyaochen.github.io/sre-runbook/15-dependency-governance/)：亚稳态的原则、OSDI 2022 的统计和 Slack、Roblox 两起事故。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：压测方法与容量目标。
-- [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：第 4 章讲数据库连接池上的亚稳态循环与双端超时。
-- [DATA-14｜缓存与流存储｜内存缓存高可用：Redis 单线程阻塞、大 Key/热 Key、穿透击穿雪崩、fork 写时拷贝与槽迁移](https://zyaochen.github.io/sre-data/14-redis-cache-anomalies/)：缓存击穿、雪崩与回源保护的工程细节。
 
 ## 参考文献
 

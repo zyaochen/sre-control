@@ -10,7 +10,7 @@
 - **控制器看到的是旧数据**：Prometheus 的抓取间隔和规则评估间隔默认都是 1 分钟[[5]](https://prometheus.io/docs/prometheus/latest/configuration/configuration/)。按 15 s 抓取、`rate[1m]`、15 s 评估、`for: 1m` 粗估，从过载开始到告警触发约 120 s；过载 20% 时信号每晚 60 s，新到请求就多排队 12 s。分位数本身也有误差：Prometheus 文档的例子里，经典直方图把实际约 220 ms 的 p95 估成 295 ms[[6]](https://prometheus.io/docs/practices/histograms/)。
 - **排队时延与在途并发比 CPU 均值更早看到过载**：CoDel 用一个窗口内的最小排队时延区分好队列和坏队列，目标 5 ms、窗口 100 ms[[7]](https://www.rfc-editor.org/rfc/rfc8289)；USE 方法记录过一个案例，5 分钟平均 CPU 从未超过 80%，实际上 CPU 每次几秒地打满[[8]](https://www.brendangregg.com/usemethod.html)。CPU 消耗适合做容量规划这类慢环的信号[[9]](https://sre.google/sre-book/handling-overload/)，过载保护这类快环换成排队时延或在途并发更合适。
 
-在全书四个维度中，信号与时延是主线，排队论回答控制器该读哪个量、这个量比真实状态晚多少；增益与稳定对应利用率拐点，被控对象的增益随工作点变化，按低负载整定的控制器到了高负载就会过冲，振荡本身放在 [CTL-04](./04-oscillation-stability.md)；执行与爆炸半径对应扩缩和弃载的幅度怎么从排队模型反推；安全边界与回退对应有界队列和并发上限。回路要素的一般定义见 [CTL-01](./01-feedback-loop-anatomy.md)，排队失控后被维持效应锁住的情形见 [CTL-03](./03-metastable-failures.md)。容量目标和压测方法论已在 SRE-RunBook 的 [SRE-10](https://zyaochen.github.io/sre-runbook/10-capacity-overload/) 讲过，这里只聚焦排队论如何约束控制器的信号选择和目标设定。
+在全书四个维度中，信号与时延是主线，排队论回答控制器该读哪个量、这个量比真实状态晚多少；增益与稳定对应利用率拐点，被控对象的增益随工作点变化，按低负载整定的控制器到了高负载就会过冲，振荡本身放在 [CTL-04](./04-oscillation-stability.md)；执行与爆炸半径对应扩缩和弃载的幅度怎么从排队模型反推；安全边界与回退对应有界队列和并发上限。回路要素的一般定义见 [CTL-01](./01-feedback-loop-anatomy.md)，排队失控后被维持效应锁住的情形见 [CTL-03](./03-metastable-failures.md)。容量目标和压测方法论已在 SRE-RunBook 的 SRE-10 讲过，这里只聚焦排队论如何约束控制器的信号选择和目标设定。
 
 ![控制器隔着几种滞后不同的信号看同一个队列](assets/02-queueing-for-controllers/fig-01.svg)
 
@@ -220,7 +220,7 @@ $$t_{99}^{\text{root}} = -\ln\!\left(1 - 0.99^{1/N}\right)\cdot\frac{S}{1-\rho}$
 - 持续条件：告警规则的 `for` 让 Prometheus 在第一次满足条件之后再等一段时间才算触发，期间告警处于 pending 状态[[18]](https://prometheus.io/docs/prometheus/latest/configuration/alerting_rules/)。
 - 控制器周期：HPA 默认每 15 s 运行一次[[15]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，加上它自己的稳定窗口。
 
-粗略加总（一个抓取间隔 + 半个窗口 + 一个评估间隔 + `for`）：15 s 抓取、`rate[1m]`、15 s 评估、`for: 1m` 约 120 s；1 分钟抓取、`rate[5m]`、1 分钟评估、`for: 5m` 约 570 s。这是从过载开始到告警触发的时间，人工或自动处置还要再加。窗口和抓取的更多细节见 SRE-Observability 的 [OBS-09](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)。
+粗略加总（一个抓取间隔 + 半个窗口 + 一个评估间隔 + `for`）：15 s 抓取、`rate[1m]`、15 s 评估、`for: 1m` 约 120 s；1 分钟抓取、`rate[5m]`、1 分钟评估、`for: 5m` 约 570 s。这是从过载开始到告警触发的时间，人工或自动处置还要再加。窗口和抓取的更多细节见 SRE-Observability 的 OBS-09。
 
 ### 4.2 滞后期间队列线性增长
 
@@ -242,7 +242,7 @@ $$\Delta W = \left(\frac{\lambda}{\mu} - 1\right) D$$
 
 第一类是样本数。估计 p99 时，窗口里只有 1% 的样本落在尾部。按不依赖分布的二项式置信区间算，95% 置信度下，100 个样本时只有排序第 97 个样本给出的下界，上界超出了样本最大值；100 个样本全部低于真实 p99 的概率达 $`0.99^{100} = 36.6\%`$，因此最大样本也可能低于真实 p99。样本增至 1,000 个时，真实 p99 落在第 983 到第 997 个样本之间；增至 10,000 个时，落在第 9,880 到第 9,920 个之间。以均值 100 ms 的指数分布换算成时延，对应 $`S = 10`$ ms、$`\rho = 90\%`$ 的 M/M/1，真实 p99 为 460.5 ms。此时 100 个样本的下界约 323 ms 且无上界，1,000 和 10,000 个样本的区间分别约 402–552 ms 和 441–482 ms。一个每秒 100 个请求的实例，用 10 s 窗口估 p99，区间约为真实值的 −13% 到 +20%；用 1 s 窗口，估计值基本由最大的几个样本决定。
 
-第二类是分桶。Prometheus 文档的例子：SLO 是 95% 的请求在 300 ms 内完成，直方图分桶 `le` 为 0.1、0.2、0.3、0.45 s。请求时延集中在 220 ms 附近时，所有观测值和 p95 都落在 200–300 ms 这个桶里，线性插值估出 295 ms。一次路由变更给所有请求加 100 ms，时延尖峰移到 320 ms，经典直方图看到几乎所有观测都在 300–450 ms 的桶里，将 p95 估为 443 ms，而原生直方图在 297–324 ms 的桶里估出 323 ms[[6]](https://prometheus.io/docs/practices/histograms/)。`histogram_quantile` 在经典直方图的桶内假设均匀分布[[17]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，误差上限是分位数所在桶的宽度[[6]](https://prometheus.io/docs/practices/histograms/)。对控制器，第一种情况下它以为距 300 ms 的设定点只差 5 ms，实际还有 80 ms 余量；第二种情况下它以为超了 143 ms，实际只超 20 ms，按误差算出的动作幅度会被放大数倍。同一页还说明，客户端预先算好的 summary 分位数不能跨实例聚合，取平均在统计上没有意义[[6]](https://prometheus.io/docs/practices/histograms/)。分桶误差的系统讲法见 [OBS-01](https://zyaochen.github.io/sre-observability/01-telemetry-math-histograms/)。
+第二类是分桶。Prometheus 文档的例子：SLO 是 95% 的请求在 300 ms 内完成，直方图分桶 `le` 为 0.1、0.2、0.3、0.45 s。请求时延集中在 220 ms 附近时，所有观测值和 p95 都落在 200–300 ms 这个桶里，线性插值估出 295 ms。一次路由变更给所有请求加 100 ms，时延尖峰移到 320 ms，经典直方图看到几乎所有观测都在 300–450 ms 的桶里，将 p95 估为 443 ms，而原生直方图在 297–324 ms 的桶里估出 323 ms[[6]](https://prometheus.io/docs/practices/histograms/)。`histogram_quantile` 在经典直方图的桶内假设均匀分布[[17]](https://prometheus.io/docs/prometheus/latest/querying/functions/)，误差上限是分位数所在桶的宽度[[6]](https://prometheus.io/docs/practices/histograms/)。对控制器，第一种情况下它以为距 300 ms 的设定点只差 5 ms，实际还有 80 ms 余量；第二种情况下它以为超了 143 ms，实际只超 20 ms，按误差算出的动作幅度会被放大数倍。同一页还说明，客户端预先算好的 summary 分位数不能跨实例聚合，取平均在统计上没有意义[[6]](https://prometheus.io/docs/practices/histograms/)。分桶误差的系统讲法见 OBS-01。
 
 第三类是协同遗漏（coordinated omission），它影响的是整定控制器参数所用的压测数据。wrk2 的说明指出，很多压测工具从请求实际发出的时刻开始计时，每个连接收到响应后才发下一个，服务端变慢时压测工具也跟着少发，高时延时段几乎不被测量；wrk2 改为按恒定吞吐的计划发送时刻计时。它的示例里，一次约 1.4 s 的停顿让两种测法给出的 p99 相差 200 倍[[19]](https://github.com/giltene/wrk2)。这和 1.2 节的封闭系统是同一个问题：用封闭式压测量出的分位数整定出来的阈值，在开放式负载下偏松。
 
@@ -254,7 +254,7 @@ CPU 利用率是最常用的扩缩信号，SRE Book 也说在多数情况下用 
 
 二是等待不耗 CPU。请求在等下游、等锁、等连接池时，在途数上升，CPU 不动甚至下降（1.2 节的示意与 5.1 节的 Slack 事故）。
 
-三是配额节流。CFS 带宽控制按周期给 cgroup 分配配额，配额用完后线程被节流，直到下一个周期补充配额才能再运行，`cpu.cfs_period_us` 默认 100 ms[[20]](https://docs.kernel.org/scheduler/sched-bwc.html)。一个示意：配额 2 个 CPU（每 100 ms 周期 200 ms CPU 时间），一批突发到来时 8 个线程各要 50 ms CPU。8 个线程并行跑 25 ms 就用完了本周期配额，等 75 ms 到下一个周期再跑 25 ms，这批请求在 125 ms 时完成，比不节流多了 75 ms；按 1 s 窗口算，CPU 用量只是配额的 20%。cgroup v2 的 `cpu.stat` 在启用 CPU 控制器后报告 `nr_periods`、`nr_throttled`、`throttled_usec`[[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，节流比例要从这里读，利用率曲线上看不到。机制细节见 SRE-System 的 [SYS-11](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)。
+三是配额节流。CFS 带宽控制按周期给 cgroup 分配配额，配额用完后线程被节流，直到下一个周期补充配额才能再运行，`cpu.cfs_period_us` 默认 100 ms[[20]](https://docs.kernel.org/scheduler/sched-bwc.html)。一个示意：配额 2 个 CPU（每 100 ms 周期 200 ms CPU 时间），一批突发到来时 8 个线程各要 50 ms CPU。8 个线程并行跑 25 ms 就用完了本周期配额，等 75 ms 到下一个周期再跑 25 ms，这批请求在 125 ms 时完成，比不节流多了 75 ms；按 1 s 窗口算，CPU 用量只是配额的 20%。cgroup v2 的 `cpu.stat` 在启用 CPU 控制器后报告 `nr_periods`、`nr_throttled`、`throttled_usec`[[21]](https://docs.kernel.org/admin-guide/cgroup-v2.html)，节流比例要从这里读，利用率曲线上看不到。机制细节见 SRE-System 的 SYS-11。
 
 四是分母不是物理资源。HPA 的 CPU 利用率是相对容器 request 的百分比[[15]](https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/)，request 设得低时利用率可以远超 100%，设得高时 70% 的目标离物理饱和还很远；同一个目标值在不同服务上对应完全不同的排队状态。
 
@@ -361,11 +361,6 @@ Heroku 在 2013 年 2 月的说明里承认了三类问题：部分请求出现�
 - [CTL-05｜过载与准入｜自适应并发限制：AIMD、Vegas、Gradient 算法、最小 RTT 估计与并发上限漂移](./05-adaptive-concurrency.md)：按利特尔定律定的并发上限怎样自适应。
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：排队时延信号接上弃载执行器。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：第 5.3 节比例扩缩的速率策略与稳定窗口。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：容量目标、冗余水位和压测方法。
-- [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：利特尔定律在连接池上的用法。
-- [OBS-01｜信号与采集｜遥测数学基础设施：Counter 外推陷阱、均值失真、线性分桶误差与 Native Histogram / DDSketch 算术](https://zyaochen.github.io/sre-observability/01-telemetry-math-histograms/)：分位数估计误差的系统讲法。
-- [OBS-09｜时序与高基数｜时序查询算术与慢查询治理：rate/increase 窗口盲区、子查询扫描放大、Recording Rule 分层与规则评估延迟](https://zyaochen.github.io/sre-observability/09-promql-recording-burnrate/)：`rate` 窗口与规则评估带来的延迟。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：CFS 节流与 PSI 的内核机制。
 
 ## 参考文献
 

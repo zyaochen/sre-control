@@ -233,7 +233,6 @@ Discord 在 2026-03-25 12:13 至 15:30 PDT 遭遇持续 3 小时 17 分钟的语
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：客户端自适应限流、重试令牌桶与跨跳剩余截止时间透传。
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：实例拒单与上游异常摘除、恐慌阈值的耦合。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：弃载如何填补分钟级扩容空窗并避免屏蔽扩容信号。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)、[NET-13｜边缘接入与 DDoS 防护](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/) 与 [DATA-04｜连接池、执行计划与雪崩保护](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：容量压测、网络边缘清洗与存储侧 SQL 熔断。
 
 ## 参考文献
 

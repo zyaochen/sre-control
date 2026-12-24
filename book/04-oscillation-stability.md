@@ -169,7 +169,7 @@ RFC 7196 列出了两家厂商的默认参数：每次撤销加 1,000，抑制�
 
 这套设计的问题出在它记录的事件并不独立。Mao 等人在 SIGCOMM 2002 上指出，一条只撤销一次再重新通告的路由，在当时 RIPE 推荐的抑制参数下可能被抑制长达一个小时[[5]](https://conferences.sigcomm.org/sigcomm/2002/papers/routedampening.pdf)。原因是 BGP 的路径探索：一次撤销会让其他路由器依次尝试一串备选路径，才最终判定目的地不可达，这些探索产生的二次抖动累加起来越过了抑制阈值；仿真里，单次撤销加重新通告在足够大的全连接拓扑上让收敛时间达到 60 分钟，而关闭抑制时不到 30 s[[5]](https://conferences.sigcomm.org/sigcomm/2002/papers/routedampening.pdf)。用本书的语言说，抑制控制器的传感器把另一个控制器（BGP 路径选择）的过渡过程当成了被控对象的不稳定。
 
-后果是很多运营商关掉了路由抖动抑制。RFC 7196 基于测量重新给出建议：测量中 3% 的前缀产生了 36% 的 BGP 消息，只有这些频繁抖动的前缀值得抑制；抑制阈值取 6,000 时，BGP 更新量比不开抑制少 19%，被抑制的前缀比阈值 2,000 时少 90%。RFC 据此建议，希望抑制仍较积极的运营商把抑制阈值设为不低于 6,000、保守的运营商不低于 12,000，并将路由器内部的惩罚值上限至少提高到 50,000[[6]](https://www.rfc-editor.org/rfc/rfc7196)。按每分钟一次撤销算，越过 2,000 要 3 次，越过 6,000 要 7 次，正常收敛过程产生的几次抖动就不会触发抑制。数据中心内部的 BGP 一般直接关闭抖动抑制，见 [NET-07](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)。
+后果是很多运营商关掉了路由抖动抑制。RFC 7196 基于测量重新给出建议：测量中 3% 的前缀产生了 36% 的 BGP 消息，只有这些频繁抖动的前缀值得抑制；抑制阈值取 6,000 时，BGP 更新量比不开抑制少 19%，被抑制的前缀比阈值 2,000 时少 90%。RFC 据此建议，希望抑制仍较积极的运营商把抑制阈值设为不低于 6,000、保守的运营商不低于 12,000，并将路由器内部的惩罚值上限至少提高到 50,000[[6]](https://www.rfc-editor.org/rfc/rfc7196)。按每分钟一次撤销算，越过 2,000 要 3 次，越过 6,000 要 7 次，正常收敛过程产生的几次抖动就不会触发抑制。数据中心内部的 BGP 一般直接关闭抖动抑制，见 NET-07。
 
 ### 3.3 冷却、稳定窗口、退避与抖动检测
 
@@ -265,7 +265,7 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 
 对照第 3、4 章，这里有两个控制器在不同时间尺度上动作。etcd 的选举是一个开关式控制器，在部分连通的网络里反复平票，相当于 3.1 节的极限环；数据库的自动切主是另一个控制器，它把 etcd 的只读当成主库不健康的信号，在一分钟量级内做出了一个后果要几个小时才能消除的动作。复盘写道，过去提升副本为主库耗时太长，把它自动化、做到一分钟内就能触发，曾是团队引以为豪的事；同时，至少对其中一个数据库，这个治疗可能比疾病更糟，或许不该这么快触发，事后他们立即调整了相应配置[[25]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。触发它的扰动持续 6 分钟，整起事件对 API 和控制台的影响持续 6 小时 33 分钟，主要影响从切主后主库过载开始。这和 CTL-01 第 5.2 节 GitHub 2018 年的跨区域切主是同一类问题：动作越难撤销，驻留时间越要长，或者动作范围越要窄。
 
-复盘发布后有一段附记：分布式系统社区指出，这次的故障更适合归为遗漏故障而非拜占庭故障，遗漏故障可以在不使用拜占庭容错协议的情况下容忍[[25]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。复盘没有说明当时 etcd 的版本和 Pre-Vote 等配置，本文不据此推断某项配置能否避免平票；Raft 选主与分区行为的细节见 [DATA-06](https://zyaochen.github.io/sre-data/06-raft-paxos-quorum/)。
+复盘发布后有一段附记：分布式系统社区指出，这次的故障更适合归为遗漏故障而非拜占庭故障，遗漏故障可以在不使用拜占庭容错协议的情况下容忍[[25]](https://blog.cloudflare.com/a-byzantine-failure-in-the-real-world/)。复盘没有说明当时 etcd 的版本和 Pre-Vote 等配置，本文不据此推断某项配置能否避免平票；Raft 选主与分区行为的细节见 DATA-06。
 
 ### 5.3 【示意】HPA 与 VPA 同时盯 CPU：副本数被推到上限，request 被压到最小
 
@@ -313,9 +313,6 @@ Cloudflare 的复盘由 Tom Lianza 和 Chris Snook 发布，事件影响 API 和
 - [CTL-08｜过载与准入｜熔断与异常摘除的动态行为：半开探测、恢复振荡、摘除上限与负载均衡联动](./08-circuit-breaker-outlier.md)：异常摘除与熔断的恢复振荡。
 - [CTL-09｜伸缩与编排｜自动扩缩控制环：HPA 算法与稳定窗口、KEDA 事件驱动、节点扩缩时延与冷启动](./09-autoscaling-loops.md)：HPA、KEDA 与节点扩缩的参数细节。
 - [CTL-12｜伸缩与编排｜协调循环与自动化爆炸半径：选主、reconcile 风暴、级联驱逐与速率限制](./12-reconcile-automation-blast-radius.md)：多个协调循环之间的级联与速率限制。
-- [SRE-18｜云原生｜Kubernetes 时代的 SRE：控制循环、声明式与工作负载生命周期](https://zyaochen.github.io/sre-runbook/18-kubernetes-sre/)：声明式控制循环的思想。
-- [DATA-06｜共识与协调｜多数派共识算术：Raft 选主与日志提交、ReadIndex 线性一致读、Pre-Vote 与网络分区行为](https://zyaochen.github.io/sre-data/06-raft-paxos-quorum/)：Raft 选主、Pre-Vote 与部分分区。
-- [NET-07｜数据中心｜数据中心路由：BGP to the Host、eBGP 设计、ECMP 极化与 BFD 收敛](https://zyaochen.github.io/sre-network/07-dc-bgp-bfd/)：数据中心内部 BGP 的抖动处理与收敛。
 
 ## 参考文献
 

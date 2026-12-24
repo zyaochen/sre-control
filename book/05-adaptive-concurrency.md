@@ -203,7 +203,7 @@ GitLab 基础设施公开工单 `#20875`（`INC-5893`）记录了一起由内核
 
 2025 年 11 月 20 日，`gitlab-org/gitlab` 仓库间歇性拉取 / 克隆失败，导致 CI 作业失败；工单以当日 `12:30` 至 `18:30 UTC` 的 6 小时为分析窗口。Gitaly 的 `PostUploadPackWithSidechannel` 自适应并发上限每小时摆动几次，常触到 `max_limit = 60`，退避时有时一路降到 `min_limit = 20`。`18:19 UTC` 时上限被压在 20 并按每 30 s 加 1 爬升，门前等待队列超 80（6 小时分析窗内多次逼近 200），排满 60 s 的请求超时报错。
 
-根因出在 `CgroupMemory` 观察器：它用「cgroup 总内存减去 `inactive_file`」计算占用，超 90% 即把上限减半。Git 高频读磁盘 `packfile` 时，Linux 内核会把热文件页提升到 `active_file` 链表；缺内存时内核能将部分活跃页降级回 inactive 再回收（代价只是可能多一些磁盘重读），但观察器却将其当成不可回收压力。结果仅 2 个周期（60 s）就把上限 `60 → 30 → 20` 砍到底，再花 40 个周期（1,200 s，20 min）爬回 60。排障还发现 `CgroupCpu` 观察器直接把多线程累加的 `throttled_time` 除以 30 s 挂钟时间与 0.5 比较，多线程下分子增速可能超过 1 s/s（见 [SYS-11](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)）。事后团队开了 Gitaly 工单 [#6988](https://gitlab.com/gitlab-org/gitaly/-/issues/6988) 修改内存观察器口径，并于 2026 年 2 月合入改用匿名内存判据的 MR。同期还有 CI 减负改造，让每条流水线只克隆一次浅克隆仓库，并以保留 12 小时的作业制品分发。该制品 zip 为 468 MB、解压 1.1 GB；其中一个 MR 在事发前的 11 月 13 日已合入，另一个结案时仍在评审[[13]](https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875)。
+根因出在 `CgroupMemory` 观察器：它用「cgroup 总内存减去 `inactive_file`」计算占用，超 90% 即把上限减半。Git 高频读磁盘 `packfile` 时，Linux 内核会把热文件页提升到 `active_file` 链表；缺内存时内核能将部分活跃页降级回 inactive 再回收（代价只是可能多一些磁盘重读），但观察器却将其当成不可回收压力。结果仅 2 个周期（60 s）就把上限 `60 → 30 → 20` 砍到底，再花 40 个周期（1,200 s，20 min）爬回 60。排障还发现 `CgroupCpu` 观察器直接把多线程累加的 `throttled_time` 除以 30 s 挂钟时间与 0.5 比较，多线程下分子增速可能超过 1 s/s。事后团队开了 Gitaly 工单 [#6988](https://gitlab.com/gitlab-org/gitaly/-/issues/6988) 修改内存观察器口径，并于 2026 年 2 月合入改用匿名内存判据的 MR。同期还有 CI 减负改造，让每条流水线只克隆一次浅克隆仓库，并以保留 12 小时的作业制品分发。该制品 zip 为 468 MB、解压 1.1 GB；其中一个 MR 在事发前的 11 月 13 日已合入，另一个结案时仍在评审[[13]](https://gitlab.com/gitlab-com/gl-infra/production/-/work_items/20875)。
 
 ### 5.3 【公开事故】Discord 2026-03-25 语音故障：静态单机限额在拓扑变更后未重调
 
@@ -243,10 +243,6 @@ Discord 2026 年 3 月 25 日的语音中断里，网关的会话启动限流按
 - [CTL-06｜过载与准入｜弃载：自适应 LIFO 与 CoDel、优先级与按成本弃载、弃载点选在哪一层](./06-load-shedding.md)：信号量门前短队列的驻留时间控制与按优先级弃载。
 - [CTL-07｜过载与准入｜重试预算与截止时间传播：重试放大算术、客户端自适应限流与 deadline 透传](./07-retry-budget-deadline.md)：客户端自适应节流、重试预算与剩余超时传播。
 - [CTL-08｜过载与准入｜熔断与异常实例摘除：滑动窗口统计、半开探测、最小请求阈值与最大摘除比例](./08-circuit-breaker-outlier.md)：单慢副本持续返回 503 时的异常摘除协同。
-- [NET-03｜基础｜TCP 传输与拥塞控制：握手挥手、BDP、重传、CUBIC 与 BBR](https://zyaochen.github.io/sre-network/03-tcp-congestion/)：TCP 层的 BDP 与 BBR `ProbeRTT` 原型。
-- [SRE-10｜地基｜容量与过载：排队论、利用率与压测](https://zyaochen.github.io/sre-runbook/10-capacity-overload/)：压测寻找真实容量拐点与过载保护原则。
-- [DATA-04｜存储引擎｜连接池、执行计划与雪崩保护：Little 定律算池容量、统计失真、计划跳变与 SQL 熔断](https://zyaochen.github.io/sre-data/04-pool-slowquery-overload/)：利特尔定律在数据库连接池整定上的应用。
-- [SYS-11｜容器运行时｜cgroups v2 与资源配额：CPU 节流真相、Memory 水线、I/O 权重与 PSI](https://zyaochen.github.io/sre-system/11-cgroups-v2-psi/)：Linux 页缓存链表与多线程 `throttled_usec` 核算细节。
 
 ## 参考文献
 

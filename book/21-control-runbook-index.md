@@ -137,7 +137,6 @@ EOF
 - **CTL-23（12 项，第 1 条）**：`python3 calc/23.py`（核对真实告警上下文的 Agent p99 推理时延与临界时延 $`\tau_{\text{crit}}`$）。判据：$`\tau_{\text{p99}} > 0.3\,T_p`$ 或相位裕度低于 $`45^\circ`$ 时严禁直连主闭环，必须降级为 Simplex 异步候选者。
 - **CTL-22（12 项，第 1 条）**：`python3 tools/arith.py mmc <c> <ρ> <S>`。判据：输出的 $`E[W]`$ 超过 $`S/2`$ 时下调目标利用率。
 
-
 ## 第 3 章 · 控制器失效案例库（一）：信号失真、重试放大与控制器互锁
 
 第 3–5 章只收各篇第 5 章的 51 起公开案例（50 起公开事故与 1 则厂商公告），标签照抄原篇，每起给日期、原篇写了的时长、一句机制、失效环节和出处篇；数字以原篇为准，两篇都写过的链接到完整展开的那一篇。
@@ -457,8 +456,6 @@ python3 tools/arith.py flaps 0.5 3 6 10
 
 - [CTL-22｜索引｜控制工程算术速查：七组公式、适用条件与复算脚本](./22-control-arithmetic.md)：第 6.2 节与第 7 章用到的 `tools/arith.py` 子命令。
 - [CTL-01｜控制论基础｜反馈回路解剖：传感、控制器与执行器，时延、增益、死区与迟滞](./01-feedback-loop-anatomy.md)：标注失效环节时用的回路要素。
-- [SRE-27｜索引｜Runbook 清单总表与公开事故案例库](https://zyaochen.github.io/sre-runbook/27-runbook-index/)：方法论一侧的清单与事故库。
-- [SRE-16｜韧性｜演练与混沌工程：从 game day 到持续验证](https://zyaochen.github.io/sre-runbook/16-chaos-drills/)：演练题怎样组织成 game day。
 
 ## 参考文献
 

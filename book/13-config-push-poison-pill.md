@@ -10,7 +10,7 @@
 - **合法配置暴露代码缺陷，格式校验拦不住，要靠与数据面同一份约定的校验和真实数据面预加载**：Facebook 统计的配置相关事故里，这一类占 22%[[2]](https://sigops.org/s/conferences/sosp/2015/current/2015-Monterey/printable/008-tang.pdf)。CrowdStrike 的内容校验器按 21 个输入字段检查新内容，传感器代码只提供 20 个，通过校验的文件让 Windows 主机越界读取后崩溃[[4]](https://www.crowdstrike.com/wp-content/uploads/2024/08/Channel-File-291-Incident-Root-Cause-Analysis-08.06.2024.pdf)。
 - **退路要放在数据面本地，开关要绕开故障路径**：Envoy 拒收一次配置更新时在 NACK 里带上自己仍在使用的旧版本，文件订阅的文档写明上一份有效配置继续生效[[5]](https://www.envoyproxy.io/docs/envoy/latest/api-docs/xds_protocol)。Cloudflare 2025-11-18 的代理遇到超出上限的特征文件直接 panic[[6]](https://blog.cloudflare.com/18-november-2025-outage/)，整改后先用旧配置，旧配置也没有时放行流量[[7]](https://blog.cloudflare.com/code-orange-fail-small-complete/)。2019 年 Cloudflare 从提议使用全局开关到真正执行用了 5 分钟，因为登录内部控制台的认证服务也在故障里[[3]](https://blog.cloudflare.com/details-of-the-cloudflare-outage-on-july-2-2019/)。
 
-本篇以执行与爆炸半径为主线，推送批次、每批暴露比例和推到全量的时间都是执行器参数；信号与时延决定烘焙时间的下限，传播时延与检测时延的比值说明控制器是开环还是完整链路；安全边界与回退对应最后已知良好版本、放行或拒绝的默认行为和全局开关。增益与稳定出现在两处：生成器周期性地交替推出好坏两版文件让错误率来回摆动，以及回退以后大批任务同时重启形成的惊群。回路要素见 [CTL-01](./01-feedback-loop-anatomy.md)，自动化执行动作的范围限制见 [CTL-12](./12-reconcile-automation-blast-radius.md)，二进制的渐进发布控制器见 [CTL-14](./14-progressive-delivery-controllers.md)，金丝雀的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，开关系统本身的设计见 [CTL-16](./16-feature-flags-kill-switch.md)。WAF 规则的灰度与熔断在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)，网络变更保护在 [NET-13](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)，本篇只讲推送控制器。文中公开资料核对于 2026 年 12 月。
+本篇以执行与爆炸半径为主线，推送批次、每批暴露比例和推到全量的时间都是执行器参数；信号与时延决定烘焙时间的下限，传播时延与检测时延的比值说明控制器是开环还是完整链路；安全边界与回退对应最后已知良好版本、放行或拒绝的默认行为和全局开关。增益与稳定出现在两处：生成器周期性地交替推出好坏两版文件让错误率来回摆动，以及回退以后大批任务同时重启形成的惊群。回路要素见 [CTL-01](./01-feedback-loop-anatomy.md)，自动化执行动作的范围限制见 [CTL-12](./12-reconcile-automation-blast-radius.md)，二进制的渐进发布控制器见 [CTL-14](./14-progressive-delivery-controllers.md)，金丝雀的统计判定见 [CTL-15](./15-canary-sequential-testing.md)，开关系统本身的设计见 [CTL-16](./16-feature-flags-kill-switch.md)。WAF 规则的灰度与熔断在 SEC-17，网络变更保护在 NET-13，本篇只讲推送控制器。文中公开资料核对于 2026 年 12 月。
 
 ![配置推送是一条回路，判定要回到推送器](assets/13-config-push-poison-pill/fig-01.svg)
 
@@ -226,7 +226,7 @@ Google Cloud 2025-06-12 的新功能代码随附了一个关闭该策略服务�
 
 ## 第 5 章 · 典型故障与公开事故：判定不回传、周期生成、全局复制与约定不一致
 
-以下四起事故中，后三起在 [SRE-09](https://zyaochen.github.io/sre-runbook/09-change-management/)、[SRE-22](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/) 里从变更管理和云故障的角度讲过，Cloudflare 2025-11-18 与 CrowdStrike 2024 在 [SEC-17](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/) 里从安全规则的角度讲过；Google Compute Engine 2016 只在 [CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节简述过。这里只看推送控制器：传感器在哪，闸门在哪，退路在哪，回路断在哪一段。时间与数字都取自官方复盘。
+以下四起事故中，后三起在 SRE-09、SRE-22 里从变更管理和云故障的角度讲过，Cloudflare 2025-11-18 与 CrowdStrike 2024 在 SEC-17 里从安全规则的角度讲过；Google Compute Engine 2016 只在 [CTL-12](./12-reconcile-automation-blast-radius.md) 第 4.3 节简述过。这里只看推送控制器：传感器在哪，闸门在哪，退路在哪，回路断在哪一段。时间与数字都取自官方复盘。
 
 ### 5.1 【公开事故】Google Compute Engine 2016-04-11：金丝雀判对了，结论没有回到推送器
 
@@ -316,13 +316,6 @@ CrowdStrike 的内容分两种：传感器内容随传感器版本发布，经�
 - [CTL-14｜变更控制｜渐进发布控制器：Argo Rollouts 与 Flagger 分析阶段、自动回滚判据与回滚本身的风险](./14-progressive-delivery-controllers.md)：二进制的渐进发布控制器与回滚风险。
 - [CTL-15｜变更控制｜金丝雀的统计判定：样本量与功效、SPRT 与 mSPRT 序贯检验、多重比较与偷看问题](./15-canary-sequential-testing.md)：金丝雀阶段的判定统计。
 - [CTL-16｜变更控制｜功能开关与熔断开关：评估一致性、开关依赖、过期开关清理与开关系统自身故障](./16-feature-flags-kill-switch.md)：开关系统本身的一致性、依赖与故障。
-- [SRE-09｜地基｜变更是头号故障源：发布、灰度、回滚与冻结](https://zyaochen.github.io/sre-runbook/09-change-management/)：变更管理的方法论，以及 Cloudflare、CrowdStrike、Google Cloud 事故的变更视角。
-- [SRE-19｜云原生｜流量治理下沉：服务网格、网关与 Gateway API](https://zyaochen.github.io/sre-runbook/19-traffic-mesh-gateway/)：xDS 下发与 NACK 在服务网格里的位置。
-- [SRE-20｜云原生｜一切即代码：IaC、GitOps、策略即代码与平台工程](https://zyaochen.github.io/sre-runbook/20-everything-as-code/)：配置即代码与 GitOps。
-- [SRE-22｜云原生｜云也会坏：公有云事故、多区域与多云的取舍、FinOps](https://zyaochen.github.io/sre-runbook/22-cloud-also-fails/)：Google Cloud 2025 与 CrowdStrike 2024 对多区域架构的影响。
-- [SEC-17｜云原生与供应链｜应用边界防护与规则安全变更：WAF 正则回溯（ReDoS）打满 CPU、令牌桶限流、机器人对抗与规则灰度熔断](https://zyaochen.github.io/sre-security/17-waf-bot-edge-guardrails/)：WAF 规则的正则引擎、灰度与熔断。
-- [NET-13｜多数据中心｜边界防护与变更保护机制：DDoS 清洗、SYN Proxy 与全球网络瘫痪复盘](https://zyaochen.github.io/sre-network/13-edge-ddos-outages/)：网络变更保护。
-- [OBS-16｜持续剖析与关联｜变更感知与自动定界工程：发布/配置/开关事件接入、对照窗口统计检验与依赖拓扑上游根因收敛](https://zyaochen.github.io/sre-observability/16-change-aware-triage/)：把配置与开关事件接进告警定界，缩短检测时延。
 
 ## 参考文献
 

@@ -10,7 +10,7 @@
 - **自然温差与昼夜波动在大规模集群中是一笔巨额算力税**：即便无硬件故障，3% 的组间耗时标准差在 16,384 卡下会产生 8.26% 均值与 10.61% `P99` 步时膨胀。Meta Llama 3 405B 风冷 700 W H100 万卡集群因正午高温触发 DVFS，产生 1% 至 2% 昼夜吞吐波动 [[5]](https://arxiv.org/abs/2407.21783)。按 16,384 卡正午 8 小时高温窗口折算，单日折损 1,310.72 至 2,621.44 个 GPU 小时；按全天对称正弦均值 0.5%–1% 折算则为 1,966.08 至 3,932.16 卡时。
 - **外环配电超配靠前置双阈值、主动锁频与 5% 死区跑赢 5 s 硬刹车**：针对 40 s 慢速带外链路与 10 s UPS 过载红线，在 80% 与 89% 设双阈值优先锁频低优负载并配 5% 解封死区，可在 0 次触发 288 MHz 电源刹车的前提下多部署 30% 推理服务器 [[6]](https://arxiv.org/abs/2308.12908)。
 
-按全书控制论四维框架定位本篇：信号与时延维度处理微秒级硬保护、1 s 平均功耗窗口、2 s PDU 遥测与 40 s 带外命令之间的采样混叠与相位滞后，单次 15 s 瞬时轮询对 12.0% 占空比脉冲漏检率达 88.0%。增益与稳定维度处理三次方动态功耗带来的非线性增益及单阈值无死区封顶引发的极限环振荡（见 [CTL-04](./04-oscillation-stability.md)）。执行与爆炸半径维度刻画 `-pl`/`-lgc` 与硬件 `>= 2x` 分频在单机推理与万卡 BSP 集合通信中的数量级差异；安全边界与回退维度落实 Prolog 准入校验、双阈值迟滞以及高温日调度层主动预留减载。本篇承接 [CTL-17](./17-power-capping-control.md) 的机柜功率封顶，并将慢节点检出后的作业级重调度与 Young/Daly Checkpoint 间隔交给下一篇 [CTL-19](./19-training-job-control.md)。单机 Xid/HBM 故障见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)，毫秒级功率采样盲区见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)，液冷回路、高密机柜配电与机群失效率统计分别见 [FAC-07](https://zyaochen.github.io/sre-facility/07-liquid-cooling/)、[FAC-17](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/) 与 [FAC-18](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)。文中公开资料核对于 2026 年 12 月。
+按全书控制论四维框架定位本篇：信号与时延维度处理微秒级硬保护、1 s 平均功耗窗口、2 s PDU 遥测与 40 s 带外命令之间的采样混叠与相位滞后，单次 15 s 瞬时轮询对 12.0% 占空比脉冲漏检率达 88.0%。增益与稳定维度处理三次方动态功耗带来的非线性增益及单阈值无死区封顶引发的极限环振荡（见 [CTL-04](./04-oscillation-stability.md)）。执行与爆炸半径维度刻画 `-pl`/`-lgc` 与硬件 `>= 2x` 分频在单机推理与万卡 BSP 集合通信中的数量级差异；安全边界与回退维度落实 Prolog 准入校验、双阈值迟滞以及高温日调度层主动预留减载。本篇承接 [CTL-17](./17-power-capping-control.md) 的机柜功率封顶，并将慢节点检出后的作业级重调度与 Young/Daly Checkpoint 间隔交给下一篇 [CTL-19](./19-training-job-control.md)。单机 Xid/HBM 故障见 SYS-20，毫秒级功率采样盲区见 OBS-18，液冷回路、高密机柜配电与机群失效率统计分别见 FAC-07、FAC-17 与 FAC-18。文中公开资料核对于 2026 年 12 月。
 
 ![GPU 功率与时钟跨五层控制环耦合，时间尺度跨越七个数量级](assets/18-gpu-power-thermal-throttling/fig-01.svg)
 
@@ -56,7 +56,7 @@ $$
 
 - **软件热控线（`Max Operating Temp` / `T.Limit <= 0 °C`）**：`T.Limit` 倒数至 0 °C 或负值时，固件启动软件热控以 15 MHz 步进平滑下调时钟 [[3]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[4]](https://arxiv.org/abs/2312.06902)，守住核心与显存最高工作温度 [[8]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。
 - **硬件慢速保护线（`GPU Slowdown Temp` / `Slowdown T.Limit`）**：结温突破软件调节范围，片上硬件分频器直接将核心时钟削减 2 倍（2x）及以上 [[3]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[1]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)。
-- **硬件关断线（`GPU Shutdown Temp` / `Shutdown T.Limit`）**：硅片自保关断，表现为整卡掉线（见 [SYS-20](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)）。
+- **硬件关断线（`GPU Shutdown Temp` / `Shutdown T.Limit`）**：硅片自保关断，表现为整卡掉线。
 
 ### 1.3 `CLOCKS_EVENT_REASONS` 位图解码与纳秒计数器差分
 
@@ -69,7 +69,7 @@ NVML 通过 64 位位掩码 `nvmlClocksEventReasons`（旧称 `nvmlClocksThrottl
 1. **`0x04 SwPowerCap` 是满载稳态而非故障**：稠密矩阵乘或预填充打满 700 W 包络时，固件常驻 `0x04` 以守住上限 [[1]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)。只要 `enforced.power.limit` 未被暗降且各卡频率齐整，无需告警。
 2. **用 `0xE8` 掩码捕获四类异常保护**：异常位为 `0x08`（`HwSlowdown` 总指示位）、`0x20`（`SwThermalSlowdown`）、`0x40`（`HwThermalSlowdown`）与 `0x80`（`HwPowerBrakeSlowdown`），按位或即 `0xE8`。过温硬降频呈 `0x48`（`0x08 | 0x40`），外部电源或 CPLD 拉低 `PWRBRK#` 呈 `0x88`（`0x08 | 0x80`）。单独闪现 `0x08`（无 `0x40`/`0x80` 且温度正常）通常对应瞬态大电流触发片上 `Fast Trigger` 保护 [[1]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)。NVIDIA `gpu_sensor_throttle` 检查同样仅对这三类硬件保护置 `CRITICAL` [[2]](https://docs.nvidia.com/health-validation/reference/checks/gpu)。
 3. **穿透 `0x10 SyncBoost` 找源头卡**：同步加速组内所有 GPU 会对齐到组内最慢卡的可用频率 [[3]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)[[1]](https://docs.nvidia.com/deploy/archive/R550/nvml-api/group__nvmlClocksEventReasons.html)；看到 7 张卡报 `0x10` 时，病灶是同机唯一报 `0x20` 或 `0x88` 的第 8 张卡。
-4. **用纳秒时长计数器消除轮询漏检**：字段 112 仅为瞬时快照，且 `power.draw.average` 平均窗口达 1 s（Ampere 除 GA100 外及更新架构支持）[[3]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。如 `calc/18.py` 所示，每 1000 ms 出现 120 ms 的周期性硬过温或外部电源刹车降频（`0x48` / `0x88`，真实占空比 12.0%），在 15 s 瞬时轮询下的单次随机相位漏检率高达 88.0%（采样混叠见 [OBS-18](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)）。改采 NVML/DCGM 降频纳秒计数器可解决这一问题：DCGM 字段 1420–1424（`SW_POWER_CAP_NS` 至 `HW_POWER_BRAKE_SLOWDOWN_NS`）记录采样区间纳秒时长，也可使用累计违例字段 240/241，但需注意不含独立 `0x08` 通道 [[8]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。对单调累计值求窗口差分，或将区间计数除以采样周期：
+4. **用纳秒时长计数器消除轮询漏检**：字段 112 仅为瞬时快照，且 `power.draw.average` 平均窗口达 1 s（Ampere 除 GA100 外及更新架构支持）[[3]](https://docs.nvidia.com/deploy/nvidia-smi/index.html)。如 `calc/18.py` 所示，每 1000 ms 出现 120 ms 的周期性硬过温或外部电源刹车降频（`0x48` / `0x88`，真实占空比 12.0%），在 15 s 瞬时轮询下的单次随机相位漏检率高达 88.0%。改采 NVML/DCGM 降频纳秒计数器可解决这一问题：DCGM 字段 1420–1424（`SW_POWER_CAP_NS` 至 `HW_POWER_BRAKE_SLOWDOWN_NS`）记录采样区间纳秒时长，也可使用累计违例字段 240/241，但需注意不含独立 `0x08` 通道 [[8]](https://docs.nvidia.com/datacenter/dcgm/latest/dcgm-api/dcgm-api-field-ids.html)。对单调累计值求窗口差分，或将区间计数除以采样周期：
 
 $$
 D_{\text{throttle}} = \frac{C_{\text{ns}}(t_2) - C_{\text{ns}}(t_1)}{(t_2 - t_1) \times 10^9}
@@ -168,7 +168,7 @@ Meta 训练 Llama 3 405B 的生产观测印证了这种环温放大效应：受�
 
 ## 第 4 章 · 多层功率控制环的协同与防抖：时间尺度防撞与双阈值迟滞
 
-当单机功耗迈过 10 kW、高密机柜迈过 40 kW 至 100 kW（见 [FAC-17](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/)），上层机柜功率超额订阅控制环（见 [CTL-17](./17-power-capping-control.md)）开始与板级 GPU 时钟控制正面相遇。若外环忽视底层保护时延与负载同步特性，保护动作本身就会演变为故障放大器。
+当单机功耗迈过 10 kW、高密机柜迈过 40 kW 至 100 kW，上层机柜功率超额订阅控制环（见 [CTL-17](./17-power-capping-control.md)）开始与板级 GPU 时钟控制正面相遇。若外环忽视底层保护时延与负载同步特性，保护动作本身就会演变为故障放大器。
 
 ### 4.1 训练与推理的功率画像分野：谁才适合配电超配
 
@@ -183,7 +183,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 
 在云平台或多租户裸金属机柜中，平台常通过宿主机外的带外接口（SMBPBI / Redfish）实施封顶。三个硬件时延决定了竞速边界 [[6]](https://arxiv.org/abs/2308.12908)：
 
-1. **UPS 过载耐受窗口（10 s）**：UPS 在 133% 负载下最多耐受约 10 s（见 [FAC-02](https://zyaochen.github.io/sre-facility/02-ups-generator/)）。
+1. **UPS 过载耐受窗口（10 s）**：UPS 在 133% 负载下最多耐受约 10 s。
 2. **PDU 检出加硬件电源刹车（`3 s—5 s` + 5 s `<= 10 s`）**：PDU 遥测延迟约 2 s，检出越限需 3 s 至 5 s。硬件 `PowerBrake` 在 5 s 内生效，恰好守住 10 s 红线，但代价是将 400 W TDP 的 A100 [[15]](https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf) 一刀切压至 288 MHz（最高频 1410 MHz 的 20.4%），直接突破线上推理尾延迟 SLO [[6]](https://arxiv.org/abs/2308.12908)。
 3. **温和带外频率/功率封顶（40 s）**：下发精细锁频指令生效长达 40 s [[6]](https://arxiv.org/abs/2308.12908)，比 UPS 窗口慢 4 倍。若等到接近 100% 红线才发带外指令，期间一个 11.8% 的正常尖峰就会率先触发 288 MHz 硬刹车。
 
@@ -203,7 +203,7 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 
 ## 第 5 章 · 典型故障与公开案例：从误触发硬刹车到热浪准入预留
 
-以下三起公开一手案例与一则合成推演分别对应前四章的控制模型。机房整体冷却失效见 [FAC-06](https://zyaochen.github.io/sre-facility/06-chillers-heatwave/) 与 [FAC-07](https://zyaochen.github.io/sre-facility/07-liquid-cooling/)，高密机柜电网耦合见 [FAC-17](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/)，通用服务器封顶事件见 [CTL-17](./17-power-capping-control.md)，本篇均不重复。
+以下三起公开一手案例与一则合成推演分别对应前四章的控制模型。机房整体冷却失效见 FAC-06 与 FAC-07，高密机柜电网耦合见 FAC-17，通用服务器封顶事件见 [CTL-17](./17-power-capping-control.md)，本篇均不重复。
 
 ### 5.1 【厂商公告】Dell PowerEdge XE8640（H100 SXM5，KB 000220508）：边角异常激活 `HW Power Brake Slowdown`（固件升级消除）
 
@@ -249,11 +249,6 @@ POLCA（ASPLOS 2024）对比了生产大模型训练集群与交互式推理集�
 - [CTL-04｜控制论基础｜控制器振荡与稳定性：采样周期、PID 与积分饱和、抖动抑制与多控制器互扰](./04-oscillation-stability.md)：单阈值无死区引发极限环振荡与多层控制器时间尺度解耦的一般判据。
 - [CTL-17｜算力与流量保护｜功率封顶控制环：机柜与机房超额订阅、封顶时延与优先级降频](./17-power-capping-control.md)：上层配电树超额订阅比例、断路器时延预算与无状态服务优先级降频。
 - [CTL-19｜算力与流量保护｜训练作业控制：慢节点检测、Checkpoint 间隔的 Young/Daly 公式与自动重启预算](./19-training-job-control.md)：慢节点检出后的自动隔离替换、最优 Checkpoint 周期与重启预算。
-- [SYS-20｜AI 系统｜异构调度与万卡节点 SRE：DRA/MIG、DCGM 遥测、Xid/ECC 自愈、降频与静默损坏](https://zyaochen.github.io/sre-system/20-gpu-cluster-sre/)：单机 GPU 硬件故障分类、显存纠错与静默计算错误排查。
-- [OBS-18｜AI 遥测与成本｜万卡硬件与通信遥测：DCGM SM 有效利用率、毫秒级功率/PFC 微突发高频采样与训练慢节点（Straggler）定位](https://zyaochen.github.io/sre-observability/18-gpu-rdma-hardware-telemetry/)：毫秒级功率尖峰的奈奎斯特混叠盲区与硬件剖析计数器。
-- [FAC-07｜制冷｜液冷：冷板与浸没、CDU 与二次侧回路、漏液检测与流量故障](https://zyaochen.github.io/sre-facility/07-liquid-cooling/)：冷板微通道压差、二次侧供液温度与热交换器边界。
-- [FAC-17｜AI 设施｜GPU 机柜功率密度：从十几 kW 到 100 kW 以上的供配电与制冷改造](https://zyaochen.github.io/sre-facility/17-gpu-rack-power-density/)：高密度 GPU 机柜母线配电与同步训练功率冲击的物理设施改造。
-- [FAC-18｜AI 设施｜GPU 机群硬件故障统计：公开训练报告中的中断来源、故障率与备机比例](https://zyaochen.github.io/sre-facility/18-gpu-fleet-hardware-failures/)：大规模 GPU 机群年化失效率与热备节点容量规划。
 
 ## 参考文献
 
